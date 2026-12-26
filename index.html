@@ -3643,3 +3643,347 @@ function init(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
+<style id="v28-css">
+/* ===== v28: 世界书彻底极简化（名字 / 内容 / 全局局部开关 / 合集统计） ===== */
+#page-wb .v28-paper{padding:0 0 6vh;display:block}
+.v28-head{display:flex;align-items:center;gap:10px;min-height:44px;margin:0 0 10px}
+.v28-back{display:flex;align-items:center;gap:6px;border:0;background:transparent;font-family:inherit;font-size:14px;color:#111;letter-spacing:.5px;padding:6px 2px}
+.v28-back svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.v28-h{font-size:17px;font-weight:600;color:#111;letter-spacing:.6px;margin:6px 0 8px;line-height:1.4}
+.v28-tip{font-size:12px;color:#8a8f99;line-height:1.65;letter-spacing:.3px;margin:0 0 20px}
+.v28-opts{display:flex;flex-direction:column;gap:18px;margin:20px 0 0}
+.v28-opt{display:flex;align-items:center;gap:13px;width:100%;min-height:74px;box-sizing:border-box;text-align:left;border:1px solid #e6e6e6;border-radius:12px;background:#fff;padding:16px 14px;font-family:inherit;cursor:pointer}
+.v28-opt:active{background:#F7F8FA}
+.v28-opt-ic{flex:0 0 auto;width:36px;height:36px;border-radius:10px;background:#F2F3F6;display:flex;align-items:center;justify-content:center;color:#101a31}
+.v28-opt-ic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.v28-opt-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.v28-opt-t{font-size:14.5px;color:#111;letter-spacing:.4px}
+.v28-opt-d{font-size:11.5px;color:#8a8f99;line-height:1.55;letter-spacing:.3px}
+.v28-opt-c{flex:0 0 auto;font-size:12px;color:#8a8f99;letter-spacing:.3px}
+.v28-stat{font-size:12px;color:#5a6272;letter-spacing:.3px;line-height:1.6;background:#F7F8FA;border-radius:9px;padding:10px 12px;margin:0 0 18px}
+.v28-stat b{color:#101a31;font-weight:600}
+.v28-new{width:100%;height:44px;border:1px dashed #c9ccd3;border-radius:10px;background:#fff;color:#101a31;font-size:13.5px;letter-spacing:.5px;font-family:inherit;margin:0 0 18px}
+.v28-new:active{background:#FAFAFA}
+.v28-list{display:flex;flex-direction:column;gap:14px}
+.v28-card{display:flex;align-items:flex-start;gap:12px;width:100%;box-sizing:border-box;border:1px solid #e6e6e6;border-radius:12px;background:#fff;padding:14px;cursor:pointer}
+.v28-card:active{background:#F7F8FA}
+.v28-card-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.v28-card-top{display:flex;align-items:center;gap:8px;min-width:0}
+.v28-card-n{flex:1;min-width:0;font-size:14px;color:#111;letter-spacing:.4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v28-tag{flex:0 0 auto;font-size:10.5px;line-height:1.5;letter-spacing:.3px;color:#5a6272;background:#F0F2F6;border-radius:5px;padding:1px 6px}
+.v28-tag.local{background:#EDF3FF;color:#2f5fa8}
+.v28-card-c{font-size:12px;color:#8a8f99;line-height:1.65;letter-spacing:.3px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;word-break:break-word}
+.v28-x{flex:0 0 auto;border:0;background:transparent;color:#b23b3b;font-size:12px;letter-spacing:.3px;font-family:inherit;padding:4px 2px}
+.v28-empty{display:flex;flex-direction:column;align-items:center;gap:14px;padding:40px 0 8px}
+.v28-empty span{font-size:12.5px;color:#8a8f99;letter-spacing:.3px}
+.v28-empty .v28-eb{height:40px;padding:0 22px;border:1px solid #101a31;border-radius:10px;background:#101a31;color:#fff;font-size:13px;letter-spacing:.5px;font-family:inherit}
+/* 表单弹层 */
+.v28-form{position:fixed;inset:0;z-index:9300;display:none;align-items:flex-end;justify-content:center;background:rgba(12,23,44,.42)}
+.v28-form.show{display:flex}
+.v28-fp{width:100%;max-width:520px;background:#fff;border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box}
+.v28-ft{font-size:15px;font-weight:600;color:#111;letter-spacing:.4px;margin:0 0 14px}
+.v28-in,.v28-ta{width:100%;box-sizing:border-box;border:1px solid #e0e2e7;border-radius:10px;background:#fff;font-family:inherit;font-size:13.5px;color:#111;letter-spacing:.3px;padding:11px 12px;margin:0 0 12px;outline:none}
+.v28-in:focus,.v28-ta:focus{border-color:#101a31}
+.v28-ta{height:118px;line-height:1.65;resize:none}
+.v28-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px}
+.v28-row-l{font-size:12.5px;color:#5a6272;letter-spacing:.3px}
+.v28-seg{display:flex;align-items:center;gap:0;border:1px solid #e0e2e7;border-radius:9px;overflow:hidden}
+.v28-seg button{border:0;background:#fff;color:#8a8f99;font-family:inherit;font-size:12.5px;letter-spacing:.3px;padding:7px 14px}
+.v28-seg button.on{background:#101a31;color:#fff}
+.v28-fa{display:flex;gap:10px}
+.v28-fa button{flex:1;height:44px;border-radius:10px;font-family:inherit;font-size:13.5px;letter-spacing:.5px;border:1px solid #d0d0d0;background:#fff;color:#111}
+.v28-fa button.solid{background:#101a31;border-color:#101a31;color:#fff}
+/* 删除确认 */
+.v28-cf{position:fixed;inset:0;z-index:9400;display:none;align-items:center;justify-content:center;padding:0 26px;background:rgba(12,23,44,.42)}
+.v28-cf.show{display:flex}
+.v28-cfp{width:100%;max-width:320px;background:#fff;border-radius:14px;padding:18px;box-sizing:border-box}
+.v28-cft{font-size:15px;font-weight:600;color:#111;margin:0 0 10px}
+.v28-cfb{font-size:12.5px;color:#444;line-height:1.75;letter-spacing:.3px}
+.v28-cfa{display:flex;gap:10px;margin-top:16px}
+.v28-cfa button{flex:1;height:42px;border-radius:10px;font-family:inherit;font-size:13px;letter-spacing:.4px;border:1px solid #d0d0d0;background:#fff;color:#111}
+.v28-cfa button.del{background:#b23b3b;border-color:#b23b3b;color:#fff}
+</style>
+
+<script id="v28-js">
+(function(){
+'use strict';
+var $id=function(i){return document.getElementById(i)};
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+var _origSet=Storage.prototype.setItem;
+var K28='airp_wb28_items';
+var LEGACY=[['airp_wb26_global','global'],['airp_wb26_local','local']];
+var SVG_BACK='<svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg>';
+var IC_GLOBE='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M4 12h16M12 3.8c2.4 2.3 3.6 5.1 3.6 8.2s-1.2 5.9-3.6 8.2c-2.4-2.3-3.6-5.1-3.6-8.2S9.6 6.1 12 3.8Z"/></svg>';
+var IC_PIN='<svg viewBox="0 0 24 24"><path d="M12 20.6s6.2-5.4 6.2-10.1A6.2 6.2 0 0 0 5.8 10.5c0 4.7 6.2 10.1 6.2 10.1Z"/><circle cx="12" cy="10.3" r="2.2"/></svg>';
+
+/* ---------- 数据层 ---------- */
+var items=[];
+function norm(list){
+  var out=[];
+  (list||[]).forEach(function(o){
+    if(!o||typeof o!=='object')return;
+    out.push({
+      id:String(o.id||('w'+Math.random().toString(36).slice(2,9))),
+      name:String(o.name==null?'':o.name),
+      content:String(o.content==null?'':o.content),
+      scope:(o.scope==='local'?'local':'global'),
+      updatedAt:Number(o.updatedAt||Date.now())
+    });
+  });
+  return out;
+}
+function load(){
+  var raw=lsGet(K28),o=null;
+  try{o=JSON.parse(raw||'null')}catch(e){o=null}
+  items=Array.isArray(o)?norm(o):[];
+  return items;
+}
+function dbReadyNow(){return window.__v27Seed!==undefined||window.__v27Diff!==undefined}
+var pendingSave=false,pollTimer=null,pollN=0;
+function writeNow(){
+  try{localStorage.setItem(K28,JSON.stringify(items))}catch(e){}
+}
+function flushPending(){
+  if(!pendingSave)return;
+  pendingSave=false;
+  writeNow();
+}
+function save(){
+  /* v27 双写层在 IndexedDB 尚未就绪时写入会触发回读校验失败，故先挂起，就绪后统一落盘 */
+  if(dbReadyNow()){writeNow();return}
+  pendingSave=true;
+  if(pollTimer)return;
+  pollN=0;
+  pollTimer=setInterval(function(){
+    pollN++;
+    if(dbReadyNow()||pollN>240){clearInterval(pollTimer);pollTimer=null;flushPending()}
+  },25);
+}
+function countOf(sc){var n=0;items.forEach(function(w){if(w.scope===sc)n++});return n}
+function listOf(sc){return items.filter(function(w){return w.scope===sc})}
+function migrate(){
+  if(items.length)return 0;
+  var out=[];
+  LEGACY.forEach(function(pair){
+    var raw=lsGet(pair[0]),o=null;
+    try{o=JSON.parse(raw||'null')}catch(e){o=null}
+    var arr=(o&&Array.isArray(o.ind))?o.ind:[];
+    arr.forEach(function(w,i){
+      if(!w||typeof w!=='object')return;
+      var nm=w.name||w.title||w.nick||'';
+      var ct=w.content||w.body||w.text||'';
+      if(!nm&&!ct)return;
+      out.push({id:'m_'+pair[1]+'_'+i+'_'+Date.now(),name:String(nm).slice(0,40),content:String(ct),scope:pair[1],updatedAt:Number(w.updatedAt||Date.now())});
+    });
+  });
+  if(!out.length)return 0;
+  items=out;save();
+  window.__v28Migrated=out.length;
+  return out.length;
+}
+
+/* ---------- 状态 ---------- */
+var LV={level:'root',scope:'global'};
+var editing=null,pending=null,lock=0;
+
+function headHTML(title,backAct){
+  return '<div class="v28-head"><button class="v28-back" data-v28="back" data-act="'+backAct+'">'+SVG_BACK+'<span>'+esc(title)+'</span></button></div>';
+}
+function optsHTML(){
+  var g=countOf('global'),l=countOf('local');
+  return '<div class="v28-opts">'
+    +'<button class="v28-opt" data-v28="to" data-scope="global">'
+      +'<span class="v28-opt-ic">'+IC_GLOBE+'</span>'
+      +'<span class="v28-opt-main"><span class="v28-opt-t">全局世界书</span><span class="v28-opt-d">对所有角色生效</span></span>'
+      +'<span class="v28-opt-c" data-v28c="global">'+g+' 条</span></button>'
+    +'<button class="v28-opt" data-v28="to" data-scope="local">'
+      +'<span class="v28-opt-ic">'+IC_PIN+'</span>'
+      +'<span class="v28-opt-main"><span class="v28-opt-t">局部世界书</span><span class="v28-opt-d">只在指定角色 / 场景里生效</span></span>'
+      +'<span class="v28-opt-c" data-v28c="local">'+l+' 条</span></button>'
+    +'</div>';
+}
+function statsHTML(){
+  return '<div class="v28-stat" id="v28Stat">共 <b>'+items.length+'</b> 条 · 全局 <b>'+countOf('global')+'</b> · 局部 <b>'+countOf('local')+'</b></div>';
+}
+function cardHTML(w){
+  var prev=(w.content||'').replace(/\s+/g,' ').trim();
+  if(!prev)prev='（暂无内容）';
+  return '<div class="v28-card" data-v28="open" data-id="'+esc(w.id)+'">'
+    +'<span class="v28-card-b"><span class="v28-card-top"><span class="v28-card-n">'+esc(w.name||'未命名')+'</span>'
+    +'<span class="v28-tag'+(w.scope==='local'?' local':'')+'">'+(w.scope==='local'?'局部':'全局')+'</span></span>'
+    +'<span class="v28-card-c">'+esc(prev)+'</span></span>'
+    +'<button class="v28-x" data-v28="del" data-id="'+esc(w.id)+'">删除</button></div>';
+}
+function listHTML(){
+  var sc=LV.scope,arr=listOf(sc);
+  var h=headHTML(sc==='global'?'全局世界书':'局部世界书','root');
+  h+='<div class="v28-h">'+(sc==='global'?'全局世界书':'局部世界书')+'</div>';
+  h+=statsHTML();
+  h+='<button class="v28-new" data-v28="new">+ 新建</button>';
+  if(!arr.length){
+    h+='<div class="v28-empty"><span>还没有内容</span><button class="v28-eb" data-v28="new">新建</button></div>';
+  }else{
+    h+='<div class="v28-list">';
+    arr.forEach(function(w){h+=cardHTML(w)});
+    h+='</div>';
+  }
+  return h;
+}
+function homeHTML(){
+  var h='<div class="v24-paper v28-paper">';
+  if(LV.level==='root'){
+    h+=headHTML('世界书','more');
+    h+='<div class="v28-h">世界书</div>';
+    h+='<div class="v28-tip">写名字、写内容，选全局还是局部就够了</div>';
+    h+=optsHTML();
+  }else{
+    h+=listHTML();
+  }
+  h+='</div>';
+  return h;
+}
+function paint(){
+  var p=$id('page-wb');if(!p)return;
+  lock++;
+  p.innerHTML=homeHTML();
+  setTimeout(function(){lock--},0);
+}
+
+/* ---------- 表单 ---------- */
+function ensureForm(){
+  if($id('v28Form'))return;
+  var f=document.createElement('div');
+  f.id='v28Form';f.className='v28-form';
+  f.innerHTML='<div class="v28-fp">'
+    +'<div class="v28-ft" id="v28FT">新建内容</div>'
+    +'<input class="v28-in" id="v28Name" type="text" placeholder="给它起个名字" maxlength="40">'
+    +'<textarea class="v28-ta" id="v28Content" placeholder="写下内容"></textarea>'
+    +'<div class="v28-row"><span class="v28-row-l">归属</span>'
+      +'<span class="v28-seg" id="v28Seg"><button data-v28="scope" data-scope="global" class="on">全局</button><button data-v28="scope" data-scope="local">局部</button></span></div>'
+    +'<div class="v28-fa"><button data-v28="cancel">取消</button><button class="solid" data-v28="save">保存</button></div>'
+    +'</div>';
+  document.body.appendChild(f);
+  var cf=document.createElement('div');
+  cf.id='v28Cf';cf.className='v28-cf';
+  cf.innerHTML='<div class="v28-cfp"><div class="v28-cft">删除这条内容？</div>'
+    +'<div class="v28-cfb" id="v28CfB">删除后无法恢复。</div>'
+    +'<div class="v28-cfa"><button data-v28="cfno">取消</button><button class="del" data-v28="cfyes">删除</button></div></div>';
+  document.body.appendChild(cf);
+}
+function setSeg(sc){
+  var seg=$id('v28Seg');if(!seg)return;
+  var bs=seg.querySelectorAll('button');
+  for(var i=0;i<bs.length;i++)bs[i].className=(bs[i].getAttribute('data-scope')===sc?'on':'');
+  seg.setAttribute('data-value',sc);
+}
+function segValue(){
+  var seg=$id('v28Seg');
+  return (seg&&seg.getAttribute('data-value')==='local')?'local':'global';
+}
+function openForm(rec){
+  ensureForm();
+  editing=rec||null;
+  $id('v28FT').textContent=rec?'编辑内容':'新建内容';
+  $id('v28Name').value=rec?rec.name:'';
+  $id('v28Content').value=rec?rec.content:'';
+  setSeg(rec?rec.scope:LV.scope);
+  $id('v28Form').classList.add('show');
+}
+function closeForm(){$id('v28Form').classList.remove('show');editing=null}
+function doSave(){
+  var name=($id('v28Name').value||'').trim();
+  var ct=($id('v28Content').value||'').trim();
+  var sc=segValue();
+  if(!name){$id('v28Name').focus();return}
+  if(editing){
+    editing.name=name;editing.content=ct;editing.scope=sc;editing.updatedAt=Date.now();
+  }else{
+    items.push({id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:name,content:ct,scope:sc,updatedAt:Date.now()});
+  }
+  save();closeForm();paint();
+}
+function askDelete(id){
+  var w=null;items.forEach(function(o){if(o.id===id)w=o});
+  if(!w)return;
+  pending=id;
+  $id('v28CfB').textContent='「'+(w.name||'未命名')+'」删除后无法恢复。';
+  $id('v28Cf').classList.add('show');
+}
+function doDelete(){
+  if(!pending)return;
+  items=items.filter(function(o){return o.id!==pending});
+  pending=null;
+  $id('v28Cf').classList.remove('show');
+  save();paint();
+}
+
+/* ---------- 事件 ---------- */
+document.addEventListener('click',function(e){
+  var t=e.target;
+  if(!t||!t.closest)return;
+  var el=t.closest('[data-v28]');
+  if(!el)return;
+  var act=el.getAttribute('data-v28');
+  if(act==='back'){
+    var back=el.getAttribute('data-act');
+    if(back==='more'){try{setPage('more','更多')}catch(e2){}return}
+    LV.level='root';paint();return;
+  }
+  if(act==='to'){LV.scope=el.getAttribute('data-scope')==='local'?'local':'global';LV.level='list';paint();return}
+  if(act==='new'){e.preventDefault();e.stopPropagation();openForm(null);return}
+  if(act==='open'){
+    var id=el.getAttribute('data-id'),rec=null;
+    items.forEach(function(o){if(o.id===id)rec=o});
+    if(rec)openForm(rec);
+    return;
+  }
+  if(act==='del'){e.preventDefault();e.stopPropagation();askDelete(el.getAttribute('data-id'));return}
+  if(act==='scope'){setSeg(el.getAttribute('data-scope'));return}
+  if(act==='save'){e.preventDefault();doSave();return}
+  if(act==='cancel'){e.preventDefault();closeForm();return}
+  if(act==='cfyes'){doDelete();return}
+  if(act==='cfno'){pending=null;$id('v28Cf').classList.remove('show');return}
+},true);
+
+/* ---------- 接管 #page-wb 重绘 ---------- */
+function needPaint(){
+  var p=$id('page-wb');
+  if(!p)return false;
+  return !p.querySelector('.v28-paper');
+}
+var obs=new MutationObserver(function(){
+  if(lock)return;
+  if(!needPaint())return;
+  paint();
+});
+function start(){
+  ensureForm();
+  load();
+  migrate();
+  try{
+    var _sp=window.setPage;
+    if(typeof _sp==='function'){
+      window.setPage=function(pg,t){
+        var r=_sp.apply(this,arguments);
+        if(String(pg)==='wb'||String(pg)==='page-wb'){LV.level='root';setTimeout(function(){if(needPaint())paint()},0)}
+        return r;
+      };
+    }
+  }catch(e){}
+  paint();
+  obs.observe(document.body,{childList:true,subtree:true});
+  window.addEventListener('pageshow',function(){if(needPaint())paint()});
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&needPaint())paint()});
+  window.__v28={
+    version:28,
+    state:function(){return {level:LV.level,scope:LV.scope}},
+    items:function(){return items.slice()},
+    counts:function(){return {total:items.length,global:countOf('global'),local:countOf('local')}},
+    migrated:function(){return window.__v28Migrated||0},
+    key:K28
+  };
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
+</script>
