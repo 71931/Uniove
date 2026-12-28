@@ -4054,6 +4054,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 .v33-seg{display:flex;border:1px solid #d0d0d0;border-radius:8px;overflow:hidden;margin:2px 0 4px}
 .v33-seg button{flex:1;height:40px;border:0;background:#fff;color:#666;font-size:13px;font-family:inherit;letter-spacing:.4px}
 .v33-seg button.on{background:#101a31;color:#fff}
+/* 列表页「好友」分页里的联系人卡片 */
+.v33-flist{display:flex;flex-direction:column;gap:10px;padding:12px 14px 18px;box-sizing:border-box;width:100%}
+#pane-friend .v33-card{width:100%}
+#pane-friend .v33-slide{cursor:pointer}
 /* 聊天内页 */
 .v33-room{position:fixed;inset:0;z-index:9200;background:#fff;display:none;flex-direction:column}
 .v33-room.show{display:flex}
@@ -4151,6 +4155,32 @@ function renderList(){
   openId=null;
 }
 
+/* ---------- 列表页「好友」分页同步显示 ---------- */
+function friendHTML(c){
+  return '<div class="v33-card" data-id="'+esc(c.id)+'" data-name="'+esc(c.name)+'">'
+    +'<div class="v33-slide" data-v33="open" data-id="'+esc(c.id)+'">'
+      +'<div class="v33-av">'+(c.avatar?'<img src="'+esc(c.avatar)+'" alt="">':AV_SVG)+'</div>'
+      +'<div class="v33-main"><div class="v33-top"><span class="v33-nm">'+esc(c.name||'未命名')+'</span>'
+        +(c.pinned?'<span class="v33-pin">置顶</span>':'')
+      +'</div><div class="v33-sub">'+esc(c.gender?('性别：'+c.gender):'')+'</div></div>'
+    +'</div></div>';
+}
+function renderFriends(){
+  var pane=$id('pane-friend');
+  if(!pane)return;
+  var list=contacts.filter(function(c){return !c.hidden});
+  var box=$id('v33Friends');
+  if(!box){
+    box=document.createElement('div');
+    box.id='v33Friends';
+    box.className='v33-flist';
+    pane.appendChild(box);
+  }
+  box.innerHTML=list.map(friendHTML).join('');
+  var empty=pane.querySelector('.empty');
+  if(empty)empty.style.display=list.length?'none':'flex';
+}
+
 /* ---------- 创建联系人 ---------- */
 function openCreate(){
   var html=''
@@ -4199,6 +4229,7 @@ function createContact(){
   save();
   if(typeof window.closeModal==='function'){try{window.closeModal()}catch(e){}}
   renderList();
+  renderFriends();
   toastMsg('已创建 ' + name);
 }
 
@@ -4390,14 +4421,25 @@ function fixMenuText(){
 function boot(){
   load();
   renderList();
+  renderFriends();
   bindSwipe();
   interceptPlus();
   guardModal();
   fixMenuText();
+  /* 切换到底部「列表」或「聊天」时刷新，避免被其它脚本重绘覆盖 */
+  document.addEventListener('click',function(e){
+    var t=e.target;
+    if(!t||!t.closest)return;
+    if(t.closest('.nav')||t.closest('.seg-item')){
+      setTimeout(function(){renderFriends();renderList();},60);
+    }
+  },true);
   var obs=new MutationObserver(function(){
     interceptPlus();
+    guardModal();
     fixMenuText();
-    if(!$id('chatItems'))return;
+    if($id('pane-friend')&&!$id('v33Friends'))renderFriends();
+    if($id('chatItems')&&!$id('chatItems').children.length&&contacts.filter(function(c){return !c.hidden}).length)renderList();
   });
   obs.observe(document.body,{childList:true,subtree:true});
   var q=$id('searchInput');
