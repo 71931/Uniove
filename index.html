@@ -371,7 +371,7 @@ input[type=file]{display:none}
 <div class="header-actions" id="headerActions">
 <button class="plus-btn" id="plusBtn" aria-label="添加" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 4.5v15M4.5 12h15"/></svg></button>
 <div class="dropdown-menu" id="addMenu">
-<button class="dropdown-item" data-action="contact"><svg viewBox="0 0 24 24"><circle cx="10" cy="8.5" r="3.4"/><path d="M3.5 19.5c.4-3.6 2.6-5.5 6.5-5.5 2 0 3.6.6 4.7 1.7M17.5 9.5v7M14 13h7"/></svg>添加联系人</button>
+<button class="dropdown-item" data-action="contact"><svg viewBox="0 0 24 24"><circle cx="10" cy="8.5" r="3.4"/><path d="M3.5 19.5c.4-3.6 2.6-5.5 6.5-5.5 2 0 3.6.6 4.7 1.7M17.5 9.5v7M14 13h7"/></svg>创建联系人</button>
 <div class="dropdown-divider"></div>
 <button class="dropdown-item" data-action="group"><svg viewBox="0 0 24 24"><circle cx="9.5" cy="8.5" r="3.2"/><circle cx="16.9" cy="9.9" r="2.3"/><path d="M3 19.5c.4-3.6 2.5-5.5 6.5-5.5s6.1 1.9 6.5 5.5M16.5 14.7c2.8 0 4.3 1.5 4.5 4.2"/></svg>创建群聊</button>
 </div></div></div></div></header>
@@ -556,7 +556,7 @@ function renderAvatar(){document.querySelectorAll('[data-avatar]').forEach(b=>{b
 /* ---- 右上 + 菜单 ---- */
 function plusMenuHTML(){return `<button class="plus-btn" id="plusBtn" aria-label="添加" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 4.5v15M4.5 12h15"/></svg></button>
 <div class="dropdown-menu" id="addMenu">
-<button class="dropdown-item" data-action="contact"><svg viewBox="0 0 24 24"><circle cx="10" cy="8.5" r="3.4"/><path d="M3.5 19.5c.4-3.6 2.6-5.5 6.5-5.5 2 0 3.6.6 4.7 1.7M17.5 9.5v7M14 13h7"/></svg>添加联系人</button>
+<button class="dropdown-item" data-action="contact"><svg viewBox="0 0 24 24"><circle cx="10" cy="8.5" r="3.4"/><path d="M3.5 19.5c.4-3.6 2.6-5.5 6.5-5.5 2 0 3.6.6 4.7 1.7M17.5 9.5v7M14 13h7"/></svg>创建联系人</button>
 <div class="dropdown-divider"></div>
 <button class="dropdown-item" data-action="group"><svg viewBox="0 0 24 24"><circle cx="9.5" cy="8.5" r="3.2"/><circle cx="16.9" cy="9.9" r="2.3"/><path d="M3 19.5c.4-3.6 2.5-5.5 6.5-5.5s6.1 1.9 6.5 5.5M16.5 14.7c2.8 0 4.3 1.5 4.5 4.2"/></svg>创建群聊</button>
 </div>`}
@@ -565,7 +565,7 @@ const actionHTML={
   contact:`<label class="field-label">联系人 ID / 邀请码</label><input class="field" id="contactId" placeholder="输入对方的 ID 或邀请码"><button class="primary" id="sendContact">发送好友申请</button>`,
   group:`<label class="field-label">群聊名称</label><input class="field" id="groupName" placeholder="给群聊起个名字"><label class="field-label">邀请成员 ID（选填）</label><input class="field" id="groupMembers" placeholder="多个 ID 用逗号分隔"><button class="primary" id="makeGroup">创建群聊</button>`
 };
-const actionTitle={contact:'添加联系人',group:'创建群聊'};
+const actionTitle={contact:'创建联系人',group:'创建群聊'};
 
 function bindPlusMenu(){
   if(window.__plusBound)return;
@@ -4025,4 +4025,390 @@ function start(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
+</script><style id="v33-css">
+/* ===== v33: 聊天页（创建联系人 / 左滑置顶·不显示 / 进入聊天内页） ===== */
+#chatItems{display:flex;flex-direction:column;gap:10px;padding:0}
+.v33-card{position:relative;display:flex;border-radius:10px;overflow:hidden;background:#fff;-webkit-tap-highlight-color:transparent}
+.v33-slide{flex:1;display:flex;align-items:center;gap:12px;padding:12px 14px;background:#fff;border:1px solid #d0d0d0;border-radius:10px;position:relative;z-index:2;transition:transform .22s cubic-bezier(.22,.61,.36,1);will-change:transform;box-sizing:border-box}
+.v33-slide:active{background:#FAFAFA}
+.v33-av{width:44px;height:44px;border-radius:50%;overflow:hidden;flex:0 0 auto;background:#F2F3F6;display:grid;place-items:center}
+.v33-av img{width:100%;height:100%;object-fit:cover;display:block}
+.v33-av svg{width:22px;height:22px;fill:none;stroke:#b6bcc6;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.v33-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.v33-top{display:flex;align-items:center;gap:6px;min-width:0}
+.v33-nm{font-size:15px;color:#111;font-weight:500;letter-spacing:.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v33-pin{flex:0 0 auto;font-size:9.5px;color:#8a8f99;border:1px solid #e2e4e8;border-radius:4px;padding:1px 4px;letter-spacing:.3px}
+.v33-sub{font-size:12px;color:#9a9a9a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v33-acts{position:absolute;top:0;right:0;bottom:0;display:flex;z-index:1}
+.v33-act{width:62px;border:0;height:100%;font-size:12.5px;color:#fff;font-family:inherit;letter-spacing:.5px;cursor:pointer}
+.v33-act.pin{background:#5b6478}
+.v33-act.hide{background:#b23b3b}
+/* 创建联系人弹窗内元素 */
+.v33-avpick{display:flex;align-items:center;gap:14px;margin:6px 0 14px}
+.v33-avprev{width:64px;height:64px;border-radius:50%;overflow:hidden;background:#F2F3F6;display:grid;place-items:center;flex:0 0 auto;border:1px solid #e2e4e8}
+.v33-avprev img{width:100%;height:100%;object-fit:cover}
+.v33-avprev svg{width:30px;height:30px;fill:none;stroke:#b6bcc6;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.v33-avbtn{height:38px;padding:0 14px;border:1px solid #d0d0d0;border-radius:8px;background:#fff;color:#111;font-size:12.5px;font-family:inherit;letter-spacing:.4px}
+.v33-seg{display:flex;border:1px solid #d0d0d0;border-radius:8px;overflow:hidden;margin:2px 0 4px}
+.v33-seg button{flex:1;height:40px;border:0;background:#fff;color:#666;font-size:13px;font-family:inherit;letter-spacing:.4px}
+.v33-seg button.on{background:#101a31;color:#fff}
+/* 聊天内页 */
+.v33-room{position:fixed;inset:0;z-index:9200;background:#fff;display:none;flex-direction:column}
+.v33-room.show{display:flex}
+.v33-rh{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid #eee;flex-shrink:0}
+.v33-rback{border:0;background:transparent;padding:0;width:26px;height:26px;display:grid;place-items:center;color:#111;flex:0 0 auto}
+.v33-rback svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.v33-rav{width:32px;height:32px;border-radius:50%;overflow:hidden;background:#F2F3F6;display:grid;place-items:center;flex:0 0 auto}
+.v33-rav img{width:100%;height:100%;object-fit:cover}
+.v33-rav svg{width:17px;height:17px;fill:none;stroke:#b6bcc6;stroke-width:1.5}
+.v33-rn{font-size:15px;color:#111;font-weight:500;letter-spacing:.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v33-rs{font-size:11px;color:#9a9a9a;margin-top:1px}
+.v33-rmain{flex:1;min-width:0;display:flex;flex-direction:column}
+.v33-msgs{flex:1;overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:10px}
+.v33-bubble{max-width:78%;padding:9px 13px;border-radius:13px;font-size:13.5px;line-height:1.55;word-break:break-word;letter-spacing:.2px}
+.v33-bubble.me{align-self:flex-end;background:#101a31;color:#fff;border-bottom-right-radius:4px}
+.v33-bubble.ta{align-self:flex-start;background:#F2F3F6;color:#111;border-bottom-left-radius:4px}
+.v33-rempty{margin:auto;color:#b6bcc6;font-size:13px;letter-spacing:.4px}
+.v33-ibar{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #eee;flex-shrink:0;background:#fff}
+.v33-ibar input{flex:1;height:40px;border:1px solid #d0d0d0;border-radius:20px;padding:0 14px;font-size:13.5px;outline:none;font-family:inherit;color:#111;box-sizing:border-box}
+.v33-ibar input:focus{border-color:#101a31}
+.v33-ibar button{height:40px;padding:0 17px;border:0;border-radius:20px;background:#101a31;color:#fff;font-size:13px;font-family:inherit;letter-spacing:.4px}
+</style>
+<script id="v33-js">
+(function(){
+'use strict';
+var $id=function(i){return document.getElementById(i)};
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+var KEY='airp_chat_contacts_v33';
+var AV_SVG='<svg viewBox="0 0 48 48"><circle cx="24" cy="17.5" r="7.6"/><path d="M9.5 41.5c0-7.4 6.3-12.4 14.5-12.4s14.5 5 14.5 12.4"/></svg>';
+var contacts=[],pendingAvatar='',pendingSex='女',openId=null;
+
+function load(){
+  var raw=null;try{raw=localStorage.getItem(KEY)}catch(e){}
+  var o=null;try{o=JSON.parse(raw||'null')}catch(e){o=null}
+  contacts=Array.isArray(o)?o.map(function(c){
+    return {
+      id:String(c.id||('c'+Math.random().toString(36).slice(2,9))),
+      name:String(c.name==null?'':c.name),
+      avatar:String(c.avatar==null?'':c.avatar),
+      gender:String(c.gender==null?'女':c.gender),
+      pinned:!!c.pinned,
+      hidden:!!c.hidden,
+      createdAt:Number(c.createdAt||Date.now()),
+      msgs:Array.isArray(c.msgs)?c.msgs:[]
+    };
+  }):[];
+}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(contacts))}catch(e){}
+}
+function byId(id){
+  for(var i=0;i<contacts.length;i++)if(contacts[i].id===id)return contacts[i];
+  return null;
+}
+function toastMsg(t){
+  if(typeof window.toast==='function'){try{window.toast(t);return}catch(e){}}
+}
+
+/* ---------- 列表渲染 ---------- */
+function cardHTML(c){
+  var last=(c.msgs&&c.msgs.length)?c.msgs[c.msgs.length-1].text:'点击开始聊天';
+  return '<div class="v33-card" data-id="'+esc(c.id)+'" data-name="'+esc(c.name)+'">'
+    +'<div class="v33-acts">'
+      +'<button class="v33-act pin" data-v33="pin" data-id="'+esc(c.id)+'">'+(c.pinned?'取消置顶':'置顶')+'</button>'
+      +'<button class="v33-act hide" data-v33="hide" data-id="'+esc(c.id)+'">不显示</button>'
+    +'</div>'
+    +'<div class="v33-slide" data-v33="open" data-id="'+esc(c.id)+'">'
+      +'<div class="v33-av">'+(c.avatar?'<img src="'+esc(c.avatar)+'" alt="">':AV_SVG)+'</div>'
+      +'<div class="v33-main"><div class="v33-top"><span class="v33-nm">'+esc(c.name||'未命名')+'</span>'
+        +(c.pinned?'<span class="v33-pin">置顶</span>':'')
+      +'</div><div class="v33-sub">'+esc(last)+'</div></div>'
+    +'</div></div>';
+}
+function renderList(){
+  var box=$id('chatItems');
+  if(!box)return;
+  var list=contacts.filter(function(c){return !c.hidden});
+  list.sort(function(a,b){
+    if(a.pinned!==b.pinned)return a.pinned?-1:1;
+    var at=a.msgs&&a.msgs.length?a.msgs[a.msgs.length-1].at:a.createdAt;
+    var bt=b.msgs&&b.msgs.length?b.msgs[b.msgs.length-1].at:b.createdAt;
+    return (bt||0)-(at||0);
+  });
+  box.innerHTML=list.map(cardHTML).join('');
+  var empty=$id('chatEmpty');
+  if(empty)empty.style.display=list.length?'none':'flex';
+  var q=$id('searchInput');
+  if(q&&q.value.trim()){
+    var kw=q.value.trim().toLowerCase();
+    var rows=box.children;
+    for(var i=0;i<rows.length;i++){
+      rows[i].style.display=(rows[i].getAttribute('data-name')||'').toLowerCase().indexOf(kw)>=0?'flex':'none';
+    }
+  }
+  openId=null;
+}
+
+/* ---------- 创建联系人 ---------- */
+function openCreate(){
+  var html=''
+    +'<div class="v33-avpick">'
+      +'<div class="v33-avprev" id="v33AvPrev">'+(pendingAvatar?'<img src="'+esc(pendingAvatar)+'" alt="">':AV_SVG)+'</div>'
+      +'<button class="v33-avbtn" data-v33="pick">选择对方头像</button>'
+      +'<input type="file" accept="image/*" id="v33AvFile" style="display:none">'
+    +'</div>'
+    +'<label class="field-label">对方真实姓名</label>'
+    +'<input class="field" id="v33Name" placeholder="输入对方的真实姓名" autocomplete="off" maxlength="20">'
+    +'<label class="field-label">对方性别</label>'
+    +'<div class="v33-seg" id="v33Sex" data-value="'+esc(pendingSex)+'">'
+      +'<button data-v33="sex" data-v="女" class="'+(pendingSex==='女'?'on':'')+'">女</button>'
+      +'<button data-v33="sex" data-v="男" class="'+(pendingSex==='男'?'on':'')+'">男</button>'
+      +'<button data-v33="sex" data-v="其他" class="'+(pendingSex==='其他'?'on':'')+'">其他</button>'
+    +'</div>'
+    +'<button class="primary" data-v33="create" style="margin-top:18px">保存并创建</button>';
+  pendingAvatar='';pendingSex='女';
+  if(typeof window.showModal==='function'){
+    window.showModal('创建联系人',html);
+    setTimeout(function(){
+      var f=$id('v33AvFile');
+      if(f){
+        f.onchange=function(e){
+          var file=e.target.files&&e.target.files[0];
+          if(!file)return;
+          var rd=new FileReader();
+          rd.onload=function(){
+            pendingAvatar=String(rd.result||'');
+            var p=$id('v33AvPrev');
+            if(p&&pendingAvatar)p.innerHTML='<img src="'+pendingAvatar+'" alt="">';
+          };
+          rd.readAsDataURL(file);
+          e.target.value='';
+        };
+      }
+    },30);
+  }
+}
+function createContact(){
+  var nameEl=$id('v33Name');
+  var name=nameEl?(nameEl.value||'').trim():'';
+  if(!name){toastMsg('请填写对方真实姓名');if(nameEl)nameEl.focus();return}
+  var c={id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:name,avatar:pendingAvatar||'',gender:pendingSex,pinned:false,hidden:false,createdAt:Date.now(),msgs:[]};
+  contacts.push(c);
+  save();
+  if(typeof window.closeModal==='function'){try{window.closeModal()}catch(e){}}
+  renderList();
+  toastMsg('已创建 ' + name);
+}
+
+/* ---------- 聊天内页 ---------- */
+var room=null;
+function ensureRoom(){
+  if(room)return room;
+  room=document.createElement('div');
+  room.className='v33-room';
+  room.innerHTML=''
+    +'<div class="v33-rh">'
+      +'<button class="v33-rback" data-v33="roomback"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button>'
+      +'<div class="v33-rav" id="v33Rav"></div>'
+      +'<div class="v33-rmain"><div class="v33-rn" id="v33Rn"></div><div class="v33-rs" id="v33Rs"></div></div>'
+    +'</div>'
+    +'<div class="v33-msgs" id="v33Msgs"></div>'
+    +'<div class="v33-ibar"><input id="v33Input" placeholder="说点什么…" autocomplete="off"><button data-v33="send">发送</button></div>';
+  document.body.appendChild(room);
+  return room;
+}
+function renderMsgs(c){
+  var box=$id('v33Msgs');
+  var av=$id('v33Rav');
+  if(av)av.innerHTML=c.avatar?'<img src="'+esc(c.avatar)+'" alt="">':AV_SVG;
+  var nm=$id('v33Rn');if(nm)nm.textContent=c.name||'未命名';
+  var gs=$id('v33Rs');if(gs)gs.textContent=(c.gender||'')+' · 聊友';
+  if(!box)return;
+  if(!c.msgs||!c.msgs.length){box.innerHTML='<div class="v33-rempty">还没有消息，说点什么吧</div>';return}
+  var h='';
+  c.msgs.forEach(function(m){
+    h+='<div class="v33-bubble '+(m.who==='ta'?'ta':'me')+'">'+esc(m.text)+'</div>';
+  });
+  box.innerHTML=h;
+  box.scrollTop=box.scrollHeight;
+}
+function openRoom(id){
+  var c=byId(id);
+  if(!c)return;
+  var r=ensureRoom();
+  r.setAttribute('data-id',id);
+  renderMsgs(c);
+  r.classList.add('show');
+}
+function closeRoom(){
+  if(room)room.classList.remove('show');
+}
+function sendMsg(){
+  if(!room)return;
+  var id=room.getAttribute('data-id');
+  var c=byId(id);
+  var inp=$id('v33Input');
+  if(!c||!inp)return;
+  var t=(inp.value||'').trim();
+  if(!t)return;
+  c.msgs.push({who:'me',text:t,at:Date.now()});
+  inp.value='';
+  save();
+  renderMsgs(c);
+  renderList();
+}
+
+/* ---------- 左滑 ---------- */
+var sw={slide:null,id:null,x0:0,dx:0,moved:false,active:false};
+function closeOpen(){
+  var box=$id('chatItems');
+  if(!box)return;
+  var cards=box.querySelectorAll('.v33-slide');
+  for(var i=0;i<cards.length;i++)cards[i].style.transform='';
+  openId=null;
+}
+function bindSwipe(){
+  var box=$id('chatItems');
+  if(!box||box.__v33Swipe)return;
+  box.__v33Swipe=1;
+  box.addEventListener('touchstart',function(e){
+    var slide=e.target.closest?e.target.closest('.v33-slide'):null;
+    if(!slide)return;
+    sw.slide=slide;sw.id=slide.getAttribute('data-id');
+    sw.x0=e.touches[0].clientX;sw.dx=0;sw.moved=false;
+    slide.style.transition='none';
+  },{passive:true});
+  box.addEventListener('touchmove',function(e){
+    if(!sw.slide)return;
+    var dx=e.touches[0].clientX-sw.x0;
+    if(Math.abs(dx)>8)sw.moved=true;
+    sw.dx=dx;
+    if(dx<0)sw.slide.style.transform='translateX('+Math.max(dx,-130)+'px)';
+    else sw.slide.style.transform='';
+  },{passive:true});
+  box.addEventListener('touchend',function(){
+    if(!sw.slide)return;
+    var s=sw.slide;s.style.transition='';
+    if(sw.dx<-42){s.style.transform='translateX(-124px)';openId=sw.id}
+    else{s.style.transform='';if(openId===sw.id)openId=null}
+    sw.slide=null;sw.dx=0;
+  },{passive:true});
+}
+
+/* ---------- 事件 ---------- */
+document.addEventListener('click',function(e){
+  var t=e.target;
+  if(!t||!t.closest)return;
+  var el=t.closest('[data-v33]');
+  if(!el)return;
+  var act=el.getAttribute('data-v33');
+  if(act==='pick'){
+    e.preventDefault();
+    var f=$id('v33AvFile');if(f)f.click();
+    return;
+  }
+  if(act==='sex'){
+    e.preventDefault();
+    pendingSex=el.getAttribute('data-v')||'女';
+    var seg=$id('v33Sex');
+    if(seg){
+      seg.setAttribute('data-value',pendingSex);
+      var bs=seg.querySelectorAll('button');
+      for(var i=0;i<bs.length;i++)bs[i].className=(bs[i].getAttribute('data-v')===pendingSex?'on':'');
+    }
+    return;
+  }
+  if(act==='create'){e.preventDefault();createContact();return}
+  if(act==='pin'){
+    e.preventDefault();e.stopPropagation();
+    var c1=byId(el.getAttribute('data-id'));
+    if(c1){c1.pinned=!c1.pinned;save();renderList();toastMsg(c1.pinned?'已置顶':'已取消置顶')}
+    return;
+  }
+  if(act==='hide'){
+    e.preventDefault();e.stopPropagation();
+    var c2=byId(el.getAttribute('data-id'));
+    if(c2){c2.hidden=true;save();renderList();toastMsg('已设为不显示')}
+    return;
+  }
+  if(act==='open'){
+    if(sw.moved){sw.moved=false;return}
+    if(openId){closeOpen();return}
+    e.preventDefault();
+    openRoom(el.getAttribute('data-id'));
+    return;
+  }
+  if(act==='roomback'){e.preventDefault();closeRoom();return}
+  if(act==='send'){e.preventDefault();sendMsg();return}
+},true);
+
+/* 拦截右上「+ → 创建联系人」，改用自定义弹窗 */
+function interceptPlus(){
+  var host=$id('headerActions');
+  if(!host||host.__v33Bound)return;
+  host.__v33Bound=1;
+  host.addEventListener('click',function(e){
+    var item=e.target.closest?e.target.closest('#addMenu [data-action="contact"]'):null;
+    if(!item)return;
+    e.preventDefault();
+    e.stopPropagation();
+    if(typeof e.stopImmediatePropagation==='function')e.stopImmediatePropagation();
+    var menu=$id('addMenu');if(menu)menu.classList.remove('show');
+    var pb=$id('plusBtn');if(pb)pb.setAttribute('aria-expanded','false');
+    openCreate();
+  },true);
+}
+
+/* 菜单文案：添加联系人 → 创建联系人 */
+function fixMenuText(){
+  var items=document.querySelectorAll('#addMenu .dropdown-item[data-action="contact"]');
+  for(var i=0;i<items.length;i++){
+    var el=items[i];
+    for(var j=el.childNodes.length-1;j>=0;j--){
+      var n=el.childNodes[j];
+      if(n.nodeType===3&&n.nodeValue&&n.nodeValue.indexOf('添加联系人')>=0){
+        n.nodeValue=n.nodeValue.replace('添加联系人','创建联系人');
+        break;
+      }
+    }
+  }
+}
+
+function boot(){
+  load();
+  renderList();
+  bindSwipe();
+  interceptPlus();
+  fixMenuText();
+  var obs=new MutationObserver(function(){
+    interceptPlus();
+    fixMenuText();
+    if(!$id('chatItems'))return;
+  });
+  obs.observe(document.body,{childList:true,subtree:true});
+  var q=$id('searchInput');
+  if(q)q.addEventListener('input',function(){
+    var kw=(q.value||'').trim().toLowerCase();
+    var box=$id('chatItems');
+    if(!box)return;
+    var rows=box.children,shown=0;
+    for(var i=0;i<rows.length;i++){
+      var ok=(rows[i].getAttribute('data-name')||'').toLowerCase().indexOf(kw)>=0;
+      rows[i].style.display=ok?'flex':'none';
+      if(ok)shown++;
+    }
+    var empty=$id('chatEmpty');
+    if(empty)empty.style.display=shown?'none':'flex';
+  });
+  window.__v33={
+    version:33,
+    contacts:function(){return contacts.slice()},
+    key:KEY,
+    openCreate:openCreate,
+    openRoom:openRoom
+  };
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
 </script>
+
