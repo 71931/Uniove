@@ -6728,6 +6728,10 @@ window.__v43={
 })();
 </script>
 
+
+
+
+
 <style id="v44-css">
 /* ============================================================
    v44 样式：微信 1:1 顶栏 / 底栏、旁白卡片、三列加号、面板
@@ -7047,6 +7051,211 @@ html.dark-mode .v44-seg button { background: #3A3A3A; border-color: #444; color:
 }
 
 </style>
+<style id="v45-css">
+/* ============================================================
+   v45 样式：顶栏留白、气泡长按菜单、引用、多选、输出语言
+   ============================================================ */
+
+/* ---------- 1. 顶栏上方预留空位（约顶栏一半高） ---------- */
+.v38-head {
+    padding: calc(28px + env(safe-area-inset-top)) 8px 7px !important;
+    min-height: 64px !important;
+}
+
+/* ---------- 2. 气泡长按 ---------- */
+#v38Msgs {
+    -webkit-user-select: none;
+    user-select: none;
+}
+.v38-room #chatInput,
+.v38-room textarea {
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+.v45-popmask {
+    position: fixed;
+    inset: 0;
+    z-index: 9700;
+    background: transparent;
+    display: none;
+}
+.v45-popmask.show { display: block; }
+
+.v45-pop {
+    position: fixed;
+    z-index: 9710;
+    display: none;
+    background: #2C2C2C;
+    border-radius: 10px;
+    padding: 6px 4px;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, .3);
+}
+.v45-pop.show { display: flex; }
+.v45-pop button {
+    border: 0;
+    background: transparent;
+    color: #F2F2F2;
+    font-family: inherit;
+    font-size: 11.5px;
+    letter-spacing: .2px;
+    padding: 4px 2px 2px;
+    width: 56px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    border-radius: 8px;
+}
+.v45-pop button:active { background: rgba(255, 255, 255, .12); }
+.v45-pop button svg {
+    width: 20px; height: 20px;
+    fill: none; stroke: #F2F2F2;
+    stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* ---------- 3. 引用块（气泡内） ---------- */
+.v45-q {
+    border-left: 3px solid rgba(0, 0, 0, .16);
+    background: rgba(0, 0, 0, .045);
+    color: #6E6E6E;
+    font-size: 12.5px;
+    line-height: 1.45;
+    padding: 5px 8px;
+    border-radius: 3px;
+    margin-bottom: 6px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+html.dark-mode .v45-q {
+    border-left-color: rgba(255, 255, 255, .22);
+    background: rgba(255, 255, 255, .08);
+    color: #B0B0B0;
+}
+
+/* 输入框上方引用条 */
+.v45-qbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    background: #F2F2F2;
+    border-top: 1px solid #E2E2E2;
+    font-size: 12.5px;
+    color: #6E6E6E;
+    flex-shrink: 0;
+}
+html.dark-mode .v45-qbar { background: #2C2C2C; border-top-color: #3A3A3A; color: #A8A8A8; }
+.v45-qbar span {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.v45-qbar button {
+    border: 0;
+    background: transparent;
+    color: #8A8A8A;
+    font-size: 17px;
+    line-height: 1;
+    padding: 0 2px;
+    flex-shrink: 0;
+}
+
+/* ---------- 4. 多选 ---------- */
+.message-container.v45-sel .message-bubble {
+    box-shadow: 0 0 0 2px #07C160 inset !important;
+}
+.message-container .v45-tick {
+    position: absolute;
+    top: 2px;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    border: 1.4px solid #C9C9C9;
+    background: #fff;
+    display: none;
+    z-index: 5;
+}
+.v38-room.v45-multi .message-container .v45-tick { display: block; }
+.message-container.received .v45-tick { left: 0; }
+.message-container.sent .v45-tick { right: 0; }
+.message-container.v45-sel .v45-tick {
+    background: #07C160;
+    border-color: #07C160;
+}
+.message-container.v45-sel .v45-tick::after {
+    content: '';
+    position: absolute;
+    left: 6px; top: 3px;
+    width: 5px; height: 9px;
+    border: 2px solid #fff;
+    border-top: 0; border-left: 0;
+    transform: rotate(42deg);
+}
+
+.v45-bar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 9600;
+    display: none;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    background: #2C2C2C;
+    color: #F2F2F2;
+}
+.v45-bar.show { display: flex; }
+.v45-bar .v45-bar-n {
+    flex: 1;
+    font-size: 13.5px;
+    color: #CFCFCF;
+}
+.v45-bar button {
+    border: 0;
+    background: rgba(255, 255, 255, .12);
+    color: #F2F2F2;
+    font-family: inherit;
+    font-size: 13.5px;
+    padding: 9px 14px;
+    border-radius: 8px;
+}
+.v45-bar button.danger { background: #FA5151; color: #fff; }
+
+/* ---------- 5. 输出语言行（朋友资料明细） ---------- */
+.v40-row[data-v45="lang"] em { color: #07C160; }
+
+/* ---------- 6. 重置面板 ---------- */
+.v45-keep {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 2px;
+    border-bottom: 1px solid #F2F2F2;
+    font-size: 14px;
+    color: #222;
+}
+html.dark-mode .v45-keep { border-bottom-color: #3A3A3A; color: #E6E6E6; }
+.v45-keep input {
+    width: 18px; height: 18px; margin: 2px 0 0;
+    accent-color: #07C160; flex-shrink: 0;
+}
+.v45-keep .v45-keep-t {
+    flex: 1;
+    line-height: 1.5;
+    word-break: break-word;
+}
+.v45-keep .v45-keep-w {
+    font-size: 11.5px;
+    color: #A0A0A0;
+    display: block;
+    margin-bottom: 2px;
+}
+
+</style>
 <script id="v44-js">
 /* ============================================================
    v44 主逻辑
@@ -7124,6 +7333,7 @@ html.dark-mode .v44-seg button { background: #3A3A3A; border-color: #444; color:
       if (!c.proactive.every) c.proactive.every = 60;
       if (c.lastAuto == null) c.lastAuto = Number(s.lastAuto || Date.now());
       if (c.unread == null) c.unread = Number(s.unread || 0);
+      if (typeof c.lang !== 'string') c.lang = String(s.lang || '');
     });
   }
   function saveAll() { var a = A(); if (a) a.save(); }
@@ -7179,6 +7389,48 @@ html.dark-mode .v44-seg button { background: #3A3A3A; border-color: #444; color:
     });
     return out.join('\n\n');
   }
+  /* ---------------- 实时时间 / 输出语言 ---------------- */
+  var WK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+  function p2(n) { return n < 10 ? '0' + n : '' + n; }
+  function partOfDay(h) {
+    if (h < 5) return '凌晨';
+    if (h < 9) return '早上';
+    if (h < 12) return '上午';
+    if (h < 14) return '中午';
+    if (h < 18) return '下午';
+    if (h < 22) return '晚上';
+    return '深夜';
+  }
+  function timeBlock(c) {
+    var d = new Date();
+    var s = '\n\n【现在的时间（真实时间，必须当真）】'
+      + d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日 '
+      + WK[d.getDay()] + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes())
+      + '（' + partOfDay(d.getHours()) + '）。';
+    var last = 0;
+    var msgs = (c && c.msgs) || [];
+    for (var i = msgs.length - 1; i >= 0; i--) { if (msgs[i] && msgs[i].at) { last = Number(msgs[i].at); break; } }
+    if (last) {
+      var gap = Math.round((Date.now() - last) / 60000);
+      if (gap >= 1 && gap < 60 * 24 * 3) s += '你们上一条消息是 ' + (gap < 60 ? (gap + ' 分钟') : (Math.round(gap / 60) + ' 小时')) + '前。';
+    }
+    s += '\n你要知道现在几点，并且自然带着这个时间说话（夜里不会说早上好；快吃饭了可以顺口提吃的；太晚了会催对方睡或者自己也困）。不要机械地报时间，除非真的顺口。';
+    return s;
+  }
+  var LANG_TEXT = {
+    '普通话': '',
+    '粤语': '用户指定了输出语言：粤语。你必须用粤语（广东话口语）回话，用词、语气、语气词都要像广东/香港本地人发微信（例如用「咩」「嘅」「啦」「唔」「係」「乜」「睇」「倾」），不要写成书面普通话。',
+    '英语': 'User specified output language: English. You must reply in English only, casual texting style, short messages, like a real person texting. Do not use Chinese.',
+    '日语': 'ユーザーは出力言語に日本語を指定しました。必ず日本語で、LINEで送るような自然な口語で短く返信してください。中国語は使わないでください。',
+    '韩语': '사용자가 출력 언어를 한국어로 지정했습니다. 반드시 한국어로만, 카카오톡처럼 짧고 자연스러운 구어체로 답하세요.',
+    '繁体中文': '用户指定了输出语言：繁体中文。请全部用繁体字回话，语气自然口语化。'
+  };
+  function langBlock(lang) {
+    var t = LANG_TEXT[lang];
+    if (t === undefined) t = (lang ? ('用户指定输出语言：' + lang + '。请始终用这种语言回话。') : '');
+    return t ? ('\n\n' + t) : '';
+  }
+
   function buildMsgs(c, mode) {
     var a = A();
     var nm = a ? a.dispName(c) : '对方';
@@ -7193,6 +7445,8 @@ html.dark-mode .v44-seg button { background: #3A3A3A; border-color: #444; color:
     if (c.narrator) {
       s += '\n3. 在对话之前先输出一段约 100 字的旁白，用 <narr></narr> 包住：写环境、动作、气氛或心里那点动静，第三人称，不要写成消息，不要出现引号和冒号对白。\n示例：<narr>窗外的雨没停，她把杯子推到一边，指尖在桌面上轻轻敲了两下，眼睛却没离开屏幕。</narr>\n4. 旁白之后换行输出对话，对话不要加引号、不要加任何标签。';
     }
+    s += timeBlock(c);
+    s += langBlock(c.lang);
     if (mode === 'auto') s += '\n\n' + actText();
     var msgs = [{ role: 'system', content: s }];
     var hist = [];
@@ -7200,7 +7454,8 @@ html.dark-mode .v44-seg button { background: #3A3A3A; border-color: #444; color:
       if (!m || m.who === 'narr') return;
       var t = String(m.text == null ? '' : m.text).trim();
       if (!t) return;
-      hist.push({ role: m.who === 'ta' ? 'assistant' : 'user', content: t });
+      var q = (m.quote && m.quote.text) ? ('（引用了' + (m.quote.who === 'ta' ? '你' : '我') + '说过的一句：' + String(m.quote.text).slice(0, 80) + '）\n') : '';
+      hist.push({ role: m.who === 'ta' ? 'assistant' : 'user', content: q + t });
     });
     hist = hist.slice(-opts().ctxN);
     hist.forEach(function (m) { msgs.push(m); });
@@ -8044,6 +8299,17 @@ html.dark-mode .v44-seg button { background: #3A3A3A; border-color: #444; color:
     });
   }
 
+  window.__v44 = {
+    room: room, paint: paint, ask: ask, buildMsgs: buildMsgs, appendParts: appendParts,
+    splitBy: splitBy, getNarr: getNarr, stripNarr: stripNarr, saveAll: saveAll,
+    shrinkImg: shrinkImg, storeImg: storeImg, imgSceneOf: imgSceneOf,
+    sheet: sheet, closeSheet: closeSheet, closeMenu: closeMenu, toast: toast,
+    renderMenu: renderMenu, autoSend: autoSend, syncExtras: syncExtras,
+    opts: opts, setOpts: setOpts, narrHTML: narrHTML, esc: esc, fmt: fmt,
+    timeBlock: timeBlock, langBlock: langBlock, LANG_TEXT: LANG_TEXT,
+    setTyping: setTyping, receive: receive
+  };
+
   function waitForA(n) {
     if (A()) { init(); return; }
     if ((n || 0) > 60) return;
@@ -8054,6 +8320,588 @@ html.dark-mode .v44-seg button { background: #3A3A3A; border-color: #444; color:
 })();
 
 </script>
+<script id="v45-js">
+/* ============================================================
+   v45 主逻辑
+   1) 气泡长按菜单：对方=重置/多选/引用/编辑；我方=多选/引用/编辑/撤回
+   2) 重置：可勾选保留这一轮的某几句，其余删掉让对方重说
+   3) 引用、编辑、撤回、多选
+   4) 朋友资料里加「对方输出语言」
+   ============================================================ */
+(function () {
+  'use strict';
 
+  function V() { return window.__v44 || null; }
+  function A() { return window.__v33 || null; }
+  function $id(i) { return document.getElementById(i); }
+  function esc(s) { var v = V(); return v ? v.esc(s) : String(s == null ? '' : s); }
+  function toast(t) { var v = V(); if (v && v.toast) v.toast(t); }
+  function room() { var v = V(); return v ? v.room() : null; }
+  function paint(c) { var v = V(); if (v && v.paint) v.paint(c); }
+  function saveAll() { var v = V(); if (v && v.saveAll) v.saveAll(); }
+  function dn(c) { var a = A(); return a ? a.dispName(c) : '对方'; }
+  function sheet(t, h, after) { var v = V(); return v ? v.sheet(t, h, after) : null; }
+  function closeSheet() { var v = V(); if (v && v.closeSheet) v.closeSheet(); }
+  function renderList() { var a = A(); if (a && a.renderList) a.renderList(); }
+
+  function rowsOf() {
+    var box = $id('v38Msgs');
+    return box ? box.querySelectorAll('.message-container') : [];
+  }
+  function idxOfRow(r) {
+    var rows = rowsOf();
+    for (var i = 0; i < rows.length; i++) if (rows[i] === r) return i;
+    return -1;
+  }
+  function msgAt(i) {
+    var c = room();
+    if (!c || !c.msgs) return null;
+    return c.msgs[i] || null;
+  }
+  function roomEl() { return document.querySelector('.v38-room.show'); }
+
+  /* ============================================================
+     1. 长按检测
+     ============================================================ */
+  var timer = null, holdRow = null, holdX = 0, holdY = 0, suppressClick = 0;
+
+  function beginHold(e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var r = t.closest('#v38Msgs .message-container');
+    if (!r) return;
+    var pt = (e.touches && e.touches[0]) ? e.touches[0] : e;
+    holdX = pt.clientX; holdY = pt.clientY;
+    holdRow = r;
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      var rr = holdRow;
+      timer = null; holdRow = null;
+      if (!rr) return;
+      suppressClick = Date.now() + 700;
+      openPop(rr, holdX, holdY);
+    }, 460);
+  }
+  function cancelHold() { clearTimeout(timer); timer = null; holdRow = null; }
+
+  document.addEventListener('touchstart', beginHold, { passive: true });
+  document.addEventListener('mousedown', beginHold, true);
+  document.addEventListener('touchend', cancelHold, { passive: true });
+  document.addEventListener('touchmove', cancelHold, { passive: true });
+  document.addEventListener('touchcancel', cancelHold, { passive: true });
+  document.addEventListener('mouseup', cancelHold, true);
+
+  /* ============================================================
+     2. 气泡菜单
+     ============================================================ */
+  var IC = {
+    reset: '<svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.6 5.9"/><path d="M4 4.6V11h6.3"/></svg>',
+    multi: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.2"/><path d="m8.4 12.2 2.6 2.6 4.7-5.3"/></svg>',
+    quote: '<svg viewBox="0 0 24 24"><path d="M9.8 6.6C7 7.7 5.5 10 5.5 13v4.4h5.2V12H8c0-1.7.8-2.9 2.5-3.6z"/><path d="M18.4 6.6c-2.7 1.1-4.2 3.4-4.2 6.4v4.4h5.2V12h-2.7c0-1.7.8-2.9 2.5-3.6z"/></svg>',
+    edit: '<svg viewBox="0 0 24 24"><path d="M4.5 19.4h4l9.3-9.3-4-4-9.3 9.3z"/><path d="m13.8 6.1 4 4"/></svg>',
+    recall: '<svg viewBox="0 0 24 24"><path d="M4.6 9.6h9.2a4.9 4.9 0 0 1 0 9.8H8.4"/><path d="M8.1 5.6 4.3 9.6l3.8 4"/></svg>',
+    del: '<svg viewBox="0 0 24 24"><path d="M5 7h14M9.6 7V4.7h4.8V7M7.1 7l.9 12.3h8L16.9 7"/></svg>'
+  };
+
+  function ensurePop() {
+    var mask = $id('v45PopMask');
+    if (!mask) {
+      mask = document.createElement('div');
+      mask.className = 'v45-popmask';
+      mask.id = 'v45PopMask';
+      mask.addEventListener('click', closePop);
+      document.body.appendChild(mask);
+    }
+    var pop = $id('v45Pop');
+    if (!pop) {
+      pop = document.createElement('div');
+      pop.className = 'v45-pop';
+      pop.id = 'v45Pop';
+      document.body.appendChild(pop);
+    }
+    return pop;
+  }
+  function closePop() {
+    var p = $id('v45Pop'), m = $id('v45PopMask');
+    if (p) p.classList.remove('show');
+    if (m) m.classList.remove('show');
+  }
+  function openPop(r, x, y) {
+    var i = idxOfRow(r);
+    if (i < 0) return;
+    var m = msgAt(i);
+    if (!m) return;
+    var items;
+    if (m.who === 'ta') items = [['reset', '重置'], ['multi', '多选'], ['quote', '引用'], ['edit', '编辑']];
+    else if (m.who === 'narr') items = [['edit', '编辑'], ['del', '删除']];
+    else items = [['multi', '多选'], ['quote', '引用'], ['edit', '编辑'], ['recall', '撤回']];
+
+    var pop = ensurePop();
+    pop.innerHTML = items.map(function (it) {
+      return '<button data-v45="' + it[0] + '" data-i="' + i + '">' + IC[it[0]] + '<span>' + it[1] + '</span></button>';
+    }).join('');
+    pop.classList.add('show');
+    $id('v45PopMask').classList.add('show');
+
+    var rct = r.getBoundingClientRect();
+    var w = items.length * 56 + 8;
+    var vw = window.innerWidth;
+    var left = Math.min(Math.max(8, rct.left + 4), vw - w - 8);
+    var top = rct.top - 62;
+    if (top < 72) top = rct.bottom + 8;
+    pop.style.left = left + 'px';
+    pop.style.top = top + 'px';
+  }
+
+  /* ============================================================
+     3. 重置
+     ============================================================ */
+  function turnRange(msgs, i) {
+    var s = i, e = i;
+    while (s - 1 >= 0 && msgs[s - 1].who !== 'me') s--;
+    while (e + 1 < msgs.length && msgs[e + 1].who !== 'me') e++;
+    return [s, e];
+  }
+  function openReset(i) {
+    var c = room();
+    if (!c || !c.msgs) return;
+    var rg = turnRange(c.msgs, i), s = rg[0], e = rg[1];
+    var rows = '';
+    for (var k = s; k <= e; k++) {
+      var m = c.msgs[k];
+      if (!m) continue;
+      var who = m.who === 'ta' ? dn(c) : (m.who === 'narr' ? '旁白' : '我');
+      var txt = String(m.text || '').trim() || '[图片]';
+      rows += '<label class="v45-keep"><input type="checkbox" data-keep="' + k + '">'
+        + '<span class="v45-keep-t"><span class="v45-keep-w">' + esc(who) + '</span>' + esc(txt) + '</span></label>';
+    }
+    sheet('重置这一轮',
+      '<div class="v44-note">这一轮共 ' + (e - s + 1) + ' 句。勾上 = 原样留着；不勾 = 删掉让对方重说。全不勾就整轮重来。</div>'
+      + '<div class="v44-list">' + rows + '</div>'
+      + '<div class="v44-btns"><button data-v45="closeSheet">取消</button>'
+      + '<button class="primary" data-v45="doReset" data-s="' + s + '" data-e="' + e + '">开始重置</button></div>');
+  }
+  function doReset(s, e) {
+    var c = room();
+    if (!c || !c.msgs) return;
+    var keep = {};
+    var box = $id('v44Sheet');
+    if (box) {
+      var cks = box.querySelectorAll('input[data-keep]');
+      for (var i = 0; i < cks.length; i++) if (cks[i].checked) keep[cks[i].getAttribute('data-keep')] = 1;
+    }
+    closeSheet();
+    var msgs = c.msgs;
+    var removed = 0;
+    for (var k = e; k >= s; k--) {
+      if (keep[String(k)]) continue;
+      msgs.splice(k, 1);
+      removed++;
+    }
+    if (!removed) { toast('全都留下了，没什么要重置的'); return; }
+    saveAll();
+    paint(c);
+    var insertAt = s + (e - s + 1 - removed);
+    toast('重新让对方说…');
+    var v = V();
+    v.ask(c, 'reply').then(function (txt) {
+      var live = room();
+      if (!live) return;
+      var narr = v.getNarr(txt), body = v.stripNarr(txt);
+      var parts = v.splitBy(live, body);
+      var add = [];
+      var base = Date.now();
+      if (narr && live.narrator !== false) add.push({ who: 'narr', text: narr, at: base });
+      parts.forEach(function (p, idx) { add.push({ who: 'ta', text: p, at: base + 300 + idx * 400 }); });
+      if (!add.length) { toast('没生成新内容'); return; }
+      var pos = Math.min(Math.max(0, insertAt), live.msgs.length);
+      live.msgs = live.msgs.slice(0, pos).concat(add, live.msgs.slice(pos));
+      saveAll();
+      paint(live);
+      renderList();
+      toast('已替换 ' + removed + ' 句');
+    })['catch'](function (err) {
+      toast('重置失败：' + err);
+    });
+  }
+
+  /* ============================================================
+     4. 引用
+     ============================================================ */
+  var quote = null;
+  function renderQuoteBar() {
+    var old = $id('v45QBar');
+    var r = roomEl();
+    if (!quote || !r) {
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      return;
+    }
+    if (!old) {
+      old = document.createElement('div');
+      old.className = 'v45-qbar';
+      old.id = 'v45QBar';
+      var ctr = r.querySelector('.chat-input-controls');
+      if (ctr) r.insertBefore(old, ctr); else r.appendChild(old);
+    }
+    old.innerHTML = '<span>引用：' + esc(quote.text) + '</span><button data-v45="clearQuote">×</button>';
+  }
+  function setQuote(i) {
+    var m = msgAt(i);
+    if (!m) return;
+    quote = { text: String(m.text || '[图片]').slice(0, 160), who: m.who };
+    renderQuoteBar();
+    var ta = $id('chatInput');
+    if (ta) ta.focus();
+  }
+  function sendWithQuote() {
+    var c = room(), ta = $id('chatInput');
+    if (!c || !ta || !quote) return;
+    var t = String(ta.value || '').trim();
+    if (!t) return;
+    c.msgs.push({ who: 'me', text: t, at: Date.now(), quote: quote });
+    ta.value = '';
+    ta.style.height = 'auto';
+    quote = null;
+    renderQuoteBar();
+    saveAll();
+    paint(c);
+    renderList();
+    var btn = $id('sendMessageBtn');
+    if (btn) btn.setAttribute('data-empty', '1');
+    var ctr = document.querySelector('.v38-room.show .chat-input-controls');
+    if (ctr) ctr.classList.remove('has-text');
+  }
+
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest('#sendMessageBtn');
+    if (!btn || !quote || btn.hasAttribute('data-empty')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    sendWithQuote();
+  }, true);
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' || e.shiftKey || !quote) return;
+    var ta = $id('chatInput');
+    if (!ta || e.target !== ta) return;
+    e.preventDefault();
+    e.stopPropagation();
+    sendWithQuote();
+  }, true);
+
+  /* ============================================================
+     5. 编辑 / 撤回 / 删除
+     ============================================================ */
+  function openEdit(i) {
+    var m = msgAt(i);
+    if (!m) return;
+    sheet('编辑这条消息',
+      '<textarea id="v45EditArea">' + esc(m.text || '') + '</textarea>'
+      + '<div class="v44-btns"><button data-v45="closeSheet">取消</button>'
+      + '<button class="primary" data-v45="doEdit" data-i="' + i + '">保存</button></div>');
+  }
+  function doEdit(i) {
+    var c = room(), m = msgAt(i);
+    if (!c || !m) return;
+    var el = $id('v45EditArea');
+    var t = String(el ? el.value : '').trim();
+    if (!t) { toast('内容不能为空'); return; }
+    m.text = t;
+    saveAll();
+    closeSheet();
+    paint(c);
+    renderList();
+    toast('已修改');
+  }
+  function removeAt(i, label) {
+    var c = room(), m = msgAt(i);
+    if (!c || !m) return;
+    var prev = String(m.text || '').slice(0, 20);
+    if (!window.confirm(label + '「' + prev + (String(m.text || '').length > 20 ? '…' : '') + '」？')) return;
+    c.msgs.splice(i, 1);
+    saveAll();
+    paint(c);
+    renderList();
+    toast(label === '撤回' ? '已撤回' : '已删除');
+  }
+
+  /* ============================================================
+     6. 多选
+     ============================================================ */
+  var multiOn = false, sel = new Set();
+  function ensureBar() {
+    var b = $id('v45Bar');
+    if (!b) {
+      b = document.createElement('div');
+      b.className = 'v45-bar';
+      b.id = 'v45Bar';
+      b.innerHTML = '<span class="v45-bar-n" id="v45BarN">已选 0 条</span>'
+        + '<button data-v45="multiCopy">复制</button>'
+        + '<button class="danger" data-v45="multiDel">删除</button>'
+        + '<button data-v45="multiExit">取消</button>';
+      document.body.appendChild(b);
+    }
+    b.classList.add('show');
+  }
+  function paintSel() {
+    var rows = rowsOf();
+    for (var i = 0; i < rows.length; i++) {
+      var tick = rows[i].querySelector('.v45-tick');
+      if (!tick) {
+        tick = document.createElement('span');
+        tick.className = 'v45-tick';
+        rows[i].appendChild(tick);
+      }
+      if (sel.has(i)) rows[i].classList.add('v45-sel');
+      else rows[i].classList.remove('v45-sel');
+    }
+    var n = $id('v45BarN');
+    if (n) n.textContent = '已选 ' + sel.size + ' 条';
+  }
+  function enterMulti(i) {
+    multiOn = true;
+    sel.clear();
+    if (i >= 0) sel.add(i);
+    var r = roomEl();
+    if (r) r.classList.add('v45-multi');
+    ensureBar();
+    paintSel();
+  }
+  function exitMulti() {
+    multiOn = false;
+    sel.clear();
+    var r = roomEl();
+    if (r) r.classList.remove('v45-multi');
+    var rows = rowsOf();
+    for (var i = 0; i < rows.length; i++) {
+      rows[i].classList.remove('v45-sel');
+      var t = rows[i].querySelector('.v45-tick');
+      if (t && t.parentNode) t.parentNode.removeChild(t);
+    }
+    var b = $id('v45Bar');
+    if (b) b.classList.remove('show');
+  }
+  function fallbackCopy(t) {
+    var ta = document.createElement('textarea');
+    ta.value = t;
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    if (ta.parentNode) ta.parentNode.removeChild(ta);
+    toast(ok ? '已复制' : '复制失败，可以长按手动选择');
+  }
+  function copyText(t) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(t).then(function () {
+          toast('已复制');
+        })['catch'](function () {
+          fallbackCopy(t);
+        });
+        return;
+      }
+    } catch (e) { }
+    fallbackCopy(t);
+  }
+  function multiDel() {
+    var c = room();
+    if (!c || !sel.size) return;
+    if (!window.confirm('删除选中的 ' + sel.size + ' 条消息？')) return;
+    var idx = [];
+    sel.forEach(function (i) { idx.push(i); });
+    idx.sort(function (a, b) { return b - a; }).forEach(function (i) { c.msgs.splice(i, 1); });
+    exitMulti();
+    saveAll();
+    paint(c);
+    renderList();
+    toast('已删除');
+  }
+  function multiCopy() {
+    var c = room();
+    if (!c || !sel.size) { toast('先选几条'); return; }
+    var idx = [];
+    sel.forEach(function (i) { idx.push(i); });
+    idx.sort(function (a, b) { return a - b; });
+    var lines = [];
+    idx.forEach(function (i) {
+      var m = c.msgs[i];
+      if (!m) return;
+      var who = m.who === 'ta' ? dn(c) : (m.who === 'narr' ? '旁白' : '我');
+      lines.push(who + '：' + String(m.text || ''));
+    });
+    copyText(lines.join('\n'));
+  }
+
+  /* ============================================================
+     7. 统一动作分发
+     ============================================================ */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (Date.now() < suppressClick) return;
+
+    /* 多选状态下点气泡 = 勾选 */
+    if (multiOn) {
+      var row = t.closest('#v38Msgs .message-container');
+      if (row) {
+        e.preventDefault();
+        e.stopPropagation();
+        var i2 = idxOfRow(row);
+        if (i2 >= 0) {
+          if (sel.has(i2)) sel.delete(i2); else sel.add(i2);
+          paintSel();
+        }
+        return;
+      }
+    }
+
+    var el = t.closest('[data-v45]');
+    if (!el) return;
+    var act = el.getAttribute('data-v45');
+    var i = Number(el.getAttribute('data-i'));
+
+    if (act === 'closeSheet') { e.preventDefault(); closeSheet(); return; }
+    if (act === 'reset') { e.preventDefault(); e.stopPropagation(); closePop(); openReset(i); return; }
+    if (act === 'multi') { e.preventDefault(); e.stopPropagation(); closePop(); enterMulti(i); return; }
+    if (act === 'quote') { e.preventDefault(); e.stopPropagation(); closePop(); setQuote(i); return; }
+    if (act === 'edit') { e.preventDefault(); e.stopPropagation(); closePop(); openEdit(i); return; }
+    if (act === 'recall') { e.preventDefault(); e.stopPropagation(); closePop(); removeAt(i, '撤回'); return; }
+    if (act === 'del') { e.preventDefault(); e.stopPropagation(); closePop(); removeAt(i, '删除'); return; }
+
+    if (act === 'doReset') {
+      e.preventDefault();
+      doReset(Number(el.getAttribute('data-s')), Number(el.getAttribute('data-e')));
+      return;
+    }
+    if (act === 'doEdit') { e.preventDefault(); doEdit(i); return; }
+    if (act === 'clearQuote') { e.preventDefault(); quote = null; renderQuoteBar(); return; }
+    if (act === 'multiDel') { e.preventDefault(); multiDel(); return; }
+    if (act === 'multiCopy') { e.preventDefault(); multiCopy(); return; }
+    if (act === 'multiExit') { e.preventDefault(); exitMulti(); return; }
+    if (act === 'lang') { e.preventDefault(); openLang(); return; }
+    if (act === 'saveLang') { e.preventDefault(); saveLang(); return; }
+  }, true);
+
+  /* ============================================================
+     8. 输出语言
+     ============================================================ */
+  var LANGS = ['普通话', '粤语', '英语', '日语', '韩语', '繁体中文'];
+  function curProfile() {
+    var cid = window.__v40cid;
+    if (!cid || !A()) return null;
+    return A().get(cid);
+  }
+  function injectLang() {
+    var p = $id('v40Detail');
+    if (!p || !p.classList.contains('show')) return;
+    var holder = p.querySelector('.v40-row[data-v40="edit"][data-field="persona"]');
+    if (!holder) return;
+    var c = curProfile();
+    var val = (c && c.lang) ? c.lang : '默认';
+    var exist = p.querySelector('[data-v45="lang"]');
+    if (exist) {
+      var em0 = exist.querySelector('.v40-right em');
+      if (em0 && em0.textContent !== val) em0.textContent = val;
+      return;
+    }
+    var sec = holder.parentNode;
+    var row = document.createElement('div');
+    row.className = 'v40-row';
+    row.setAttribute('data-v45', 'lang');
+    row.innerHTML = '<span>对方输出语言</span><div class="v40-right"><em>' + esc(val) + '</em><i class="v40-arrow">›</i></div>';
+    sec.appendChild(row);
+  }
+  function openLang() {
+    var c = curProfile();
+    if (!c) return;
+    var html = '<div class="v44-note">选了之后，对方之后都用这门语言回话（写进系统提示词）。</div><div class="v44-list">';
+    html += '<label class="v44-chk"><input type="radio" name="v45lang" value=""' + (c.lang ? '' : ' checked') + '><span class="v44-chk-t">默认（不限制）</span></label>';
+    LANGS.forEach(function (L) {
+      html += '<label class="v44-chk"><input type="radio" name="v45lang" value="' + esc(L) + '"' + (c.lang === L ? ' checked' : '') + '><span class="v44-chk-t">' + esc(L) + '</span></label>';
+    });
+    html += '</div><div class="v44-btns"><button data-v45="closeSheet">取消</button><button class="primary" data-v45="saveLang">保存</button></div>';
+    sheet('对方输出语言', html);
+  }
+  function saveLang() {
+    var c = curProfile();
+    if (!c) return;
+    var box = $id('v44Sheet');
+    var picked = '';
+    if (box) {
+      var rs = box.querySelectorAll('input[name="v45lang"]');
+      for (var i = 0; i < rs.length; i++) if (rs[i].checked) { picked = rs[i].value; break; }
+    }
+    c.lang = picked || '';
+    saveAll();
+    closeSheet();
+    injectLang();
+    toast(picked ? ('对方以后用' + picked + '回话') : '已恢复默认语言');
+  }
+
+  /* ============================================================
+     9. 装饰：引用块 / 勾选态 / 换人清理
+     ============================================================ */
+  var lastRid = '';
+  function decorate() {
+    var c = room();
+    var a = A();
+    var rid = (a && a.roomId) ? a.roomId() : '';
+    if (rid !== lastRid) {
+      lastRid = rid;
+      if (multiOn) exitMulti();
+      quote = null;
+      renderQuoteBar();
+    }
+    if (!c) return;
+    var rows = rowsOf();
+    var msgs = c.msgs || [];
+    for (var i = 0; i < rows.length && i < msgs.length; i++) {
+      var m = msgs[i];
+      if (m && m.quote && m.quote.text) {
+        var bub = rows[i].querySelector('.message-bubble');
+        if (bub && !bub.querySelector('.v45-q')) {
+          var d = document.createElement('div');
+          d.className = 'v45-q';
+          d.textContent = m.quote.text;
+          bub.insertBefore(d, bub.firstChild);
+        }
+      }
+    }
+    if (multiOn) paintSel();
+  }
+
+  /* ============================================================
+     10. 初始化
+     ============================================================ */
+  var mo = null, raf = 0;
+  function schedule() {
+    if (raf) return;
+    raf = requestAnimationFrame(function () {
+      raf = 0;
+      decorate();
+      injectLang();
+    });
+  }
+  function init() {
+    if (!V() || !A()) return;
+    if (mo) return;
+    mo = new MutationObserver(schedule);
+    mo.observe(document.body, { childList: true, subtree: true });
+    schedule();
+  }
+  function waitFor(n) {
+    if (V() && A()) { init(); return; }
+    if (n > 80) return;
+    setTimeout(function () { waitFor(n + 1); }, 80);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { waitFor(0); }, 0); });
+  else setTimeout(function () { waitFor(0); }, 0);
+})();
+
+</script>
+
+</body>
+</html>
 </body>
 </html>
