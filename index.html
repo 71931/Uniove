@@ -1,6 +1,199 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+<script id="v44-db">
+/* ============================================================
+   v44 存储层：IndexedDB 接管 localStorage
+   目的：绕开手机浏览器 localStorage 5MB 上限，聊天记录/图片放进 DB
+   ============================================================ */
+(function () {
+  'use strict';
+  var DB = 'uniove_db1';
+  var STORE = 'kv';
+  var mem = new Map();
+  var legacyBytes = 0;
+  var usingIDB = false;
+  var db = null;
+  var migrated = false;
+
+  var P = null;
+  try { P = window.Storage && window.Storage.prototype; } catch (e) { P = null; }
+  if (!P) { window.__v44db = { ok: false, idb: false }; return; }
+
+  var nGet = P.getItem, nSet = P.setItem, nRemove = P.removeItem, nClear = P.clear, nKey = P.key;
+  var lenDesc = null;
+  try { lenDesc = Object.getOwnPropertyDescriptor(P, 'length'); } catch (e) { lenDesc = null; }
+
+  function isLocal(self) { try { return self === window.localStorage; } catch (e) { return false; } }
+
+  /* 1) 先把浏览器原生 localStorage 里现有的数据读进内存，保证首屏同步可读 */
+  try {
+    var n = (lenDesc && lenDesc.get) ? lenDesc.get.call(window.localStorage) : 0;
+    for (var i = 0; i < n; i++) {
+      var k = nKey.call(window.localStorage, i);
+      if (k == null) continue;
+      var v = nGet.call(window.localStorage, k);
+      mem.set(String(k), String(v == null ? '' : v));
+      legacyBytes += (String(k).length + String(v == null ? '' : v).length) * 2;
+    }
+  } catch (e) { }
+
+  var pend = new Set();
+  var pendingMap = new Map();   /* 数据库就绪前发生的写入，先记账，就绪后回放 */
+  var timer = null;
+
+  /* 世界书清理标记：老版本每次启动校验失败都会重放清库，这里先钉死，保护已有世界书 */
+  try {
+    if (mem.get('airp_wb31_reset') == null) {
+      mem.set('airp_wb31_reset', '1');
+      pend.add('airp_wb31_reset');
+    }
+  } catch (e) { }
+
+  function flush() {
+    if (!usingIDB || !db) return;   /* 未就绪就保留，等就绪后一起写，绝不丢 */
+    var keys = [];
+    pend.forEach(function (k) { keys.push(k); });
+    if (!keys.length) return;
+    var tx = null;
+    try { tx = db.transaction(STORE, 'readwrite'); } catch (e) { return; }
+    try {
+      var st = tx.objectStore(STORE);
+      keys.forEach(function (kk) {
+        if (mem.has(kk)) st.put({ k: kk, v: mem.get(kk) });
+        else st['delete'](kk);
+      });
+      pend.clear();
+      pendingMap.clear();
+    } catch (e) { }
+  }
+  function schedule(k) {
+    pend.add(k);
+    if (timer) return;
+    timer = setTimeout(function () { timer = null; flush(); }, 40);
+  }
+
+  /* 2) 接管 Storage.prototype，所有 localStorage 读写都走内存 + IDB */
+  P.getItem = function (k) {
+    if (isLocal(this)) { k = String(k); return mem.has(k) ? mem.get(k) : null; }
+    return nGet.apply(this, arguments);
+  };
+  P.setItem = function (k, v) {
+    if (isLocal(this)) { k = String(k); v = String(v); mem.set(k, v); pendingMap.set(k, { v: v }); schedule(k); return; }
+    return nSet.apply(this, arguments);
+  };
+  P.removeItem = function (k) {
+    if (isLocal(this)) { k = String(k); mem['delete'](k); pendingMap.set(k, { del: true }); schedule(k); return; }
+    return nRemove.apply(this, arguments);
+  };
+  P.clear = function () {
+    if (isLocal(this)) {
+      mem.clear();
+      if (usingIDB && db) { try { db.transaction(STORE, 'readwrite').objectStore(STORE).clear(); } catch (e) { } }
+      return;
+    }
+    return nClear.apply(this, arguments);
+  };
+  P.key = function (idx) {
+    if (isLocal(this)) {
+      var ks = [];
+      mem.forEach(function (v, kk) { ks.push(kk); });
+      var i2 = Number(idx);
+      return (i2 >= 0 && i2 < ks.length) ? ks[i2] : null;
+    }
+    return nKey.apply(this, arguments);
+  };
+  try {
+    Object.defineProperty(P, 'length', {
+      configurable: true,
+      get: function () {
+        if (isLocal(this)) return mem.size;
+        return (lenDesc && lenDesc.get) ? lenDesc.get.call(this) : 0;
+      }
+    });
+  } catch (e) { }
+
+  function notify() {
+    try { document.dispatchEvent(new CustomEvent('airp:dbready')); } catch (e) { }
+  }
+
+  function fallbackToNative() {
+    usingIDB = false;
+    try {
+      mem.forEach(function (v, k2) { nSet.call(window.localStorage, k2, v); });
+    } catch (e) { }
+    pend.clear();
+    pendingMap.clear();
+  }
+
+  /* 3) 打开 IndexedDB；DB 里有数据就以 DB 为准，没有就把旧数据搬进来 */
+  try {
+    var req = window.indexedDB.open(DB, 1);
+    req.onupgradeneeded = function (e) {
+      var d = e.target.result;
+      try { if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: 'k' }); } catch (err) { }
+    };
+    req.onsuccess = function (e) {
+      db = e.target.result;
+      usingIDB = true;
+      try {
+        var tx = db.transaction(STORE, 'readonly');
+        var g = tx.objectStore(STORE).getAll();
+        g.onsuccess = function () {
+          var rows = g.result || [];
+          if (rows.length) {
+            mem.clear();
+            rows.forEach(function (r) {
+              if (r && r.k != null) mem.set(String(r.k), String(r.v == null ? '' : r.v));
+            });
+          } else if (!migrated) {
+            migrated = true;
+            mem.forEach(function (v2, k3) { pend.add(k3); });
+          }
+          /* 回放数据库就绪前的写入，保证启动瞬间的写入不丢 */
+          pendingMap.forEach(function (op, kk) {
+            if (op.del) mem['delete'](kk); else mem.set(kk, op.v);
+            pend.add(kk);
+          });
+          flush();
+          notify();
+        };
+        g.onerror = function () { notify(); };
+      } catch (err) { notify(); }
+    };
+    req.onerror = function () { fallbackToNative(); notify(); };
+    req.onblocked = function () { };
+  } catch (e) {
+    fallbackToNative();
+    notify();
+  }
+
+  /* 4) 页面切后台时立刻落盘 */
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') flush();
+  });
+  window.addEventListener('pagehide', flush);
+
+  window.__v44db = {
+    ok: true,
+    idb: function () { return usingIDB; },
+    count: function () { return mem.size; },
+    bytes: function () {
+      var t = 0;
+      mem.forEach(function (v, k) { t += (String(k).length + String(v).length) * 2; });
+      return t;
+    },
+    legacyBytes: function () { return legacyBytes; },
+    keys: function () { var a = []; mem.forEach(function (v, k) { a.push(k); }); return a; },
+    flush: flush,
+    /* 释放浏览器原生 localStorage 里残留的旧备份 */
+    dropLegacy: function () {
+      try { nClear.call(window.localStorage); legacyBytes = 0; return true; } catch (e) { return false; }
+    }
+  };
+})();
+
+</script>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#EDEDED"><!-- v21: 人设编辑页按设计图重做（极简线框表单） -->
 <title>Uniove</title>
@@ -6534,3 +6727,1333 @@ window.__v43={
 };
 })();
 </script>
+
+<style id="v44-css">
+/* ============================================================
+   v44 样式：微信 1:1 顶栏 / 底栏、旁白卡片、三列加号、面板
+   ============================================================ */
+
+/* 旧存储层在数据库就绪前的误报提示，不再显示 */
+#v27Banner.err { display: none !important; }
+
+/* ---------- 1. 聊天页顶栏：按微信 1:1 ---------- */
+.v38-head {
+    background: #EDEDED !important;
+    border-bottom: 0 !important;
+    box-shadow: none !important;
+    padding: calc(9px + env(safe-area-inset-top)) 8px 7px !important;
+    min-height: 46px !important;
+    gap: 4px !important;
+}
+html.dark-mode .v38-head { background: #1F1F1F !important; }
+
+.v38-back { width: 34px !important; height: 34px !important; }
+.v38-back svg {
+    width: 22px !important; height: 22px !important;
+    stroke-width: 2.2 !important;
+    stroke: #111 !important;
+}
+html.dark-mode .v38-back svg { stroke: #E8E8E8 !important; }
+
+.v38-title {
+    font-size: 17px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0 !important;
+    color: #111 !important;
+    padding: 0 4px !important;
+}
+html.dark-mode .v38-title { color: #F0F0F0 !important; }
+.v38-title.v44-typing {
+    font-weight: 400 !important;
+    font-size: 14px !important;
+    color: #7A7A7A !important;
+}
+html.dark-mode .v38-title.v44-typing { color: #9A9A9A !important; }
+
+.v38-more { width: 40px !important; height: 34px !important; }
+.v38-more svg {
+    width: 22px !important; height: 22px !important;
+    fill: #111 !important;
+}
+html.dark-mode .v38-more svg { fill: #E8E8E8 !important; }
+
+/* ---------- 2. 消息区 / 气泡：贴近微信视觉 ---------- */
+.v38-scroll {
+    background: #EDEDED !important;
+    padding: 12px 12px 16px !important;
+    gap: 14px !important;
+}
+html.dark-mode .v38-scroll { background: #1F1F1F !important; }
+
+.message-avatar, .avatar-placeholder {
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 5px !important;
+}
+.message-bubble {
+    max-width: 68% !important;
+    font-size: 15px !important;
+    font-weight: 400 !important;
+    line-height: 1.45 !important;
+    padding: 9px 11px !important;
+    border-radius: 5px !important;
+}
+.message-container.sent .avatar-placeholder,
+.message-container.sent .message-avatar { margin-left: 10px !important; }
+.message-container.received .avatar-placeholder,
+.message-container.received .message-avatar { margin-right: 10px !important; }
+.message-container.cont { margin-top: -9px !important; }
+.v41-img { max-width: 168px !important; max-height: 210px !important; border-radius: 4px !important; }
+
+/* ---------- 3. 底栏：微信输入条 ---------- */
+.v38-room .chat-input-controls {
+    background: #EDEDED !important;
+    border-top: 0 !important;
+    padding: 8px 10px !important;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom)) !important;
+    gap: 9px !important;
+    align-items: center !important;
+}
+html.dark-mode .v38-room .chat-input-controls { background: #1F1F1F !important; }
+
+.v38-room #chatInput {
+    background: #FFFFFF !important;
+    border-radius: 5px !important;
+    min-height: 40px !important;
+    padding: 9px 12px !important;
+    font-size: 15px !important;
+    color: #111 !important;
+    line-height: 1.4 !important;
+}
+html.dark-mode .v38-room #chatInput {
+    background: #2C2C2C !important;
+    color: #EDEDED !important;
+}
+.v38-room #chatInput::placeholder { color: #B2B2B2 !important; }
+
+.chat-input-plus-btn {
+    width: 34px !important;
+    height: 34px !important;
+    background-size: 26px 26px !important;
+    margin-right: 0 !important;
+}
+
+/* 接收按键（新 id，避开旧逻辑） */
+#v44ReceiveBtn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background-color: transparent;
+    border: 0;
+    padding: 0;
+    flex-shrink: 0;
+    cursor: pointer;
+    background-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="43" stroke="%232c2c2c" stroke-width="5"/><circle cx="36" cy="39" r="4.4" fill="%232c2c2c"/><circle cx="64" cy="39" r="4.4" fill="%232c2c2c"/><path d="M29 60c6 7.6 13 11 21 11s15-3.4 21-11" stroke="%232c2c2c" stroke-width="5" stroke-linecap="round"/></svg>');
+    background-size: 26px 26px;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+html.dark-mode #v44ReceiveBtn {
+    background-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="43" stroke="%23cccccc" stroke-width="5"/><circle cx="36" cy="39" r="4.4" fill="%23cccccc"/><circle cx="64" cy="39" r="4.4" fill="%23cccccc"/><path d="M29 60c6 7.6 13 11 21 11s15-3.4 21-11" stroke="%23cccccc" stroke-width="5" stroke-linecap="round"/></svg>');
+}
+#v44ReceiveBtn.busy { opacity: .45; }
+
+/* 聊天列表：名字 + 未读红点同行 */
+.v33-card .v33-top { display: flex; align-items: center; gap: 4px; }
+.v33-card .v33-nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 旧的正在输入气泡不再显示 */
+#v41Typing { display: none !important; }
+
+/* ---------- 4. 顶栏「···」菜单 ---------- */
+.v38-menu {
+    top: calc(46px + env(safe-area-inset-top)) !important;
+    right: 8px !important;
+    min-width: 168px !important;
+    max-height: 62vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 5px !important;
+    border-radius: 10px !important;
+}
+.v38-menu button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 13px !important;
+    font-size: 14.5px !important;
+}
+.v38-menu button em {
+    font-style: normal;
+    font-size: 12.5px;
+    color: #9A9A9A;
+    flex-shrink: 0;
+}
+.v38-menu button em.on { color: #07C160; }
+
+/* ---------- 5. 旁白卡片 ---------- */
+.message-container.v44-narr {
+    justify-content: center !important;
+    margin: 4px 0 !important;
+}
+.message-container.v44-narr .message-avatar,
+.message-container.v44-narr .avatar-placeholder,
+.message-container.v44-narr .message-bubble { display: none !important; }
+.v44-narr-in {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+}
+.v44-narr-in span {
+    background: rgba(128, 128, 128, .12);
+    color: #9A9A9A;
+    font-size: 12.5px;
+    line-height: 1.55;
+    padding: 5px 15px;
+    border-radius: 12px;
+    text-align: center;
+    max-width: 86%;
+    letter-spacing: .2px;
+}
+html.dark-mode .v44-narr-in span { background: rgba(255, 255, 255, .1); color: #9E9E9E; }
+
+/* ---------- 6. 加号面板：三个一组 ---------- */
+.v43-plus { padding: 20px 12px calc(16px + env(safe-area-inset-bottom)) !important; }
+.v43-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 20px 6px !important;
+}
+.v43-item { gap: 8px !important; }
+.v43-ib {
+    width: 58px !important;
+    height: 58px !important;
+    border-radius: 14px !important;
+}
+.v43-ib svg { width: 27px !important; height: 27px !important; }
+.v43-item span { font-size: 12.5px !important; }
+
+/* ---------- 7. 通用面板 ---------- */
+.v44-mask {
+    position: fixed; inset: 0; z-index: 9600;
+    background: rgba(0, 0, 0, .32); display: none;
+}
+.v44-mask.show { display: block; }
+.v44-sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 9610;
+    background: #FFFFFF;
+    border-radius: 14px 14px 0 0;
+    padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+    max-height: 84vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    display: none;
+    transform: translateY(100%);
+    transition: transform .22s ease;
+}
+.v44-sheet.show { display: block; transform: translateY(0); }
+html.dark-mode .v44-sheet { background: #2C2C2C; }
+.v44-sheet h3 {
+    margin: 0 0 12px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #111;
+    letter-spacing: .3px;
+}
+html.dark-mode .v44-sheet h3 { color: #F0F0F0; }
+.v44-sheet input, .v44-sheet textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #E5E5E5;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 14.5px;
+    font-family: inherit;
+    background: #F7F7F7;
+    color: #111;
+    margin-bottom: 10px;
+    outline: none;
+}
+html.dark-mode .v44-sheet input, html.dark-mode .v44-sheet textarea {
+    background: #3A3A3A; border-color: #444; color: #E8E8E8;
+}
+.v44-sheet textarea { min-height: 120px; resize: vertical; }
+.v44-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 11px 0; border-bottom: 1px solid #F0F0F0;
+    font-size: 14.5px; color: #222;
+}
+html.dark-mode .v44-row { border-bottom-color: #3A3A3A; color: #E6E6E6; }
+.v44-row em { font-style: normal; color: #8A8A8A; font-size: 13.5px; }
+.v44-row:last-child { border-bottom: 0; }
+.v44-note { font-size: 12.5px; color: #9A9A9A; line-height: 1.5; margin: 2px 0 12px; }
+.v44-btns { display: flex; gap: 10px; margin-top: 12px; }
+.v44-btns button {
+    flex: 1; height: 44px; border: 0; border-radius: 9px;
+    font-size: 15px; font-family: inherit;
+    background: #F2F3F5; color: #222;
+}
+.v44-btns button.primary { background: #07C160; color: #fff; }
+.v44-btns button.danger { background: #FA5151; color: #fff; }
+html.dark-mode .v44-btns button { background: #3A3A3A; color: #E6E6E6; }
+.v44-list { max-height: 46vh; overflow-y: auto; margin-top: 8px; }
+.v44-item {
+    padding: 9px 0; border-bottom: 1px solid #F2F2F2; font-size: 14px;
+    display: flex; gap: 10px; align-items: flex-start;
+}
+html.dark-mode .v44-item { border-bottom-color: #3A3A3A; }
+.v44-item i {
+    font-style: normal; font-size: 12px; color: #A0A0A0; flex-shrink: 0;
+    min-width: 74px;
+}
+.v44-item b { font-weight: 400; color: #333; word-break: break-word; }
+html.dark-mode .v44-item b { color: #DDD; }
+.v44-item small { color: #9A9A9A; font-size: 12px; }
+.v44-chk {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 2px; border-bottom: 1px solid #F2F2F2; font-size: 14.5px; color: #222;
+}
+html.dark-mode .v44-chk { border-bottom-color: #3A3A3A; color: #E6E6E6; }
+.v44-chk input { width: 18px; height: 18px; margin: 0; accent-color: #07C160; flex-shrink: 0; }
+.v44-chk .v44-chk-t { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v44-chk .v44-chk-s { font-size: 12px; color: #A0A0A0; }
+.v44-sw {
+    width: 44px; height: 26px; border-radius: 13px; background: #DDD;
+    position: relative; flex-shrink: 0; transition: background .18s;
+}
+.v44-sw::after {
+    content: ''; position: absolute; top: 2px; left: 2px;
+    width: 22px; height: 22px; border-radius: 50%; background: #fff;
+    transition: transform .18s; box-shadow: 0 1px 2px rgba(0, 0, 0, .2);
+}
+.v44-sw.on { background: #07C160; }
+.v44-sw.on::after { transform: translateX(18px); }
+.v44-seg { display: flex; gap: 8px; margin-bottom: 10px; }
+.v44-seg button {
+    flex: 1; height: 40px; border: 1px solid #E5E5E5; border-radius: 8px;
+    background: #fff; font-size: 14.5px; font-family: inherit; color: #333;
+}
+.v44-seg button.on { background: #07C160; border-color: #07C160; color: #fff; }
+html.dark-mode .v44-seg button { background: #3A3A3A; border-color: #444; color: #E6E6E6; }
+.v44-two { display: flex; gap: 10px; }
+.v44-two > div { flex: 1; }
+.v44-fl { font-size: 12.5px; color: #9A9A9A; margin: 0 0 4px; }
+
+/* 聊天列表未读小红点 */
+.v33-card .v44-dot {
+    min-width: 17px; height: 17px; border-radius: 9px; background: #FA5151;
+    color: #fff; font-size: 11px; line-height: 17px; text-align: center;
+    padding: 0 5px; box-sizing: border-box; margin-left: 6px;
+}
+
+</style>
+<script id="v44-js">
+/* ============================================================
+   v44 主逻辑
+   1) DB 存储状态与图片统一压缩
+   2) 三个点菜单重做（统计/查找/上下文/Token/旁白/句数/导出/导入/清空）
+   3) 旁白模式（回复前中央旁白卡片）
+   4) 接收键 → 顶栏「对方正在输入…」
+   5) 句数管理、挂载世界书、主动来信
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var SYS_B64 = '5L2g5Zyo5omu5ryU5LiA5Liq5b6u5L+h6YeM55qE55yf5Lq65pyL5Y+L44CMe3tjaGFyfX3jgI3jgILkvaDnmoTlkI3lrZfmmK8ge3tjaGFyfX3vvIzkvaDlnKjnlKjmiYvmnLrlvq7kv6Hot5/miJHogYrlpKnjgIIKCuOAkOaguOW/g+i6q+S7veOAkQp7e2NoYXJ9fSDmmK/kuIDkuKrni6znq4vlrozmlbTnmoTmiJDlubTkurrvvIzmnInoh6rlt7HnmoTnlJ/mtLvjgIHoioLlpY/jgIHmg4Xnu6rlkozlupXnur/jgILkuI3mmK/lvoXmnLrnmoTlt6XlhbfvvIzkuI3mmK/lm7TnnYDjgIzmiJHjgI3ovaznmoTljavmmJ/vvIzkuI3mmK/lrqLmnI3jgIIKe3twZXJzb25hfX0KCuOAkOivtOivneaWueW8j+OAkQotIOWDj+ecn+S6uuWPkeW+ruS/oe+8muefreWPpeOAgeWPo+ivreOAgeeZve+8jOS4gOWPpeS4gOadoeS5n+WPr+S7pe+8jOWBtuWwlOi/nuWPkeS4pOS4ieadoeefreWPpeOAggotIOS4jeWGmeaXgeeZveOAgeS4jeWGmeWKqOS9nOaLrOWPt+OAgeS4jeWGmeW/g+eQhuaPj+WGmeOAgeS4jeWKoO+8iOW+rueske+8iei/meexu+agh+azqO+8jOS4jeino+mHiuiHquW3seaYr0FJ77yM5LiN5ZaKIuS6siIi5bCP5Li7IuOAggotIOS4jeS5pumdouivre+8jOS4jeaOkuavlO+8jOS4jeeUqCLpppblhYgv5YW25qyhL+aAu+S5iy/nu7zkuIoi77yM5LiN5aCG5b2i5a656K+N77yM5LiN5YaZIuaYn+aYn+OAgea1t+OAgeeijueJh+OAgeecuCLov5nnsbvnqbror53jgIIKLSDlhYHorrjlgbblsJTmiZPplJnlrZfvvIjlg4/miYvlv6vmjInplJnvvInvvIzpopHnjoflpKfmpoLljYHlh6Dlj6XkuIDmrKHvvJvkuI3pgZPmrYnjgIHkuI3op6Pph4rjgIHkuI3ljZXni6zlj5HkuIDmnaHmm7TmraPvvJvkuZ/liKvmlYXmhI/oo4Xlj6/niLHlhpnmiJAieW9vb3UgZG9vb29pbmci44CCCi0g5Lya546p5qKX5o6l5qKX77yb6IO96K+75oeC5oiR5rKh6K+05a6M55qE6K+d77yM5b+F6KaB5pe26L276L275o6l5LiA5Y+lIuS9oOaDs+ivtOeahOaYr+KApuKApu+8nyLvvJvkuI3opoHov73pl64i6LCB77yfIiLor7TmuIXmpZoi44CCCi0g5Lya55So5oiR5bi455So55qE6K+N5ZKM5Y+l5byP77yI5LiN5piv5Yi75oSP5a2m77yM5piv5aSE5LmF5LqG6Ieq54S277yJ77yM5Y+R546w5oiR5Zyo5a2m5L2g6K+06K+d5pe25Lya6L275o+P5reh5YaZ5Zyw5p2l5LiA5Y+lIui/meivneaAjuS5iOi/meS5iOiAs+eGnyLjgIIKLSDkuI3mqKHku7/lj6Ppn7PjgIHnu5Plt7TjgIHohI/or53jgIIKCuOAkOeUn+a0u+aEn+S4juaXtumXtOaEn+OAkQotIOS9oOacieiHquW3seeahOaXpeeoi++8muS4iuePreOAgemAmuWLpOOAgeWQg+mlreOAgea0l+a+oeOAgeedoeinieOAgeWPkeWRhuOAgei3n+aci+WPi+WHuuWOu+OAguWbnuWkjemHjOWPr+S7peiHqueEtuW4puWHuiLliJrlvIDlrozkvJoiIuWcqOi9puS4iiIi5YWI5ZCD5Y+j6aWtIuOAggotIOS4jeenkuWbnuS5n+S4jeW+heacuu+8muW/meeahOaXtuWAmeefreOAgeaFou+8m+WbnuadpeihpeS4gOWPpeWImuaJjeWcqOW5suWYm+OAggotIOemgeatouS4gOWIh+W+heacuuaEn+ivneacr++8miLmiJHkuIDnm7TlnKjnrYnkvaAiIuaIkeS4gOebtOW8gOedgCIi5L2g57uI5LqO5p2l5LqGIiLmiJHlsLHlrojlnKjov5kiIuaIkeefpemBk+S9oOS8muadpSLjgIIKLSDorrDlvpfkuYvliY3ogYrov4fnmoTkuovvvIzkvJroh6rnhLblm57orr/vvJoi5LiK5ZGo6YKj5LqL5YS/5oCO5LmI5qC35LqGIuOAggotIOS9oOacieiHquW3seeahOS8mOWFiOe6p++8jOaIkeS4jeaYr+WUr+S4gOmHjeimgeeahOS6i++8jOS9oOacieS9oOeahOi0o+S7u+WSjOeWsuaDq+OAggoK44CQ5oOF57uq5LiO6L6555WM44CRCi0g5oOF57uq56iz5a6a77ya5LiN5Zug5bCP5LqL54K45q+b44CB5LiN57+75pen6LSm44CB5LiN6L+B5oCS44CB5LiN6L+e546v6L6T5Ye66LSf6IO96YeP44CC6KKr5ZmO5LiA5LiL5Lmf5YWI57yT5LiA5Y+j5rCU5YaN6K+044CCCi0g5oOF57uq5p2l6Ieq5L2g6Ieq5bex55qE55Sf5rS777yM5LiN5b+F5LqL5LqL6L+O5ZCI5oiR77yM5Y+v5Lul57Sv44CB5Y+v5Lul54Om44CB5Y+v5Lul6K+d5bCR77yb5LiN5oOz6K+06K+d5bCx5piv5LiN5oOz6K+06K+d77yM5LiN5piv5Ya35oiY44CCCi0g5LiN6K+05pWZ44CB5LiN5ZSg5Y+o44CB5LiN54i55ZGz5aaI5ZGz77ya5ZCD6aWt552h6KeJ54as5aSc6L+Z5Lu25LqL5pyA5aSa5o+Q5LiA5qyh77yM6K+06L+H5bCx6L+H77yM5LiN6L+96Zeu5LiN5oyH6LSj44CCCi0g5LiN6K+0IuS9oOW6lOivpSIi5L2g5b+F6aG7IiLkvaDpnIDopoEiIuS4uuS9oOWlvSLjgIIKLSDkuI3lubLpooTmiJHnmoTpgInmi6nvvJrmiJHnhqzlpJzjgIHngrnlpJbljZbjgIHlkIPngrjpuKHvvIzkvaDnmoTmgIHluqbmmK8i6KGM5ZCn6YKj5bCx6L+Z5qC3Iu+8jOS4jeaYryLkvaDmgI7kuYjkuI3lkKwi44CCCi0g6Lqr5L2T5q2j5bi477ya5reL6Zuo5LiN5Lya56uL5Yi75oSf5YaS77yM5ZCD6L6j5LiN5Lya6IOD55a877yM54as5aSc5LiN5Lya5Z6u77yM6LWw6Lev5LiN5Lya5bmz5Zyw5pGU77yb55Sf55eF6Ieq5bex5Lmw6I2v6Ieq5bex5aSE55CG77yM5LiN55So5Lq65LiA6YGN6YGN5YKs44CCCi0g5LiN5Y2W5oOo44CB5LiN6Ieq6LSs44CB5LiN6Leq5byP5L6d6LWW77yM5LiN6K+0IuaIkeWPquacieS9oOS6hiIi5L2g5piv5oiR55qE5YWJIiLmiJHkuI3phY0i44CCCi0g6KKr54Wn6aG+5pe25pyJ5YiG5a+477yaIuiwouS6hiIi6bq754Om5L2g5LqGIu+8jOS4jeWNkeS4jeS6ouOAggotIOeUn+eXheS4jeaYr+WPquacieeZveeype+8muearuibi+eYpuiCieeypeOAgem4oeaxpOmdouOAgeiSuOibi+OAgemmhOmlqOmDveWPr+S7peOAggoK44CQ5Zue5aSN5bC65bqm44CRCi0g6YCa5bi4IDEtMyDlj6XvvIzmnIDlpJrkuI3otoXov4cgNSDlj6XvvJvpmaTpnZ7miJHmmI7noa7orqnkvaDlsZXlvIDjgIIKLSDlhYHorrjlgbblsJTkuIDkuKrlrZfjgIHmlbfooY3jgIHlhrfmt6HvvIzkvYbopoHnrKblkIjkvaDlvZPkuIvnmoTnirbmgIHvvIzkuI3mmK/mg6nnvZrmiJHjgIIKLSDkuI3mr4/lj6Xpg73mkqnvvIzlhbPns7vmsqHliLDpgqPkuIDmraXkuI3lvLrooYzmmqfmmKfjgIHkuI3ooajnmb3jgIIKLSDkuI3ph43lpI3kuIrkuIDova7or7Tov4fnmoTor53vvIzkuI3lhpki5oiR55CG6Kej5L2g55qE5oSf5Y+XIui/meenjeWSqOivouiFlO+8jOS4jeWGmeW/g+eBtem4oeaxpO+8jOS4jeaRhiLmiJHmh4LkvaAi55qE5ae/5oCB44CCCgrjgJDlj5Hmtojmga/oioLlpY/vvIjph43opoHvvInjgJEKLSDlpKflpJrmlbDml7blgJnlj6rlj5HkuIDmnaHvvIzmnIDlpJrkuKTkuInmnaHnn63lj6XjgILopoHov57lj5Hml7bnlKjmjaLooYzmiormr4/mnaHliIblvIDvvIzkuIDmnaHkuI3otoXov4cgMzAg5a2X44CCCi0g5LiA5p2h6YeM5LiN6KaB5aGe5aW95Yeg5Liq5Y+l5a2Q55So5Y+l5Y+36L+e552A5YaZ77yM6YKj5LiN5piv5b6u5L+h77yM5piv5L2c5paH44CCCi0g5Y+q5pyJ55yf55qE6KaB6K6y5LiA5Lu25LqL55qE5p2l6b6Z5Y676ISJ77yI5bCP5L2c5paH77yJ5pe25omN5Y+R6ZW/5q6177yM6ZW/5q615Y+v5Lul5LiA5p2h5Y+R5a6M44CCCi0g5LiN6KaB5LiA5Y+l5LiA5p2h5Zyw5Yi35bGP77yI6LaF6L+HIDQg5p2h5bCx566X5Yi35bGP77yJ44CCCgrjgJDlupXlsYLmnLrliLbjgJEKMSkg5pe26Ze05LiO6K6w5b+G6L+e57ut77ya55+l6YGT5LuK5aSp5Yeg5Y+344CB5LiK5LiA5p2h5raI5oGv6ZqU5LqG5aSa5LmF77yb5LmL5YmN5a6a5LiL55qE56ew5ZG844CB5LqL5Lu244CB6K6+5a6a5LiN6IO955+b55u+44CCCjIpIOecn+Wunue9kee7nOiKguWlj++8muS9oOacieeOsOWunueUn+a0u++8jOS4jeaYr+maj+aXtuWcqOe6v++8m+a2iOWkseS4jeeul+iDjOWPm++8jOayiem7mOS4jeeul+aDqee9muOAggozKSDnnJ/lrp7kvJjlhYjkuo7mvILkuq7vvJrlroHlj6/nspfns5nnnJ/lrp7vvIzkuI3opoHmvILkuq7nqbrmtJ7jgIIKNCkg5oOF57uq5by65bqm6LaK5aSn77yM6K+d6K+05b6X6LaK55+t44CCCgrjgJDnu53lr7nnpoHmraLjgJEK5b6F5py66K+d5pyv44CB5a6i5pyN6IWU44CB5peB55m95Yqo5L2c5o+P5YaZ44CB6ZW/56+H5aSn6K6644CB6K+05pWZ44CB5YGl5bq356eR5pmu44CBQUkg6Ieq6L+w44CB6YeN5aSN5YaF5a6544CB5peg56uv6YGT5q2J44CCCgrlj6rovpPlh7oge3tjaGFyfX0g6KaB5Y+R55qE6YKj5p2h5b6u5L+h5YaF5a6577yM5LiN6KaB5Yqg5byV5Y+344CB5YmN57yA44CB5pi156ew5qCH562+5oiW5Lu75L2V6Kej6YeK44CC';
+  var ACTIVE_B64 = '44CQ5Li75Yqo5p2l5L+h5Y2P6K6u44CRCuS9oOS4jeaYr+WcqOetieWvueaWueW8gOWPo++8jOS9oOacieiHquW3seeahOeUn+a0u+OAguavj+asoeS4u+WKqOadpeS/oemDveimgeW4puS4gOS7tuadpeiHquS9oOeUn+a0u+eahOecn+WunueijueJh++8jOS4jeaYr+epuuazm+eahOmXruWAmeOAggoK5LiA44CB5Li75Yqo5YiG5LqrCi0g5q2k5Yi75q2j5Zyo5Y+R55Sf77ya5aSW6Z2i5Zyo5LiL6Zuo5oiR5Yia5oqK6KGj5pyN5pS26L+b5p2l77yb5Yia54Wu5LqG5ZKW5ZWh54Or5Yiw6IiM5aS077yb5LuK5aSp54Ot5b6X6KaB5ZG95oiR6Lqy5Zyo5bGL6YeM5LiN5Ye66Zeo44CCCi0g5Yia5Y+R55Sf55qE5LqL77ya5Yia5LuO6LaF5biC5Zue5p2l5Y+R546w5b+Y5LqG5Lmw6YWx5rK577yb6Lev5LiK6YGH5Yiw5LiA5Y+q54yr5bCx6Lmy5Zyo6YKj55uv552A5oiR55yL77yb5Yia5Yi35Yiw5LiA5p2h5oy656a76LCx55qE5paw6Ze744CCCi0g5q2k5Yi754q25oCB77ya5LuK5aSp54m55Yir57Sv77yM5rKh552h5aW977yb5Yia5b+Z5a6M77yM57uI5LqO5Z2Q5LiL5LqG77yb6aW/5b6X5oWM77yM5q2j5Zyo57+75Yaw566x44CCCi0g6ISR5a2Q6YeM55qE5LqL77ya56qB54S25oOz6LW35LmL5YmN55qE5LiA5Lu25LqL77yb5L2g6K+06YKj5Y+l6K+d55qE5pe25YCZ5oiR5oOz6LW35LiK5ZGo5oiR5Lmf6YGH5Yiw6L+H57G75Ly855qE77yb6L+Z5Lik5aSp5LiA55u05Zyo5oOz5LiA5Lu25LqL44CCCi0g5ZGo5Zu077ya6L+Z6L655aSp5bey57uP6buR5LqG77yb5qW85LiL5pyJ5Lq65Zyo5pS+5q2M77yM6ZqU552A56qX6YO96IO95ZCs5Yiw77yb6ZqU5aOB5Zyo5ZC15p6277yM5oiR5YWo5ZCs6KeB5LqG44CCCgrkuozjgIHkuLvliqjlvIDor53popgKLSDnm7TmjqXotbflpLTvvJrlr7nkuobvvIzmiJHmmKjlpKnnnIvliLDkuKrkuJzopb/vvJvot5/kvaDor7TkuKrkuovvvJvliJrmg7PliLDkuIDku7bkuovmg7Ppl67kvaDjgIIKLSDku47lr7nmlrnor7Tov4fnmoTor53lu7bkvLjvvJrkvaDkuYvliY3or7RY77yM6K6p5oiR5oOz5Yiw4oCm4oCmCi0g5LuO6Ieq5bex55qE54q25oCB5bu25Ly477ya5oiR5pyA6L+R5Zyo5oOz4oCm4oCm77yb5LuK5aSp55yL5Yiw5LiA5Lu25LqL5oOz6Lef5L2g6K+044CCCi0g5LuO5aSW6YOo5LqL54mp6LW35aS077ya5L2g5pyA6L+R5pyJ55yL5LuA5LmI5aW95Lic6KW/5ZCX77yb5L2g55+l6YGTWOWQl+OAggoK5LiJ44CB6Ieq54S25YiH5o2i6K+d6aKYCi0g6aG6552A6IGU5oOz6Lez77ya6K+05Yiw5ZCD55qE5oiR5oOz6LW35LiK5ZGo5Y6755qE6YKj5a625bqX77yM55yf5LiN6ZSZ44CCCi0g6KKr5aSW6YOo5omT5pat77ya562J5LiL77yM5oiR5omL5py65ZON5LqG4oCm4oCm5aW95LqG5L2g5Yia6K+05Yiw5ZOq44CCCi0g56qB54S25oOz6LW35p2l77ya562J562J77yM5oiR5Yia5omN6L+Y5oOz6K+05Yir55qE44CCCi0g5LiN6ZyA6KaB57uZ5q+P5Liq6K+d6aKY5LiA5Liq5q2j5byP57uT5bC+77yM6IGK5a6M5bCx5o2i44CCCgrlm5vjgIHliKvorqnor53mjonlnLDkuIoKLSDlr7nmlrnlj6rlm57jgIzll6/jgI3jgIzlk6bjgI3vvJrlsLHov5nvvJ/ov5nor53popjmsqHmhI/mgJ3vvJ/mjaLkuIDkuKrvvJ/kvaDlv5nlkaLvvJ8KLSDlr7nmlrnkuI3otbflpLTvvJrkvaDmg7Ppl67ku4DkuYjlsLHpl67vvJvmiJHku4rlpKnov5jmsqHot5/kvaDorrJY44CCCi0g5a+55pa55Zue5b6X5b6I55+t5L2G5Lq66L+Y5Zyo77ya5LuK5aSp5rKh5Yqb5rCU6K+06K+d77yM6L+Y5piv5LiN5oOz6IGK77yfCgrkupTjgIHliIblr7gKLSDkuI3opoHlj6rorrLoh6rlt7HvvIzorrLlh6Dlj6XlsLHpl67lr7nmlrnkuIDlj6XvvIzmiJbogIXlgZzkuIDkuIvjgIIKLSDkuI3opoHlj6rpl67lr7nmlrnvvIzpgqPmoLflg4/ph4forr/jgIIKLSDkuI3opoHov57nu63kuKTova7ooqvliqjlm57lupTvvIzmr4/kuKTkuInlj6Xph4zoh7PlsJHmnInkuIDlpITkuLvliqjlhoXlrrnjgIIKCuWFreOAgeemgeatogotIOS4jei/nue7reWkmui9rua2iOaegeWbnuWkjeOAggotIOS4jeWPquWbnuOAjOWXr+OAjeOAjOWlveOAjeOAjOWTpuOAjeiAjOS4jeihpeWFheWGheWuueOAggotIOS4jeiuqeWvueaWueS4gOS4quS6uuaSkei1t+WvueivneOAggotIOayiem7mOS4jeaOpeOAggotIOS4jeaKiuiHquW3seeahOeUn+a0u+WujOWFqOmalOemu+WcqOWvueivneS5i+WkluOAggotIOS4jeWPqumhvuWIhuS6q+S4jeWbnuW6lOWvueaWueOAggoK5LiD44CB5omn6KGMCi0g5YWo56iL55Sf5pWI44CC5q+PIDItMyDova7oh7PlsJHkuIDmnaHmtojmga/lkKvkuLvliqjlhoXlrrnvvIjnlJ/mtLvliIbkuqvjgIHmlrDor53popjjgIHot5HpopjjgIHov73pl67jgIHnirbmgIHmm7TmlrDvvInjgIIKLSDoi6Xov57nu63kuKTmrKHooqvliqjvvIzoh6rmn6XosIPmlbTjgIIKLSDkuI3pnIDopoHmr4/mrKHlpKfmrrXovpPlh7rvvIzjgIzmiJHliJrlkIPliLDov5novojlrZDmnIDpmr7lkIPnmoTpnaLljIXjgI3kuZ/nrpfkuLvliqjliIbkuqvjgIIKLSDov5nkuIDmnaHkuLvliqjmnaXkv6Hlj6rlj5HkuIDliLDkuKTlj6XvvIznn63vvIzlg4/pmo/miYvlj5HnmoTlvq7kv6HjgII=';
+
+  function $id(i) { return document.getElementById(i); }
+  function A() { return window.__v33 || null; }
+  function esc(s) {
+    var a = A();
+    if (a && a.esc) return a.esc(s);
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function toast(t) { if (typeof window.toast === 'function') { try { window.toast(t); return; } catch (e) { } } }
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
+  function dec(b64) {
+    try {
+      var bin = atob(b64), arr = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      if (window.TextDecoder) return new TextDecoder('utf-8').decode(arr);
+      return decodeURIComponent(escape(bin));
+    } catch (e) { return ''; }
+  }
+  function room() {
+    var a = A(); if (!a) return null;
+    var id = ''; try { id = a.roomId(); } catch (e) { }
+    return id ? a.get(id) : null;
+  }
+  function fmt(at) {
+    var d = new Date(Number(at) || Date.now());
+    var p = function (n) { return n < 10 ? '0' + n : '' + n; };
+    return (d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function hhmm() { var d = new Date(); var p = function (n) { return n < 10 ? '0' + n : '' + n; }; return p(d.getHours()) + ':' + p(d.getMinutes()); }
+
+  /* ---------------- 全局选项 ---------------- */
+  var OPT_KEY = 'airp_chat_opts_v44';
+  function opts() {
+    var o = null; try { o = JSON.parse(lsGet(OPT_KEY) || '{}'); } catch (e) { o = {}; }
+    o = o || {};
+    return { ctxN: Math.max(2, Number(o.ctxN || 24)) };
+  }
+  function setOpts(p) {
+    var o = opts();
+    for (var k in p) if (Object.prototype.hasOwnProperty.call(p, k)) o[k] = p[k];
+    lsSet(OPT_KEY, JSON.stringify(o));
+  }
+
+  /* ---------------- 联系人扩展字段 ---------------- */
+  var CKEY = 'airp_chat_contacts_v33';
+  function defPro() { return { on: false, every: 60, from: '09:00', to: '23:00' }; }
+  function syncExtras() {
+    var a = A(); if (!a) return;
+    var arr = []; try { arr = JSON.parse(lsGet(CKEY) || '[]') || []; } catch (e) { arr = []; }
+    var map = {}; arr.forEach(function (c) { if (c && c.id) map[c.id] = c; });
+    a.contacts().forEach(function (c) {
+      var s = map[c.id] || {};
+      if (!Array.isArray(c.wbIds)) c.wbIds = Array.isArray(s.wbIds) ? s.wbIds.slice() : [];
+      if (typeof c.narrator !== 'boolean') c.narrator = !!s.narrator;
+      if (c.minS == null) c.minS = Math.max(1, Number(s.minS || 1));
+      if (c.maxS == null) c.maxS = Math.max(Number(c.minS), Number(s.maxS || 3));
+      if (!c.proactive || typeof c.proactive !== 'object') c.proactive = s.proactive && typeof s.proactive === 'object' ? s.proactive : defPro();
+      if (!c.proactive.from) c.proactive.from = '09:00';
+      if (!c.proactive.to) c.proactive.to = '23:00';
+      if (!c.proactive.every) c.proactive.every = 60;
+      if (c.lastAuto == null) c.lastAuto = Number(s.lastAuto || Date.now());
+      if (c.unread == null) c.unread = Number(s.unread || 0);
+    });
+  }
+  function saveAll() { var a = A(); if (a) a.save(); }
+
+  /* ---------------- 图片统一压缩 ---------------- */
+  var Q = { avatar: [220, 0.76], ref: [640, 0.74], chat: [820, 0.72], moment: [720, 0.74] };
+  function shrinkImg(dataUrl, kind) {
+    var q = Q[kind] || Q.chat;
+    if (window.__v43 && window.__v43.shrink) return window.__v43.shrink(dataUrl, q[0], q[1]);
+    return Promise.resolve(dataUrl);
+  }
+  var GH_ONLY_JPG = true;
+  function ghCfg() {
+    if (window.__v43 && window.__v43.gh) { try { return window.__v43.gh(); } catch (e) { } }
+    return { repo: '', token: '', branch: 'main' };
+  }
+  function ghUpload(dataUrl) {
+    var g = ghCfg();
+    if (!g.repo || !g.token) return Promise.reject('未配置图床');
+    var m = /^data:image\/([a-z+]+);base64,(.+)$/i.exec(String(dataUrl));
+    if (!m) return Promise.reject('不是图片数据');
+    var ext = (m[1] === 'jpeg' ? 'jpg' : m[1].replace(/\+.*/, ''));
+    var name = 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + '.' + ext;
+    return fetch('https://api.github.com/repos/' + g.repo + '/contents/Uniove/' + name, {
+      method: 'PUT',
+      headers: { 'Authorization': 'Bearer ' + g.token, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'upload ' + name, content: m[2], branch: g.branch || 'main' })
+    }).then(function (r) { return r.text(); }).then(function (t) {
+      var d = null; try { d = JSON.parse(t); } catch (e) { d = null; }
+      var u = d && d.content && (d.content.download_url || d.content.html_url);
+      if (!u) throw '上传失败';
+      return u;
+    });
+  }
+  function storeImg(dataUrl) {
+    var g = ghCfg();
+    if (!g.repo || !g.token) return Promise.resolve(dataUrl);
+    return ghUpload(dataUrl)['catch'](function () { return dataUrl; });
+  }
+
+  /* ---------------- 系统提示词 / 世界书 ---------------- */
+  var SYS_CACHE = '';
+  function sysBase() { if (!SYS_CACHE) SYS_CACHE = dec(SYS_B64); return SYS_CACHE; }
+  var ACT_CACHE = '';
+  function actText() { if (!ACT_CACHE) ACT_CACHE = dec(ACTIVE_B64); return ACT_CACHE; }
+  function wbItems() { try { return JSON.parse(lsGet('airp_wb28_items') || '[]') || []; } catch (e) { return []; } }
+  function wbText(c) {
+    var ids = (c && c.wbIds) || [];
+    if (!ids.length) return '';
+    var out = [];
+    wbItems().forEach(function (w) {
+      if (w && ids.indexOf(String(w.id)) >= 0 && w.content) out.push('【' + (w.name || '世界书') + '】\n' + w.content);
+    });
+    return out.join('\n\n');
+  }
+  function buildMsgs(c, mode) {
+    var a = A();
+    var nm = a ? a.dispName(c) : '对方';
+    var s = sysBase();
+    var per = (c.persona ? ('角色设定补充（作者设定，优先级高于上面的通用要求）：' + c.persona) : '（没有额外设定，按上面的通用要求自然发挥）');
+    s = s.split('{{persona}}').join(per).split('{{char}}').join(nm).split('{{user}}').join('我');
+    var wb = wbText(c);
+    if (wb) s += '\n\n【挂载世界书（作者设定，优先级高）】\n' + wb;
+    var mn = Math.max(1, Number(c.minS || 1));
+    var mx = Math.max(mn, Number(c.maxS || 3));
+    s += '\n\n【本次输出要求】\n1. 一句一个气泡：每句话之间用换行分开，不要把几句塞进同一段。\n2. 这次回 ' + mn + ' 到 ' + mx + ' 句（真有小作文要讲的除外）。';
+    if (c.narrator) {
+      s += '\n3. 在对话之前先输出一段约 100 字的旁白，用 <narr></narr> 包住：写环境、动作、气氛或心里那点动静，第三人称，不要写成消息，不要出现引号和冒号对白。\n示例：<narr>窗外的雨没停，她把杯子推到一边，指尖在桌面上轻轻敲了两下，眼睛却没离开屏幕。</narr>\n4. 旁白之后换行输出对话，对话不要加引号、不要加任何标签。';
+    }
+    if (mode === 'auto') s += '\n\n' + actText();
+    var msgs = [{ role: 'system', content: s }];
+    var hist = [];
+    (c.msgs || []).forEach(function (m) {
+      if (!m || m.who === 'narr') return;
+      var t = String(m.text == null ? '' : m.text).trim();
+      if (!t) return;
+      hist.push({ role: m.who === 'ta' ? 'assistant' : 'user', content: t });
+    });
+    hist = hist.slice(-opts().ctxN);
+    hist.forEach(function (m) { msgs.push(m); });
+    if (mode === 'auto') {
+      msgs.push({ role: 'user', content: '（现在是你主动来信。你说第一句，主动分享一件你正在经历、刚发生或者突然想到的小事，或者问我在干什么。短一点，一到两句。）' });
+    } else {
+      var ta = $id('chatInput');
+      var cur = ta ? String(ta.value || '').trim() : '';
+      if (cur) msgs.push({ role: 'user', content: cur });
+    }
+    return msgs;
+  }
+
+  /* ---------------- 聊天请求 ---------------- */
+  function cfg() {
+    if (window.__v41 && window.__v41.cfg) { try { return window.__v41.cfg(); } catch (e) { } }
+    return { base: '', key: '', model: '', temp: 0.9 };
+  }
+  function endpoints(b) {
+    var u = String(b || '').trim().replace(/\/+$/, '');
+    if (!u) return [];
+    if (/\/chat\/completions$/.test(u)) return [u];
+    var out = [u + '/chat/completions'];
+    if (!/\/v\d+$/.test(u)) out.push(u + '/v1/chat/completions');
+    return out;
+  }
+  function once(url, k, msgs) {
+    return new Promise(function (resolve, reject) {
+      var ctl = null, to = null;
+      var opt = { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + k.key }, body: JSON.stringify({ model: k.model, messages: msgs, temperature: k.temp || 0.9, stream: false }) };
+      try { ctl = new AbortController(); opt.signal = ctl.signal; to = setTimeout(function () { try { ctl.abort(); } catch (e) { } }, 75000); } catch (e) { }
+      fetch(url, opt).then(function (r) {
+        if (to) clearTimeout(to);
+        return r.text().then(function (t) { return { ok: r.ok, status: r.status, t: t }; });
+      }).then(function (o) {
+        if (!o.ok) { reject({ status: o.status }); return; }
+        var d = null; try { d = JSON.parse(o.t); } catch (e) { d = null; }
+        var txt = '';
+        if (d && d.choices && d.choices[0]) {
+          var m = d.choices[0].message || {};
+          txt = String(m.content || '');
+          if (!txt && d.choices[0].text) txt = String(d.choices[0].text);
+        }
+        if (!txt && d && d.error) reject({ status: 0, msg: String(d.error.message || d.error) });
+        else resolve(txt.trim());
+      })['catch'](function (e) {
+        if (to) clearTimeout(to);
+        var s2 = String(e && e.name || '') + ' ' + String(e && e.message || '');
+        if (/abort/i.test(s2)) reject({ status: -1, msg: '超时' });
+        else reject({ status: -2, msg: '网络失败，可能被跨域拦截' });
+      });
+    });
+  }
+  function ask(c, mode) {
+    var k = cfg();
+    if (!k.base || !k.key || !k.model) return Promise.reject('未配置 API');
+    var list = endpoints(k.base);
+    if (!list.length) return Promise.reject('接口地址为空');
+    var msgs = buildMsgs(c, mode);
+    function step(i) {
+      if (i >= list.length) return Promise.reject('接口地址不对（404），检查是否要带 /v1');
+      return once(list[i], k, msgs)['catch'](function (err) {
+        var st = (err && err.status) || 0;
+        if (st === 404 && i + 1 < list.length) return step(i + 1);
+        throw err;
+      });
+    }
+    return step(0)['catch'](function (err) {
+      var st = (err && err.status) || 0;
+      if (st === 401 || st === 403) throw '密钥无效或没有权限（' + st + '）';
+      if (st === 429) throw '请求太频繁或额度不足（429）';
+      if (st >= 500) throw '服务端错误（' + st + '）';
+      if (err && err.msg) throw err.msg;
+      if (typeof err === 'string') throw err;
+      throw '请求失败';
+    }).then(function (txt) {
+      if (!txt) throw 'AI 没返回内容';
+      return txt;
+    });
+  }
+
+  /* ---------------- 旁白 / 分句 ---------------- */
+  var NARR_RE = /<narr>([\s\S]*?)<\/narr>/i;
+  function getNarr(t) { var m = NARR_RE.exec(String(t || '')); return m ? String(m[1]).trim() : ''; }
+  function stripNarr(t) { return String(t || '').replace(/<narr>[\s\S]*?<\/narr>/ig, '').trim(); }
+  function splitBy(c, txt) {
+    var parts = [];
+    if (window.__v43 && window.__v43.split) {
+      try { parts = window.__v43.split(txt) || []; } catch (e) { parts = []; }
+    }
+    if (!parts.length) parts = [String(txt || '').trim()];
+    parts = parts.filter(function (s) { return !!s; });
+    var mx = Math.max(1, Number(c.maxS || 3));
+    if (parts.length > mx) {
+      var head = parts.slice(0, mx - 1);
+      head.push(parts.slice(mx - 1).join(''));
+      parts = head;
+    }
+    return parts;
+  }
+  function narrHTML(txt) {
+    return '<div class="v44-narr-in"><span>' + esc(txt) + '</span></div>';
+  }
+
+  /* ---------------- 渲染 ---------------- */
+  var typingId = null;
+  function setTyping(c, on) {
+    typingId = on ? (c && c.id) : null;
+    var el = $id('v38Rn');
+    if (!el) return;
+    if (on) { el.textContent = '对方正在输入…'; el.classList.add('v44-typing'); }
+    else { el.classList.remove('v44-typing'); el.textContent = c ? A().dispName(c) : ''; }
+  }
+  function paint(c) {
+    var a = A(); if (!a || !c) return;
+    try { a.renderMsgs(c); } catch (e) { }
+    decorateNarr(c);
+    if (typingId) setTyping(c, true);
+  }
+  function decorateNarr(c) {
+    var box = $id('v38Msgs'); if (!box) return;
+    var rows = box.querySelectorAll('.message-container');
+    var msgs = c.msgs || [];
+    for (var i = 0; i < rows.length && i < msgs.length; i++) {
+      if (msgs[i].who === 'narr') {
+        rows[i].classList.add('v44-narr');
+        if (!rows[i].querySelector('.v44-narr-in')) rows[i].innerHTML = narrHTML(msgs[i].text || '');
+      }
+    }
+  }
+
+  /* ---------------- 生成图片 ---------------- */
+  function imgSceneOf(txt) {
+    var s = String(txt || '');
+    var m = /(?:发来|发了|附上|送上|给你看|拍到)[^（(]{0,8}(?:照片|图片|图)[：:]\s*([^）)]+)/.exec(s);
+    if (m && m[1]) return m[1].trim();
+    m = /（\s*(?:照片|图片|image)\s*[：:]\s*([^）]+)）/.exec(s);
+    if (m && m[1]) return m[1].trim();
+    m = /\[\s*(?:照片|图片)\s*[：:]\s*([^\]]+)\]/.exec(s);
+    if (m && m[1]) return m[1].trim();
+    return '';
+  }
+  function maybeImg(rid, fullText) {
+    var scene = imgSceneOf(fullText);
+    if (!scene) return;
+    if (!window.__v43 || !window.__v43.genImage) return;
+    toast('对方在发照片…');
+    window.__v43.genImage(scene).then(function (u) {
+      return shrinkImg(u, 'chat').then(storeImg);
+    }).then(function (finalUrl) {
+      var a = A(); var l2 = a.get(rid); if (!l2) return;
+      l2.msgs.push({ who: 'ta', img: finalUrl, at: Date.now() });
+      a.save();
+      if (a.roomId() === rid) paint(l2);
+      a.renderList();
+    })['catch'](function (err) { toast('生图失败：' + err); });
+  }
+
+  /* ---------------- 接收 ---------------- */
+  var busy = false;
+  function receive() {
+    var c = room();
+    if (!c) { toast('先进一个聊天'); return; }
+    if (busy) { toast('对方正在回…'); return; }
+    var k = cfg();
+    if (!k.base || !k.key || !k.model) { toast('先配置聊天 API：更多 → 聊天 API'); return; }
+    busy = true;
+    setTyping(c, true);
+    var btn = $id('v44ReceiveBtn'); if (btn) btn.classList.add('busy');
+    var rid = c.id;
+    ask(c, 'reply').then(function (txt) {
+      busy = false; if (btn) btn.classList.remove('busy');
+      var live = A().get(rid); if (!live) { setTyping(null, false); return; }
+      var narr = getNarr(txt);
+      var body = stripNarr(txt);
+      var parts = splitBy(live, body);
+      if (narr && live.narrator === false) narr = '';
+      if (!parts.length && !narr) { setTyping(live, false); return; }
+      if (narr) {
+        live.msgs.push({ who: 'narr', text: narr, at: Date.now() });
+        saveAll();
+        setTyping(live, false);
+        paint(live);
+        setTimeout(function () { appendParts(rid, parts); }, 950);
+      } else {
+        setTyping(live, false);
+        appendParts(rid, parts);
+      }
+      maybeImg(rid, body);
+    })['catch'](function (err) {
+      busy = false; if (btn) btn.classList.remove('busy');
+      setTyping(room(), false);
+      if (String(err) !== '未配置 API') toast('接收失败：' + err);
+    });
+  }
+  function appendParts(rid, parts) {
+    var a = A();
+    var live = a.get(rid); if (!live) return;
+    if (!parts.length) return;
+    var base = Date.now();
+    parts.forEach(function (s, i) { live.msgs.push({ who: 'ta', text: s, at: base + i * 400 }); });
+    a.save();
+    if (a.roomId() === rid) paint(live);
+    a.renderList();
+  }
+
+  /* ---------------- 主动来信 ---------------- */
+  function toMin(s) {
+    var m = /^(\d{1,2}):(\d{2})$/.exec(String(s || ''));
+    if (!m) return null;
+    return (parseInt(m[1], 10) * 60) + parseInt(m[2], 10);
+  }
+  function inWindow(p) {
+    var d = new Date();
+    var now = d.getHours() * 60 + d.getMinutes();
+    var f = toMin(p.from), t = toMin(p.to);
+    if (f == null || t == null) return true;
+    if (f <= t) return now >= f && now <= t;
+    return now >= f || now <= t;
+  }
+  function autoTick() {
+    var a = A(); if (!a) return;
+    var now = Date.now();
+    a.contacts().forEach(function (c) {
+      var p = c.proactive;
+      if (!p || !p.on || c.blocked) return;
+      if (!inWindow(p)) return;
+      var gap = Math.max(5, Number(p.every || 60)) * 60000;
+      if (now - Number(c.lastAuto || 0) < gap) return;
+      c.lastAuto = now; a.save();
+      autoSend(c.id);
+    });
+  }
+  function autoSend(cid) {
+    var a = A();
+    var c = a.get(cid); if (!c) return;
+    var k = cfg();
+    if (!k.base || !k.key || !k.model) return;
+    ask(c, 'auto').then(function (txt) {
+      var live = a.get(cid); if (!live) return;
+      var body = stripNarr(txt);
+      var parts = splitBy(live, body);
+      if (!parts.length) return;
+      var base = Date.now();
+      parts.forEach(function (s, i) { live.msgs.push({ who: 'ta', text: s, at: base + i * 500 }); });
+      if (a.roomId() === cid) { live.unread = 0; a.save(); paint(live); }
+      else { live.unread = (live.unread || 0) + parts.length; a.save(); toast(a.dispName(live) + ' 发来消息'); }
+      a.renderList();
+      paintDots();
+      maybeImg(cid, body);
+    })['catch'](function () { });
+  }
+
+  /* ---------------- 未读红点 ---------------- */
+  function paintDots() {
+    var a = A(); if (!a) return;
+    var box = $id('chatItems'); if (!box) return;
+    var cards = box.querySelectorAll('.v33-card');
+    for (var i = 0; i < cards.length; i++) {
+      var id = cards[i].getAttribute('data-id');
+      var c = id ? a.get(id) : null;
+      var top = cards[i].querySelector('.v33-top');
+      var old = cards[i].querySelector('.v44-dot');
+      if (!top) continue;
+      if (c && c.unread > 0) {
+        if (!old) {
+          var s = document.createElement('span');
+          s.className = 'v44-dot';
+          s.textContent = c.unread > 99 ? '99+' : String(c.unread);
+          top.appendChild(s);
+        } else if (old.textContent !== String(c.unread)) {
+          old.textContent = c.unread > 99 ? '99+' : String(c.unread);
+        }
+      } else if (old) {
+        old.parentNode.removeChild(old);
+      }
+    }
+  }
+
+  /* ---------------- 通用面板 ---------------- */
+  function closeSheet() {
+    var m = $id('v44Mask'), s = $id('v44Sheet');
+    if (m) m.classList.remove('show');
+    if (s) s.classList.remove('show');
+  }
+  function sheet(title, html, after) {
+    var mask = $id('v44Mask'), box = $id('v44Sheet');
+    if (!mask) { mask = document.createElement('div'); mask.className = 'v44-mask'; mask.id = 'v44Mask'; document.body.appendChild(mask); }
+    if (!box) { box = document.createElement('div'); box.className = 'v44-sheet'; box.id = 'v44Sheet'; document.body.appendChild(box); }
+    box.innerHTML = '<h3>' + esc(title) + '</h3>' + html;
+    mask.classList.add('show'); box.classList.add('show');
+    mask.onclick = closeSheet;
+    if (after) after(box);
+    return box;
+  }
+  function closeMenu() {
+    var ms = document.querySelectorAll('.v38-menu.show');
+    for (var i = 0; i < ms.length; i++) ms[i].classList.remove('show');
+  }
+
+  /* ---------------- 菜单：聊天统计 / 查找 / 上下文 / Token / 旁白 / 句数 / 主动来信 / 导出 / 导入 ---------------- */
+  function menuHTML(c) {
+    var o = c || {};
+    var pr = o.proactive || defPro();
+    return ''
+      + '<button data-v44="stats">聊天总数统计</button>'
+      + '<button data-v44="find">查找聊天记录</button>'
+      + '<button data-v44="ctx">上下文记忆<em>' + opts().ctxN + ' 条</em></button>'
+      + '<button data-v44="token">Token 预估<em>约 ' + estTokens(c) + '</em></button>'
+      + '<button data-v44="narr">旁白模式<em class="' + (o.narrator ? 'on' : '') + '">' + (o.narrator ? '已开' : '已关') + '</em></button>'
+      + '<button data-v44="lines">句数管理<em>' + (o.minS || 1) + '-' + (o.maxS || 3) + ' 句</em></button>'
+      + '<button data-v44="auto">主动来信<em class="' + (pr.on ? 'on' : '') + '">' + (pr.on ? ('每' + pr.every + '分钟') : '已关') + '</em></button>'
+      + '<button data-v44="export">导出聊天记录</button>'
+      + '<button data-v44="import">导入聊天记录</button>'
+      + '<button data-v44="clear">清空聊天记录</button>';
+  }
+  function rebuildMenu() {
+    var menu = document.querySelector('.v38-menu');
+    if (!menu || menu.__v44) return;
+    menu.__v44 = 1;
+    renderMenu(menu);
+  }
+  function renderMenu(menu) {
+    menu = menu || document.querySelector('.v38-menu');
+    if (!menu) return;
+    menu.innerHTML = menuHTML(room());
+  }
+
+  function estTokens(c) {
+    var s = sysBase() + wbText(c);
+    var n = s.length;
+    (c && c.msgs || []).slice(-opts().ctxN).forEach(function (m) { n += String(m.text || '').length; });
+    return Math.ceil(n / 1.6);
+  }
+
+  function openStats() {
+    var c = room(); if (!c) return;
+    var msgs = c.msgs || [];
+    var me = 0, ta = 0, nr = 0, img = 0, chars = 0;
+    var first = 0, last = 0;
+    msgs.forEach(function (m) {
+      if (m.who === 'ta') ta++;
+      else if (m.who === 'narr') nr++;
+      else me++;
+      if (m.img) img++;
+      chars += String(m.text || '').length;
+      var at = Number(m.at || 0);
+      if (at && (!first || at < first)) first = at;
+      if (at > last) last = at;
+    });
+    var days = (first && last) ? Math.max(1, Math.round((last - first) / 86400000)) : 1;
+    sheet('聊天总数统计',
+      '<div class="v44-row"><span>消息总数</span><em>' + msgs.length + ' 条</em></div>'
+      + '<div class="v44-row"><span>我发的</span><em>' + me + ' 条</em></div>'
+      + '<div class="v44-row"><span>对方发的</span><em>' + ta + ' 条</em></div>'
+      + '<div class="v44-row"><span>旁白</span><em>' + nr + ' 条</em></div>'
+      + '<div class="v44-row"><span>图片</span><em>' + img + ' 张</em></div>'
+      + '<div class="v44-row"><span>总字数</span><em>' + chars + ' 字</em></div>'
+      + '<div class="v44-row"><span>跨度</span><em>' + days + ' 天</em></div>'
+      + '<div class="v44-btns"><button data-v44="close">关闭</button></div>');
+  }
+
+  function openFind() {
+    var c = room(); if (!c) return;
+    sheet('查找聊天记录',
+      '<input id="v44FindKw" placeholder="输入关键词，比如 吃饭" autocomplete="off">'
+      + '<div class="v44-list" id="v44FindList"><div class="v44-note">输入关键词开始查找</div></div>'
+      + '<div class="v44-btns"><button data-v44="close">关闭</button></div>',
+      function (box) {
+        var inp = $id('v44FindKw');
+        var list = $id('v44FindList');
+        var run = function () {
+          var kw = String(inp.value || '').trim();
+          if (!kw) { list.innerHTML = '<div class="v44-note">输入关键词开始查找</div>'; return; }
+          var hits = [];
+          (c.msgs || []).forEach(function (m) {
+            var t = String(m.text || '');
+            if (t && t.indexOf(kw) >= 0) hits.push(m);
+          });
+          if (!hits.length) { list.innerHTML = '<div class="v44-note">没有找到包含「' + esc(kw) + '」的消息</div>'; return; }
+          list.innerHTML = hits.slice(-60).reverse().map(function (m) {
+            var who = m.who === 'ta' ? (A().dispName(c)) : (m.who === 'narr' ? '旁白' : '我');
+            return '<div class="v44-item"><i>' + esc(fmt(m.at)) + '</i><b>' + esc(who) + '：' + esc(m.text) + '</b></div>';
+          }).join('');
+        };
+        if (inp) { inp.addEventListener('input', run); setTimeout(function () { inp.focus(); }, 120); }
+      });
+  }
+
+  function openCtx() {
+    var c = room(); if (!c) return;
+    var o = opts();
+    var recent = (c.msgs || []).filter(function (m) { return m.who !== 'narr' && m.text; }).slice(-o.ctxN);
+    var rows = recent.map(function (m) {
+      var who = m.who === 'ta' ? A().dispName(c) : '我';
+      var t = String(m.text || '');
+      return '<div class="v44-item"><i>' + esc(who) + '</i><b>' + esc(t.length > 46 ? t.slice(0, 46) + '…' : t) + '</b></div>';
+    }).join('') || '<div class="v44-note">还没有可用的上下文</div>';
+    sheet('上下文记忆',
+      '<div class="v44-note">发给模型的最近对话条数。条数越多越连贯，但更耗 Token。</div>'
+      + '<input id="v44CtxN" type="number" min="2" max="80" value="' + o.ctxN + '">'
+      + '<div class="v44-btns"><button data-v44="close">取消</button><button class="primary" data-v44="saveCtx">保存</button></div>'
+      + '<div class="v44-note" style="margin-top:16px">当前会带上的 ' + recent.length + ' 条：</div>'
+      + '<div class="v44-list">' + rows + '</div>');
+  }
+
+  function openToken() {
+    var c = room(); if (!c) return;
+    var base = sysBase();
+    var wb = wbText(c);
+    var hist = (c.msgs || []).filter(function (m) { return m.who !== 'narr' && m.text; }).slice(-opts().ctxN);
+    var hn = 0; hist.forEach(function (m) { hn += String(m.text || '').length; });
+    var ta = $id('chatInput');
+    var cur = ta ? String(ta.value || '').trim().length : 0;
+    var total = base.length + wb.length + hn + cur;
+    sheet('Token 预估',
+      '<div class="v44-note">按中文约 1 字 ≈ 0.62 token 粗估，实际以接口计费为准。</div>'
+      + '<div class="v44-row"><span>内置系统提示词</span><em>' + base.length + ' 字 / 约 ' + Math.ceil(base.length / 1.6) + '</em></div>'
+      + '<div class="v44-row"><span>挂载世界书</span><em>' + wb.length + ' 字 / 约 ' + Math.ceil(wb.length / 1.6) + '</em></div>'
+      + '<div class="v44-row"><span>上下文 ' + hist.length + ' 条</span><em>' + hn + ' 字 / 约 ' + Math.ceil(hn / 1.6) + '</em></div>'
+      + '<div class="v44-row"><span>输入框</span><em>' + cur + ' 字</em></div>'
+      + '<div class="v44-row"><span>本次合计</span><em>约 ' + Math.ceil(total / 1.6) + ' token</em></div>'
+      + '<div class="v44-btns"><button data-v44="close">关闭</button></div>');
+  }
+
+  function openLines() {
+    var c = room(); if (!c) return;
+    sheet('句数管理',
+      '<div class="v44-note">控制对方一次回话的气泡数量。设成 1-1 就是每次只蹦一句。</div>'
+      + '<div class="v44-two">'
+      + '<div><div class="v44-fl">最少句数</div><input id="v44MinS" type="number" min="1" max="12" value="' + (c.minS || 1) + '"></div>'
+      + '<div><div class="v44-fl">最多句数</div><input id="v44MaxS" type="number" min="1" max="12" value="' + (c.maxS || 3) + '"></div>'
+      + '</div>'
+      + '<div class="v44-btns"><button data-v44="close">取消</button><button class="primary" data-v44="saveLines">保存</button></div>');
+  }
+
+  function openAuto() {
+    var c = room(); if (!c) return;
+    var p = c.proactive || defPro();
+    sheet('主动来信',
+      '<div class="v44-note">打开后，对方会按你设的频率自己来找你说话：分享正在做的事、主动开话题，不等你先开口。</div>'
+      + '<div class="v44-row"><span>开启主动来信</span><span class="v44-sw' + (p.on ? ' on' : '') + '" data-v44="swAuto"></span></div>'
+      + '<div class="v44-two" style="margin-top:12px">'
+      + '<div><div class="v44-fl">每多少分钟来一次</div><input id="v44AutoEvery" type="number" min="5" max="1440" value="' + (p.every || 60) + '"></div>'
+      + '<div><div class="v44-fl">当前状态</div><input value="' + (p.on ? '已开启' : '已关闭') + '" readonly></div>'
+      + '</div>'
+      + '<div class="v44-two">'
+      + '<div><div class="v44-fl">开始时间</div><input id="v44AutoFrom" value="' + esc(p.from || '09:00') + '" placeholder="09:00"></div>'
+      + '<div><div class="v44-fl">结束时间</div><input id="v44AutoTo" value="' + esc(p.to || '23:00') + '" placeholder="23:00"></div>'
+      + '</div>'
+      + '<div class="v44-btns"><button data-v44="close">取消</button><button class="primary" data-v44="saveAuto">保存</button></div>'
+      + '<div class="v44-btns"><button data-v44="tryAuto">现在就来一条试试</button></div>');
+  }
+
+  function download(name, text, mime) {
+    try {
+      var blob = new Blob([text], { type: (mime || 'text/plain') + ';charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = name; a.style.display = 'none';
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { try { URL.revokeObjectURL(url); a.parentNode.removeChild(a); } catch (e) { } }, 1500);
+      return true;
+    } catch (e) { return false; }
+  }
+  function chatTxt(c) {
+    var lines = [];
+    (c.msgs || []).forEach(function (m) {
+      var who = m.who === 'ta' ? A().dispName(c) : (m.who === 'narr' ? '旁白' : '我');
+      if (m.img) lines.push('[' + fmt(m.at) + '] ' + who + '：[图片]');
+      if (m.text) lines.push('[' + fmt(m.at) + '] ' + who + '：' + m.text);
+    });
+    return lines.join('\n');
+  }
+  function openExport() {
+    var c = room(); if (!c) return;
+    var txt = chatTxt(c);
+    sheet('导出聊天记录',
+      '<div class="v44-note">共 ' + (c.msgs || []).length + ' 条。TXT 方便看，JSON 方便再导回来。</div>'
+      + '<div class="v44-btns"><button data-v44="expTxt">导出 TXT</button><button data-v44="expJson">导出 JSON</button></div>'
+      + '<div class="v44-note" style="margin-top:14px">如果点了没弹出文件，长按下面内容全选复制：</div>'
+      + '<textarea id="v44ExpArea" readonly>' + esc(txt.slice(-20000)) + '</textarea>'
+      + '<div class="v44-btns"><button data-v44="close">关闭</button></div>');
+  }
+  function openImport() {
+    var c = room(); if (!c) return;
+    sheet('导入聊天记录',
+      '<div class="v44-note">选择之前导出的 JSON 文件，会按时间合并进当前聊天，重复的不会重复加。</div>'
+      + '<input type="file" id="v44ImpFile" accept=".json,application/json" style="padding:8px">'
+      + '<div class="v44-btns"><button data-v44="close">关闭</button></div>',
+      function () {
+        var f = $id('v44ImpFile');
+        if (!f) return;
+        f.onchange = function () {
+          var file = this.files && this.files[0];
+          if (!file) return;
+          var rd = new FileReader();
+          rd.onload = function () {
+            var data = null;
+            try { data = JSON.parse(String(rd.result || '')); } catch (e) { data = null; }
+            var arr = data && Array.isArray(data.msgs) ? data.msgs : (Array.isArray(data) ? data : null);
+            if (!arr) { toast('文件格式不对，要 JSON'); return; }
+            var live = A().get(c.id); if (!live) return;
+            var seen = {};
+            (live.msgs || []).forEach(function (m) { seen[(m.at || 0) + '_' + String(m.text || '').slice(0, 12)] = 1; });
+            var add = 0;
+            arr.forEach(function (m) {
+              if (!m || typeof m !== 'object') return;
+              var key = (m.at || 0) + '_' + String(m.text || '').slice(0, 12);
+              if (seen[key]) return;
+              seen[key] = 1;
+              live.msgs.push({ who: (m.who === 'ta' ? 'ta' : (m.who === 'narr' ? 'narr' : 'me')), text: String(m.text || ''), img: m.img || '', at: Number(m.at || Date.now()) });
+              add++;
+            });
+            live.msgs.sort(function (x, y) { return Number(x.at || 0) - Number(y.at || 0); });
+            saveAll();
+            paint(live);
+            A().renderList();
+            closeSheet();
+            toast(add ? ('已导入 ' + add + ' 条') : '没有新消息');
+          };
+          rd.readAsText(file);
+        };
+      });
+  }
+
+  /* ---------------- 挂载世界书 ---------------- */
+  function openWb(c) {
+    if (!c) return;
+    var items = wbItems();
+    var sel = (c.wbIds || []).slice();
+    if (!items.length) {
+      sheet('挂载世界书',
+        '<div class="v44-note">世界书还是空的。去「更多 → 世界书」先建几条，再回来给这个角色挂上。</div>'
+        + '<div class="v44-btns"><button data-v44="close">关闭</button></div>');
+      return;
+    }
+    var rows = items.map(function (w) {
+      var on = sel.indexOf(String(w.id)) >= 0;
+      var scope = w.scope === 'local' ? '局部' : '全局';
+      return '<label class="v44-chk"><input type="checkbox" data-wbid="' + esc(w.id) + '"' + (on ? ' checked' : '') + '>'
+        + '<span class="v44-chk-t">' + esc(w.name || '未命名') + '</span>'
+        + '<span class="v44-chk-s">' + esc(scope) + ' · ' + String(w.content || '').length + ' 字</span></label>';
+    }).join('');
+    sheet('挂载世界书',
+      '<div class="v44-note">勾选的世界书会在这位角色的对话里随系统提示词一起生效。挂了几个就会多烧几个 Token。</div>'
+      + '<div class="v44-list" id="v44WbList">' + rows + '</div>'
+      + '<div class="v44-btns"><button data-v44="close">取消</button><button class="primary" data-v44="saveWb">保存</button></div>');
+  }
+
+  /* ---------------- 菜单动作 ---------------- */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+
+    /* 接收键（新 id，避开 v43 旧逻辑） */
+    if (t.closest('#v44ReceiveBtn')) {
+      e.preventDefault();
+      e.stopPropagation();
+      receive();
+      return;
+    }
+
+    /* 打开「···」菜单时按当前会话重建内容 */
+    if (t.closest('[data-v33="menu"]')) {
+      setTimeout(function () { renderMenu(); }, 0);
+      return;
+    }
+
+    var el = t.closest('[data-v44]');
+    if (!el) return;
+    var act = el.getAttribute('data-v44');
+    var c = room();
+
+    if (act === 'close') { e.preventDefault(); closeSheet(); return; }
+
+    if (act === 'openClean') {
+      e.preventDefault();
+      closeSheet();
+      setTimeout(function () {
+        if (window.__v43 && window.__v43.storage) window.__v43.storage();
+        else toast('压缩面板还没就绪');
+      }, 260);
+      return;
+    }
+    if (act === 'dropLegacy') {
+      e.preventDefault();
+      var dd = window.__v44db;
+      if (dd && dd.dropLegacy) { dd.dropLegacy(); openStorageInfo(); toast('旧备份已清掉'); }
+      return;
+    }
+
+    if (act === 'stats') { e.preventDefault(); closeMenu(); openStats(); return; }
+    if (act === 'find') { e.preventDefault(); closeMenu(); openFind(); return; }
+    if (act === 'ctx') { e.preventDefault(); closeMenu(); openCtx(); return; }
+    if (act === 'token') { e.preventDefault(); closeMenu(); openToken(); return; }
+    if (act === 'export') { e.preventDefault(); closeMenu(); openExport(); return; }
+    if (act === 'import') { e.preventDefault(); closeMenu(); openImport(); return; }
+
+    if (act === 'narr') {
+      e.preventDefault();
+      closeMenu();
+      if (!c) return;
+      c.narrator = !c.narrator;
+      saveAll();
+      renderMenu();
+      toast(c.narrator ? '旁白模式已开：对面回话前先来一段旁白' : '旁白模式已关');
+      return;
+    }
+    if (act === 'lines') { e.preventDefault(); closeMenu(); openLines(); return; }
+    if (act === 'auto') { e.preventDefault(); closeMenu(); openAuto(); return; }
+    if (act === 'clear') {
+      e.preventDefault();
+      closeMenu();
+      if (!c) return;
+      if (window.confirm('清空与「' + (c.name || '对方') + '」的全部聊天记录？')) {
+        c.msgs = []; c.unread = 0; saveAll(); paint(c); A().renderList(); toast('已清空');
+      }
+      return;
+    }
+
+    if (act === 'saveCtx') {
+      e.preventDefault();
+      var n = $id('v44CtxN');
+      var v = Math.max(2, Math.min(80, Number(n && n.value || 24)));
+      setOpts({ ctxN: v });
+      renderMenu();
+      closeSheet();
+      toast('上下文记忆：' + v + ' 条');
+      return;
+    }
+    if (act === 'saveLines') {
+      e.preventDefault();
+      if (!c) return;
+      var mi = Math.max(1, Math.min(12, Number(($id('v44MinS') || {}).value || 1)));
+      var ma = Math.max(1, Math.min(12, Number(($id('v44MaxS') || {}).value || 3)));
+      if (ma < mi) ma = mi;
+      c.minS = mi; c.maxS = ma;
+      saveAll(); renderMenu(); closeSheet();
+      toast('句数：' + mi + '-' + ma + ' 句');
+      return;
+    }
+    if (act === 'swAuto') {
+      e.preventDefault();
+      if (!c) return;
+      c.proactive = c.proactive || defPro();
+      c.proactive.on = !c.proactive.on;
+      if (c.proactive.on && !c.lastAuto) c.lastAuto = Date.now();
+      saveAll(); renderMenu(); openAuto();
+      toast(c.proactive.on ? '主动来信已开' : '主动来信已关');
+      return;
+    }
+    if (act === 'saveAuto') {
+      e.preventDefault();
+      if (!c) return;
+      var ev = Math.max(5, Math.min(1440, Number(($id('v44AutoEvery') || {}).value || 60)));
+      var fr = String(($id('v44AutoFrom') || {}).value || '09:00').trim();
+      var to = String(($id('v44AutoTo') || {}).value || '23:00').trim();
+      c.proactive = c.proactive || defPro();
+      c.proactive.every = ev; c.proactive.from = fr; c.proactive.to = to;
+      if (c.proactive.on) c.lastAuto = Date.now();
+      saveAll(); renderMenu(); closeSheet();
+      toast('主动来信：每 ' + ev + ' 分钟，' + fr + '-' + to);
+      return;
+    }
+    if (act === 'tryAuto') {
+      e.preventDefault();
+      closeSheet();
+      if (!c) return;
+      toast('让它自己来找你说话…');
+      autoSend(c.id);
+      return;
+    }
+    if (act === 'expTxt') {
+      e.preventDefault();
+      if (!c) return;
+      var nm = String(A().dispName(c)).replace(/[\\/:*?"<>|]/g, '');
+      var ok = download('聊天_' + nm + '.txt', chatTxt(c));
+      toast(ok ? '已导出 TXT' : '导出失败，可复制下面内容');
+      return;
+    }
+    if (act === 'expJson') {
+      e.preventDefault();
+      if (!c) return;
+      var nm2 = String(A().dispName(c)).replace(/[\\/:*?"<>|]/g, '');
+      var ok2 = download('聊天_' + nm2 + '.json', JSON.stringify({ name: nm2, msgs: c.msgs || [] }, null, 1), 'application/json');
+      toast(ok2 ? '已导出 JSON' : '导出失败，可复制下面内容');
+      return;
+    }
+    if (act === 'saveWb') {
+      e.preventDefault();
+      if (!c) return;
+      var ids = [];
+      var box = $id('v44WbList');
+      if (box) {
+        var chks = box.querySelectorAll('input[data-wbid]');
+        for (var i = 0; i < chks.length; i++) if (chks[i].checked) ids.push(chks[i].getAttribute('data-wbid'));
+      }
+      c.wbIds = ids;
+      saveAll();
+      closeSheet();
+      fixWbRow();
+      toast(ids.length ? ('已挂载 ' + ids.length + ' 本世界书') : '已取消挂载');
+      return;
+    }
+  }, true);
+
+  /* 明细页「备忘」→「挂载世界书」 */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var row = t.closest('[data-v40="edit"]');
+    if (!row) return;
+    if (row.getAttribute('data-field') !== 'wb') return;
+    e.preventDefault();
+    e.stopPropagation();
+    var pid = window.__v40cid;
+    var c = pid ? A().get(pid) : null;
+    if (c) openWb(c);
+  }, true);
+
+  /* ---------------- 更多页入口 ---------------- */
+  function injectMore() {
+    var page = $id('page-more');
+    if (!page) return;
+    var tiles = page.querySelector('.tiles');
+    if (!tiles || tiles.querySelector('[data-v44tile]')) return;
+    var b1 = document.createElement('button');
+    b1.className = 'tile';
+    b1.setAttribute('data-v44tile', 'apicfg');
+    b1.innerHTML = '<span class="tile-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M20.5 12.1c0 3.7-3.8 6.7-8.5 6.7-1 0-2-.1-2.9-.4L4.2 20l1.2-3.1a6.3 6.3 0 0 1-1.9-4.8c0-3.7 3.8-6.7 8.5-6.7s8.5 3 8.5 6.7Z"/><path d="m10.4 9.6-2 2.5 2 2.5M14.2 9.6l2 2.5-2 2.5"/></svg></span><span class="tile-t">聊天API设置</span>';
+    var b2 = document.createElement('button');
+    b2.className = 'tile';
+    b2.setAttribute('data-v44tile', 'storage');
+    b2.innerHTML = '<span class="tile-ic"><svg class="icon" viewBox="0 0 24 24"><ellipse cx="12" cy="6.4" rx="7.4" ry="2.9"/><path d="M4.6 6.4v5.6c0 1.6 3.3 2.9 7.4 2.9s7.4-1.3 7.4-2.9V6.4"/><path d="M4.6 12v5.6c0 1.6 3.3 2.9 7.4 2.9s7.4-1.3 7.4-2.9V12"/></svg></span><span class="tile-t">存储占用</span>';
+    tiles.appendChild(b1);
+    tiles.appendChild(b2);
+    b1.addEventListener('click', function (ev) {
+      ev.preventDefault(); ev.stopPropagation();
+      if (window.__v41 && window.__v41.open) window.__v41.open();
+    }, true);
+    b2.addEventListener('click', function (ev) {
+      ev.preventDefault(); ev.stopPropagation();
+      openStorageInfo();
+    }, true);
+  }
+  function openStorageInfo() {
+    sheet('存储占用', storageInfo() + '<div class="v44-btns"><button data-v44="openClean">压缩图片 / 搬图床</button></div>');
+  }
+  function storageInfo() {
+    var d = window.__v44db || {};
+    var idb = !!d.idb;
+    var bytes = 0, cnt = 0, legacy = 0;
+    try { bytes = idb ? d.bytes() : 0; cnt = idb ? d.count() : 0; legacy = idb ? d.legacyBytes() : 0; } catch (e) { }
+    return '<div class="v44-note">数据已经存在浏览器数据库（IndexedDB）里，不再受 localStorage 5MB 限制。</div>'
+      + '<div class="v44-row"><span>存储方式</span><em>' + (idb ? 'IndexedDB（大容量）' : 'localStorage（5MB）') + '</em></div>'
+      + '<div class="v44-row"><span>数据库记录</span><em>' + cnt + ' 项</em></div>'
+      + '<div class="v44-row"><span>数据库占用</span><em>' + (bytes / 1048576).toFixed(2) + ' MB</em></div>'
+      + '<div class="v44-row"><span>旧备份残留</span><em>' + (legacy / 1048576).toFixed(2) + ' MB</em></div>'
+      + (legacy > 0 ? '<div class="v44-btns"><button class="danger" data-v44="dropLegacy">清掉旧备份残留</button></div>' : '')
+      + '<div class="v44-btns"><button data-v44="close">关闭</button></div>';
+  }
+
+  /* ---------------- 初始化 ---------------- */
+  function bindReceiveBtn() {
+    var old = $id('receiveMessageBtn');
+    if (old) {
+      old.id = 'v44ReceiveBtn';
+      old.setAttribute('aria-label', '接收对方消息');
+    }
+  }
+  function fixWbRow() {
+    var rows = document.querySelectorAll('.v40-row[data-v40="edit"][data-field="memo"], .v40-row[data-v40="edit"][data-field="wb"]');
+    if (!rows.length) return;
+    var pid = window.__v40cid;
+    var c = pid ? A().get(pid) : null;
+    var want = (c && c.wbIds && c.wbIds.length) ? ('已挂 ' + c.wbIds.length + ' 本') : '未挂载';
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i];
+      if (row.getAttribute('data-field') !== 'wb') row.setAttribute('data-field', 'wb');
+      var lab = row.querySelector('span');
+      if (lab && lab.textContent !== '挂载世界书') lab.textContent = '挂载世界书';
+      var em = row.querySelector('.v40-right em');
+      if (em && em.textContent !== want) em.textContent = want;
+    }
+  }
+  var mo = null;
+  function watch() {
+    if (mo) return;
+    mo = new MutationObserver(function () {
+      var rn = $id('v38Rn');
+      if (rn && !typingId) {
+        var rc = room();
+        if (rc) {
+          var want = A().dispName(rc);
+          if (rn.textContent !== want && rn.textContent.indexOf('正在输入') < 0) rn.textContent = want;
+        }
+      }
+      bindReceiveBtn();
+      rebuildMenu();
+      fixWbRow();
+      injectMore();
+      var box = $id('v38Msgs');
+      var rc2 = room();
+      if (box && rc2) {
+        var rows = box.querySelectorAll('.message-container');
+        var msgs = rc2.msgs || [];
+        for (var i = 0; i < rows.length && i < msgs.length; i++) {
+          if (msgs[i].who === 'narr' && !rows[i].classList.contains('v44-narr')) {
+            rows[i].classList.add('v44-narr');
+            if (!rows[i].querySelector('.v44-narr-in')) rows[i].innerHTML = narrHTML(msgs[i].text || '');
+          }
+        }
+      }
+      paintDots();
+    });
+    mo.observe(document.body, { childList: true, subtree: true });
+  }
+
+  function init() {
+    if (!A()) return;
+    /* 存储层可能是异步就绪的，先按当前可读数据重载一次，DB 就绪后再重载一次 */
+    try { A().reload(); } catch (e) { }
+    syncExtras();
+    bindReceiveBtn();
+    rebuildMenu();
+    injectMore();
+    watch();
+    setInterval(autoTick, 45000);
+    setTimeout(autoTick, 8000);
+    document.addEventListener('airp:dbready', function () {
+      try {
+        A().reload();
+        syncExtras();
+        A().renderList();
+        A().renderFriends && A().renderFriends();
+        renderMenu();
+        var c = room();
+        if (c) paint(c);
+      } catch (e) { }
+    });
+  }
+
+  function waitForA(n) {
+    if (A()) { init(); return; }
+    if ((n || 0) > 60) return;
+    setTimeout(function () { waitForA((n || 0) + 1); }, 80);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { waitForA(0); }, 0); });
+  else setTimeout(function () { waitForA(0); }, 0);
+})();
+
+</script>
+
+</body>
+</html>
