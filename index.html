@@ -4238,6 +4238,8 @@ html.dark-mode .v38-scroll { background: #1F1F1F; }
     flex-shrink: 0;
     object-fit: cover;
 }
+/* 气泡固定 order:1，头像在左为 0、在右为 2，避免气泡被排到头像前面 */
+.message-container .message-bubble { order: 1; }
 .message-container.sent .avatar-placeholder,
 .message-container.sent .message-avatar {
     order: 2;
@@ -4246,7 +4248,7 @@ html.dark-mode .v38-scroll { background: #1F1F1F; }
 }
 .message-container.received .avatar-placeholder,
 .message-container.received .message-avatar {
-    order: 1;
+    order: 0;
     margin-left: 0;
     margin-right: 14px;
 }
@@ -4481,7 +4483,20 @@ function load(){
       pinned:!!c.pinned,
       hidden:!!c.hidden,
       createdAt:Number(c.createdAt||Date.now()),
-      msgs:Array.isArray(c.msgs)?c.msgs:[]
+      msgs:Array.isArray(c.msgs)?c.msgs:[],
+      remark:String(c.remark==null?'':c.remark),
+      region:String(c.region==null?'':c.region),
+      tag:String(c.tag==null?'':c.tag),
+      memo:String(c.memo==null?'':c.memo),
+      persona:String(c.persona==null?'':c.persona),
+      refImg:String(c.refImg==null?'':c.refImg),
+      mmVoice:String(c.mmVoice==null?'':c.mmVoice),
+      star:!!c.star,
+      blocked:!!c.blocked,
+      perm:String(c.perm==null?'all':c.perm),
+      mHide:!!c.mHide,
+      mBlock:!!c.mBlock,
+      moments:Array.isArray(c.moments)?c.moments:[]
     };
   }):[];
 }
@@ -4491,6 +4506,12 @@ function save(){
 function byId(id){
   for(var i=0;i<contacts.length;i++)if(contacts[i].id===id)return contacts[i];
   return null;
+}
+function removeContact(id){
+  for(var i=0;i<contacts.length;i++){
+    if(contacts[i].id===id){contacts.splice(i,1);save();return true}
+  }
+  return false;
 }
 function toastMsg(t){
   if(typeof window.toast==='function'){try{window.toast(t);return}catch(e){}}
@@ -4844,7 +4865,9 @@ document.addEventListener('click',function(e){
     if(sw.moved){sw.moved=false;return}
     if(openId){closeOpen();return}
     e.preventDefault();
-    openRoom(el.getAttribute('data-id'));
+    var cid=el.getAttribute('data-id');
+    if(typeof window.__v40OpenProfile==='function'){window.__v40OpenProfile(cid)}
+    else{openRoom(cid)}
     return;
   }
   if(act==='roomback'){e.preventDefault();closeRoom();return}
@@ -4945,14 +4968,648 @@ function boot(){
     if(empty)empty.style.display=shown?'none':'flex';
   });
   window.__v33={
-    version:33,
+    version:40,
     contacts:function(){return contacts.slice()},
     key:KEY,
+    esc:esc,
+    avSvg:AV_SVG,
+    get:byId,
+    remove:removeContact,
+    save:save,
+    reload:load,
+    renderList:renderList,
+    renderFriends:renderFriends,
     openCreate:openCreate,
-    openRoom:openRoom
+    openRoom:openRoom,
+    closeRoom:closeRoom
   };
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
 
+</script>
+
+<style id="v40-css">
+/* ============================================================
+   v40 朋友资料 / 朋友设置 / 朋友资料明细 / 朋友圈
+   ============================================================ */
+.v40-page {
+    position: fixed;
+    inset: 0;
+    z-index: 9400;
+    background: #EDEDED;
+    display: none;
+    flex-direction: column;
+}
+.v40-page.show { display: flex; }
+html.dark-mode .v40-page { background: #1F1F1F; }
+
+.v40-h {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: calc(6px + env(safe-area-inset-top)) 12px 6px;
+    background: #F7F7F7;
+    border-bottom: 1px solid #E5E5E5;
+    flex-shrink: 0;
+    min-height: 44px;
+}
+html.dark-mode .v40-h { background: #2C2C2C; border-bottom-color: #3A3A3A; }
+.v40-back, .v40-more {
+    width: 32px; height: 32px;
+    border: 0; padding: 0;
+    background: transparent;
+    display: grid; place-items: center;
+    color: #111; flex: 0 0 auto;
+}
+.v40-back svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.v40-more svg { width: 21px; height: 21px; fill: currentColor; stroke: none; }
+html.dark-mode .v40-back, html.dark-mode .v40-more { color: #E8E8E8; }
+.v40-ht {
+    flex: 1; text-align: center;
+    font-size: 17px; font-weight: 500; color: #111; letter-spacing: .3px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+html.dark-mode .v40-ht { color: #F0F0F0; }
+.v40-hr { width: 32px; flex: 0 0 auto; }
+
+.v40-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+/* ---------- 资料页头部 ---------- */
+.v40-hero {
+    display: flex;
+    gap: 16px;
+    padding: 20px 16px 18px;
+    background: #fff;
+}
+html.dark-mode .v40-hero { background: #2C2C2C; }
+.v40-hero-av {
+    width: 64px; height: 64px;
+    border-radius: 8px;
+    overflow: hidden;
+    flex: 0 0 auto;
+    background: #333;
+    display: grid; place-items: center;
+    color: #ccc; font-size: 22px; font-weight: 700;
+}
+.v40-hero-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.v40-hero-info { flex: 1; min-width: 0; padding-top: 2px; }
+.v40-hero-name {
+    font-size: 19px; font-weight: 600; color: #111;
+    letter-spacing: .4px; margin-bottom: 10px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+html.dark-mode .v40-hero-name { color: #F2F2F2; }
+.v40-kv {
+    display: flex; gap: 10px;
+    font-size: 14.5px; line-height: 1.9; color: #8a8f99;
+}
+.v40-kv b { font-weight: 400; color: #576B95; }
+.v40-kv b.plain { color: #333; }
+html.dark-mode .v40-kv { color: #9aa0aa; }
+html.dark-mode .v40-kv b { color: #7A93C0; }
+
+/* ---------- 分组 / 行 ---------- */
+.v40-sec { background: #fff; margin-top: 8px; }
+html.dark-mode .v40-sec { background: #2C2C2C; }
+.v40-sec.first { margin-top: 0; }
+.v40-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    font-size: 16px;
+    color: #111;
+    letter-spacing: .2px;
+    min-height: 22px;
+}
+.v40-row + .v40-row { border-top: 1px solid #EDEDED; }
+html.dark-mode .v40-row { color: #F0F0F0; }
+html.dark-mode .v40-row + .v40-row { border-top-color: #3A3A3A; }
+.v40-row:active { background: #F2F3F5; }
+html.dark-mode .v40-row:active { background: #333; }
+.v40-row .v40-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.v40-right em {
+    font-style: normal; font-size: 14.5px; color: #9a9a9a;
+    max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.v40-arrow { font-style: normal; font-size: 19px; color: #C8C8CD; line-height: 1; margin-left: 2px; }
+.v40-grouplabel {
+    padding: 14px 16px 8px;
+    font-size: 13.5px;
+    color: #8a8f99;
+    letter-spacing: .3px;
+}
+.v40-bigbtn {
+    display: block;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    padding: 15px 16px;
+    font-size: 16.5px;
+    color: #576B95;
+    font-family: inherit;
+    letter-spacing: .3px;
+}
+.v40-bigbtn:active { background: #F2F3F5; }
+.v40-bigbtn.danger { color: #FA5151; }
+html.dark-mode .v40-bigbtn { color: #7A93C0; }
+html.dark-mode .v40-bigbtn.danger { color: #FA5151; }
+.v40-thumb {
+    width: 38px; height: 38px; border-radius: 4px; overflow: hidden;
+    background: #EFEFEF; display: grid; place-items: center;
+    font-size: 12px; color: #aaa;
+}
+.v40-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* 开关 */
+.v40-sw {
+    width: 51px; height: 31px; border-radius: 16px;
+    background: #E5E5E5; position: relative; flex: 0 0 auto;
+    transition: background .2s;
+}
+.v40-sw::after {
+    content: ''; position: absolute; top: 2px; left: 2px;
+    width: 27px; height: 27px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.18);
+    transition: transform .2s;
+}
+.v40-sw.on { background: #07C160; }
+.v40-sw.on::after { transform: translateX(20px); }
+
+/* 权限页选项 */
+.v40-opt {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 15px 16px; font-size: 16px; color: #111;
+}
+.v40-opt + .v40-opt { border-top: 1px solid #EDEDED; }
+html.dark-mode .v40-opt { color: #F0F0F0; }
+html.dark-mode .v40-opt + .v40-opt { border-top-color: #3A3A3A; }
+.v40-tick { color: #07C160; font-size: 18px; font-weight: 700; }
+.v40-note { padding: 12px 16px; font-size: 13px; color: #8a8f99; line-height: 1.6; }
+
+/* ---------- 朋友圈 ---------- */
+.v40-cover {
+    position: relative;
+    height: 240px;
+    background: linear-gradient(140deg, #26324a 0%, #101a31 60%, #1c2740 100%);
+    flex-shrink: 0;
+}
+.v40-cover-img { position: absolute; inset: 0; background-size: cover; background-position: center; }
+.v40-cover-user {
+    position: absolute;
+    right: 16px;
+    bottom: -18px;
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+}
+.v40-cover-name {
+    font-size: 16.5px;
+    color: #fff;
+    font-weight: 500;
+    text-shadow: 0 1px 4px rgba(0,0,0,.45);
+    padding-bottom: 8px;
+    max-width: 190px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.v40-cover-av {
+    width: 62px; height: 62px; border-radius: 8px;
+    overflow: hidden; background: #333; border: 2px solid #fff;
+    display: grid; place-items: center; color: #ccc; font-size: 20px; font-weight: 700;
+}
+.v40-cover-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.v40-mlist { background: #fff; padding-top: 26px; }
+html.dark-mode .v40-mlist { background: #2C2C2C; }
+.v40-mo { display: flex; gap: 11px; padding: 14px 16px; }
+.v40-mo + .v40-mo { border-top: 1px solid #F0F0F0; }
+html.dark-mode .v40-mo + .v40-mo { border-top-color: #3A3A3A; }
+.v40-mo-av {
+    width: 40px; height: 40px; border-radius: 6px; overflow: hidden;
+    background: #333; flex: 0 0 auto; display: grid; place-items: center;
+    color: #ccc; font-size: 15px; font-weight: 700;
+}
+.v40-mo-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.v40-mo-main { flex: 1; min-width: 0; }
+.v40-mo-name { font-size: 15.5px; font-weight: 500; color: #576B95; margin-bottom: 4px; }
+html.dark-mode .v40-mo-name { color: #7A93C0; }
+.v40-mo-text { font-size: 15px; line-height: 1.55; color: #191919; white-space: pre-wrap; word-break: break-word; }
+html.dark-mode .v40-mo-text { color: #E8E8E8; }
+.v40-mo-meta { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+.v40-mo-time { font-size: 12.5px; color: #9a9a9a; }
+.v40-mo-del { border: 0; background: transparent; font-size: 12.5px; color: #9a9a9a; padding: 2px 4px; font-family: inherit; }
+.v40-mo-img { margin-top: 8px; max-width: 220px; border-radius: 4px; overflow: hidden; }
+.v40-mo-img img { width: 100%; display: block; }
+.v40-mempty { padding: 60px 20px; text-align: center; font-size: 14px; color: #9a9a9a; line-height: 1.8; }
+
+/* ---------- 底部输入面板 ---------- */
+.v40-mask {
+    position: fixed; inset: 0; z-index: 9600;
+    background: rgba(0,0,0,.45); display: none;
+}
+.v40-mask.show { display: block; }
+.v40-sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 9610;
+    background: #fff; border-radius: 14px 14px 0 0;
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+    display: none;
+    box-shadow: 0 -8px 30px rgba(0,0,0,.18);
+}
+.v40-sheet.show { display: block; }
+html.dark-mode .v40-sheet { background: #2C2C2C; }
+.v40-sheet h3 {
+    margin: 0; font-size: 16px; font-weight: 500; text-align: center; color: #111;
+}
+html.dark-mode .v40-sheet h3 { color: #F0F0F0; }
+.v40-sheet input, .v40-sheet textarea {
+    width: 100%; box-sizing: border-box;
+    border: 1px solid #E0E0E0; border-radius: 8px;
+    padding: 10px 12px; font-size: 15px; font-family: inherit;
+    margin: 14px 0 0; outline: none;
+    background: #FAFAFA; color: #111; line-height: 1.5;
+}
+.v40-sheet textarea { min-height: 110px; resize: vertical; }
+html.dark-mode .v40-sheet input, html.dark-mode .v40-sheet textarea {
+    background: #3A3A3A; border-color: #4A4A4A; color: #F0F0F0;
+}
+.v40-sbtns { display: flex; gap: 10px; margin-top: 14px; }
+.v40-sbtns button {
+    flex: 1; height: 44px; border: 0; border-radius: 8px;
+    font-size: 16px; font-family: inherit;
+}
+.v40-sbtns .no { background: #F2F3F5; color: #333; }
+.v40-sbtns .ok { background: #07C160; color: #fff; }
+html.dark-mode .v40-sbtns .no { background: #3A3A3A; color: #E0E0E0; }
+</style>
+<script id="v40-js">
+(function(){
+'use strict';
+function A(){return window.__v33||null}
+function $id(i){return document.getElementById(i)}
+function esc(s){var a=A();return a?a.esc(s):String(s==null?'':s)}
+function get(id){var a=A();return a?a.get(id):null}
+function save(){var a=A();if(a)a.save()}
+function refresh(){var a=A();if(!a)return;try{a.renderList()}catch(e){}try{a.renderFriends&&a.renderFriends()}catch(e){}}
+function toast(t){if(typeof window.toast==='function'){try{window.toast(t);return}catch(e){}}}
+function cur(){var id=window.__v40cid;return id?get(id):null}
+
+var stack=[];
+function ensure(pid){
+  var p=$id(pid);
+  if(p)return p;
+  p=document.createElement('div');
+  p.className='v40-page';
+  p.id=pid;
+  document.body.appendChild(p);
+  return p;
+}
+function show(pid,push){
+  var p=ensure(pid);
+  p.classList.add('show');
+  if(push!==false)stack.push(pid);
+}
+function hide(pid){var p=$id(pid);if(p)p.classList.remove('show')}
+function back(){
+  var pid=stack.pop();
+  if(!pid)return;
+  hide(pid);
+  if(pid==='v40Profile')window.__v40cid=null;
+}
+function closeAll(){
+  while(stack.length)hide(stack.pop());
+  window.__v40cid=null;
+}
+function avInner(c){
+  if(c&&c.avatar)return '<img src="'+esc(c.avatar)+'" alt="">';
+  return esc((c&&c.name?c.name:'?').slice(0,1));
+}
+function headHTML(title,right){
+  return '<div class="v40-h">'
+    +'<button class="v40-back" data-v40="back"><svg viewBox="0 0 24 24"><path d="M15 4.5 7.5 12 15 19.5"/></svg></button>'
+    +'<div class="v40-ht">'+esc(title||'')+'</div>'
+    +(right||'<span class="v40-hr"></span>')
+  +'</div>';
+}
+function ym(t){
+  var d=new Date(Number(t)||Date.now());
+  return d.getFullYear()+'年'+(d.getMonth()+1)+'月';
+}
+function shortTime(t){
+  var d=new Date(Number(t)||Date.now());
+  var now=new Date();
+  var md=(d.getMonth()+1)+'月'+d.getDate()+'日';
+  if(d.getFullYear()!==now.getFullYear())return d.getFullYear()+'年'+md;
+  var hm=d.getHours()+':'+(d.getMinutes()<10?'0':'')+d.getMinutes();
+  return md+' '+hm;
+}
+function she(c){return (c&&c.gender==='男')?'他':'她'}
+
+/* ---------- 资料页 ---------- */
+function renderProfile(){
+  var c=cur();if(!c)return;
+  var p=ensure('v40Profile');
+  var thumb=(c.moments&&c.moments.length&&c.moments[0].img)?c.moments[0].img:(c.refImg||'');
+  p.innerHTML=headHTML('','<button class="v40-more" data-v40="setting"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>')
+    +'<div class="v40-body">'
+      +'<div class="v40-hero">'
+        +'<div class="v40-hero-av">'+avInner(c)+'</div>'
+        +'<div class="v40-hero-info">'
+          +'<div class="v40-hero-name">'+esc(c.name||'未命名')+'</div>'
+          +'<div class="v40-kv"><span>昵称</span><b>'+esc(c.name||'—')+'</b></div>'
+          +'<div class="v40-kv"><span>地区</span><b class="plain">'+esc(c.region||'未设置')+'</b></div>'
+        +'</div>'
+      +'</div>'
+      +'<div class="v40-sec first">'
+        +'<div class="v40-row" data-v40="detail"><span>朋友资料</span><div class="v40-right">'
+          +(c.tag?'<em>标签：'+esc(c.tag)+'</em>':'')
+          +'<i class="v40-arrow">›</i></div></div>'
+      +'</div>'
+      +'<div class="v40-sec">'
+        +'<div class="v40-row" data-v40="moments"><span>朋友圈</span><div class="v40-right">'
+          +(thumb?'<span class="v40-thumb"><img src="'+esc(thumb)+'" alt=""></span>':'')
+          +'<i class="v40-arrow">›</i></div></div>'
+      +'</div>'
+      +'<div class="v40-sec"><button class="v40-bigbtn" data-v40="msg">发消息</button></div>'
+      +'<div class="v40-sec"><button class="v40-bigbtn" data-v40="checkin">查岗</button></div>'
+    +'</div>';
+}
+
+/* ---------- 朋友资料明细 ---------- */
+function renderDetail(){
+  var c=cur();if(!c)return;
+  var p=ensure('v40Detail');
+  p.innerHTML=headHTML('朋友资料')
+    +'<div class="v40-body">'
+      +'<div class="v40-grouplabel">备注</div>'
+      +'<div class="v40-sec first">'
+        +'<div class="v40-row" data-v40="edit" data-field="remark"><span>备注名</span><div class="v40-right"><em>'+esc(c.remark||c.name||'未设置')+'</em><i class="v40-arrow">›</i></div></div>'
+        +'<div class="v40-row" data-v40="edit" data-field="name"><span>昵称</span><div class="v40-right"><em>'+esc(c.name||'未设置')+'</em><i class="v40-arrow">›</i></div></div>'
+        +'<div class="v40-row" data-v40="edit" data-field="region"><span>地区</span><div class="v40-right"><em>'+esc(c.region||'未设置')+'</em><i class="v40-arrow">›</i></div></div>'
+        +'<div class="v40-row" data-v40="edit" data-field="tag"><span>标签</span><div class="v40-right"><em>'+esc(c.tag||'未设置')+'</em><i class="v40-arrow">›</i></div></div>'
+      +'</div>'
+      +'<div class="v40-grouplabel">角色</div>'
+      +'<div class="v40-sec first">'
+        +'<div class="v40-row" data-v40="edit" data-field="persona"><span>朋友人设</span><div class="v40-right"><em>'+esc(c.persona?c.persona.slice(0,12)+(c.persona.length>12?'…':''):'未填写')+'</em><i class="v40-arrow">›</i></div></div>'
+        +'<div class="v40-row" data-v40="pickref"><span>生图形象参考</span><div class="v40-right">'
+          +(c.refImg?'<span class="v40-thumb"><img src="'+esc(c.refImg)+'" alt=""></span>':'<em>未上传</em>')
+          +'<i class="v40-arrow">›</i></div></div>'
+        +'<div class="v40-row" data-v40="edit" data-field="mmVoice"><span>Minimax 语音 ID</span><div class="v40-right"><em>'+esc(c.mmVoice||'未填写')+'</em><i class="v40-arrow">›</i></div></div>'
+      +'</div>'
+      +'<div class="v40-grouplabel">更多信息</div>'
+      +'<div class="v40-sec first">'
+        +'<div class="v40-row" data-v40="edit" data-field="memo"><span>备忘</span><div class="v40-right"><em>'+esc(c.memo||'未填写')+'</em><i class="v40-arrow">›</i></div></div>'
+        +'<div class="v40-row"><span>共同群聊</span><div class="v40-right"><em>0 个</em><i class="v40-arrow">›</i></div></div>'
+        +'<div class="v40-row"><span>添加时间</span><div class="v40-right"><em>'+esc(ym(c.createdAt))+'</em></div></div>'
+      +'</div>'
+    +'</div>'
+    +'<input type="file" id="v40File" accept="image/*" style="display:none">';
+  var f=$id('v40File');
+  if(f)f.onchange=function(){
+    var file=this.files&&this.files[0];
+    if(!file)return;
+    var r=new FileReader();
+    r.onload=function(){
+      var cc=cur();if(!cc)return;
+      cc.refImg=String(r.result||'');
+      save();renderDetail();renderProfile();toast('已更新形象参考');
+    };
+    r.readAsDataURL(file);
+  };
+}
+
+/* ---------- 朋友设置 ---------- */
+function renderSetting(){
+  var c=cur();if(!c)return;
+  var g=she(c);
+  var p=ensure('v40Setting');
+  var permText=(c.perm==='chat')?'仅聊天':'聊天、朋友圈等';
+  p.innerHTML=headHTML('朋友设置')
+    +'<div class="v40-body">'
+      +'<div class="v40-sec first">'
+        +'<div class="v40-row" data-v40="detail"><span>设置朋友资料</span><div class="v40-right"><em>'+esc(c.remark||c.name||'')+'</em><i class="v40-arrow">›</i></div></div>'
+        +'<div class="v40-row" data-v40="perm"><span>朋友权限</span><div class="v40-right"><em>'+permText+'</em><i class="v40-arrow">›</i></div></div>'
+      +'</div>'
+      +'<div class="v40-sec">'
+        +'<div class="v40-row" data-v40="sw" data-sw="mHide"><span>不看'+g+'的朋友圈</span><span class="v40-sw'+(c.mHide?' on':'')+'"></span></div>'
+        +'<div class="v40-row" data-v40="sw" data-sw="mBlock"><span>不让'+g+'看我的朋友圈</span><span class="v40-sw'+(c.mBlock?' on':'')+'"></span></div>'
+      +'</div>'
+      +'<div class="v40-sec">'
+        +'<div class="v40-row" data-v40="recommend"><span>把'+g+'推荐给朋友</span><div class="v40-right"><i class="v40-arrow">›</i></div></div>'
+        +'<div class="v40-row" data-v40="desktop"><span>添加到桌面</span><div class="v40-right"><i class="v40-arrow">›</i></div></div>'
+      +'</div>'
+      +'<div class="v40-sec">'
+        +'<div class="v40-row" data-v40="sw" data-sw="star"><span>设为星标朋友</span><span class="v40-sw'+(c.star?' on':'')+'"></span></div>'
+      +'</div>'
+      +'<div class="v40-sec">'
+        +'<div class="v40-row" data-v40="sw" data-sw="blocked"><span>加入黑名单</span><span class="v40-sw'+(c.blocked?' on':'')+'"></span></div>'
+        +'<div class="v40-row" data-v40="report"><span>投诉</span><div class="v40-right"><i class="v40-arrow">›</i></div></div>'
+      +'</div>'
+      +'<div class="v40-sec"><button class="v40-bigbtn danger" data-v40="del">删除</button></div>'
+    +'</div>';
+}
+
+/* ---------- 朋友权限 ---------- */
+function renderPerm(){
+  var c=cur();if(!c)return;
+  var p=ensure('v40Perm');
+  p.innerHTML=headHTML('朋友权限')
+    +'<div class="v40-body">'
+      +'<div class="v40-note">设置你与'+esc(c.name||'对方')+'的互动范围</div>'
+      +'<div class="v40-sec first">'
+        +'<div class="v40-opt" data-v40="setperm" data-v="chat"><span>仅聊天</span>'+(c.perm==='chat'?'<span class="v40-tick">✓</span>':'')+'</div>'
+        +'<div class="v40-opt" data-v40="setperm" data-v="all"><span>聊天、朋友圈、其它</span>'+(c.perm!=='chat'?'<span class="v40-tick">✓</span>':'')+'</div>'
+      +'</div>'
+    +'</div>';
+}
+
+/* ---------- 朋友圈 ---------- */
+function renderMoments(){
+  var c=cur();if(!c)return;
+  var p=ensure('v40Moments');
+  var list=(c.moments||[]).slice();
+  var body='';
+  if(!list.length){
+    body='<div class="v40-mempty">还没有发表过朋友圈</div>';
+  }else{
+    list.forEach(function(m){
+      body+='<div class="v40-mo">'
+        +'<div class="v40-mo-av">'+avInner(c)+'</div>'
+        +'<div class="v40-mo-main">'
+          +'<div class="v40-mo-name">'+esc(c.name||'未命名')+'</div>'
+          +'<div class="v40-mo-text">'+esc(m.text||'')+'</div>'
+          +(m.img?'<div class="v40-mo-img"><img src="'+esc(m.img)+'" alt=""></div>':'')
+          +'<div class="v40-mo-meta"><span class="v40-mo-time">'+esc(shortTime(m.at))+'</span>'
+            +'<button class="v40-mo-del" data-v40="delmo" data-id="'+esc(m.id)+'">删除</button></div>'
+        +'</div>'
+      +'</div>';
+    });
+  }
+  p.innerHTML=headHTML('','<button class="v40-more" data-v40="post" aria-label="发表"><svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.7"><rect x="3" y="6.5" width="18" height="13" rx="2.5"/><circle cx="12" cy="13" r="3.6"/><path d="M8.6 6.5 9.8 4.6h4.4l1.2 1.9"/></svg></button>')
+    +'<div class="v40-body">'
+      +'<div class="v40-cover">'
+        +'<div class="v40-cover-user"><span class="v40-cover-name">'+esc(c.name||'未命名')+'</span><span class="v40-cover-av">'+avInner(c)+'</span></div>'
+      +'</div>'
+      +'<div class="v40-mlist">'+body+'</div>'
+    +'</div>';
+}
+
+/* ---------- 输入面板 ---------- */
+function askInput(opt){
+  var mask=$id('v40Mask');
+  var sheet=$id('v40Sheet');
+  if(!mask){mask=document.createElement('div');mask.className='v40-mask';mask.id='v40Mask';document.body.appendChild(mask)}
+  if(!sheet){sheet=document.createElement('div');sheet.className='v40-sheet';sheet.id='v40Sheet';document.body.appendChild(sheet)}
+  var field=opt.multiline
+    ?'<textarea id="v40Field" placeholder="'+esc(opt.placeholder||'')+'">'+esc(opt.value||'')+'</textarea>'
+    :'<input id="v40Field" type="text" placeholder="'+esc(opt.placeholder||'')+'" value="'+esc(opt.value||'')+'">';
+  sheet.innerHTML='<h3>'+esc(opt.title||'')+'</h3>'+field
+    +'<div class="v40-sbtns"><button class="no" id="v40No">取消</button><button class="ok" id="v40Ok">确定</button></div>';
+  mask.classList.add('show');sheet.classList.add('show');
+  function close(){mask.classList.remove('show');sheet.classList.remove('show')}
+  mask.onclick=close;
+  $id('v40No').onclick=close;
+  $id('v40Ok').onclick=function(){
+    var v=$id('v40Field').value;
+    close();
+    if(opt.onOk)opt.onOk(v);
+  };
+  setTimeout(function(){var f=$id('v40Field');if(f)f.focus()},80);
+}
+
+var FIELD_META={
+  remark:{title:'备注名',placeholder:'设置备注名'},
+  name:{title:'昵称',placeholder:'对方网名'},
+  region:{title:'地区',placeholder:'例如：上海 浦东'},
+  tag:{title:'标签（分组）',placeholder:'例如：同事、同学'},
+  memo:{title:'备忘',placeholder:'记点东西，只有你能看到'},
+  mmVoice:{title:'Minimax 语音 ID',placeholder:'填入该角色的语音 ID'},
+  persona:{title:'朋友人设',placeholder:'描述'+'这个角色的性格、说话方式、背景…',multiline:true}
+};
+
+function editField(field){
+  var c=cur();if(!c)return;
+  var m=FIELD_META[field];
+  if(!m)return;
+  askInput({
+    title:m.title,
+    placeholder:m.placeholder,
+    value:c[field]||'',
+    multiline:!!m.multiline,
+    onOk:function(v){
+      var t=String(v==null?'':v).trim();
+      c[field]=t;
+      save();refresh();
+      renderDetail();renderProfile();
+      if(field==='name'||field==='remark')renderSetting();
+      toast('已保存');
+    }
+  });
+}
+
+/* ---------- 事件 ---------- */
+document.addEventListener('click',function(e){
+  var t=e.target;
+  if(!t||!t.closest)return;
+  var el=t.closest('[data-v40]');
+  if(!el)return;
+  var act=el.getAttribute('data-v40');
+  var c=cur();
+
+  if(act==='back'){e.preventDefault();back();return}
+
+  if(act==='setting'){e.preventDefault();renderSetting();show('v40Setting');return}
+  if(act==='detail'){e.preventDefault();renderDetail();show('v40Detail');return}
+  if(act==='perm'){e.preventDefault();renderPerm();show('v40Perm');return}
+  if(act==='setperm'){
+    e.preventDefault();
+    if(c){c.perm=(el.getAttribute('data-v')==='chat')?'chat':'all';save();toast(c.perm==='chat'?'已设为仅聊天':'已开放朋友圈')}
+    renderPerm();renderSetting();
+    return;
+  }
+  if(act==='sw'){
+    e.preventDefault();
+    var k=el.getAttribute('data-sw');
+    if(!c)return;
+    c[k]=!c[k];
+    save();
+    var labels={star:['已设为星标朋友','已取消星标'],blocked:['已加入黑名单','已移出黑名单'],mHide:['已不看'+she(c)+'的朋友圈','已恢复查看'],mBlock:['已不让'+she(c)+'看我的朋友圈','已恢复可见']};
+    var lab=labels[k];
+    toast(lab?(c[k]?lab[0]:lab[1]):'已保存');
+    renderSetting();
+    return;
+  }
+  if(act==='edit'){e.preventDefault();editField(el.getAttribute('data-field'));return}
+  if(act==='pickref'){
+    e.preventDefault();
+    var f=$id('v40File');if(f)f.click();
+    return;
+  }
+  if(act==='recommend'){e.preventDefault();toast('已生成名片，可转发给好友');return}
+  if(act==='desktop'){e.preventDefault();toast('已添加到桌面（演示）');return}
+  if(act==='report'){e.preventDefault();toast('已提交投诉');return}
+  if(act==='del'){
+    e.preventDefault();
+    if(!c)return;
+    if(window.confirm('删除后，你将同时删除与「'+(c.name||'对方')+'」的聊天记录。')){
+      var nm=c.name||'对方';
+      closeAll();
+      var a=A();
+      if(a&&a.remove)a.remove(c.id);
+      refresh();
+      toast('已删除'+nm);
+    }
+    return;
+  }
+  if(act==='msg'||act==='checkin'){
+    e.preventDefault();
+    if(!c)return;
+    var id=c.id,nm2=c.name||'对方';
+    closeAll();
+    var a2=A();
+    if(a2&&a2.closeRoom)a2.closeRoom();
+    setTimeout(function(){if(a2&&a2.openRoom)a2.openRoom(id)},30);
+    if(act==='checkin')toast('已向'+nm2+'发起查岗');
+    return;
+  }
+  if(act==='moments'){e.preventDefault();renderMoments();show('v40Moments');return}
+  if(act==='post'){
+    e.preventDefault();
+    if(!c)return;
+    askInput({
+      title:'发表文字',
+      placeholder:'这一刻的想法…',
+      multiline:true,
+      value:'',
+      onOk:function(v){
+        var txt=String(v||'').trim();
+        if(!txt)return;
+        c.moments=c.moments||[];
+        c.moments.unshift({id:'m'+Date.now().toString(36),text:txt,at:Date.now()});
+        save();refresh();renderMoments();renderProfile();
+        toast('已发表');
+      }
+    });
+    return;
+  }
+  if(act==='delmo'){
+    e.preventDefault();
+    var mid=el.getAttribute('data-id');
+    if(!c||!c.moments)return;
+    if(window.confirm('删除这条朋友圈？')){
+      c.moments=c.moments.filter(function(m){return m.id!==mid});
+      save();refresh();renderMoments();
+    }
+    return;
+  }
+},true);
+
+window.__v40OpenProfile=function(id){
+  var c=get(id);
+  if(!c)return;
+  window.__v40cid=id;
+  renderProfile();
+  show('v40Profile');
+};
+})();
 </script>
