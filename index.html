@@ -4478,6 +4478,7 @@ function load(){
     return {
       id:String(c.id||('c'+Math.random().toString(36).slice(2,9))),
       name:String(c.name==null?'':c.name),
+      nickname:String(c.nickname==null?'':c.nickname),
       avatar:String(c.avatar==null?'':c.avatar),
       gender:String(c.gender==null?'女':c.gender),
       pinned:!!c.pinned,
@@ -4513,6 +4514,10 @@ function removeContact(id){
   }
   return false;
 }
+function dispName(c){
+  if(!c)return '未命名';
+  return String(c.remark||c.nickname||c.name||'未命名');
+}
 function toastMsg(t){
   if(typeof window.toast==='function'){try{window.toast(t);return}catch(e){}}
 }
@@ -4520,14 +4525,14 @@ function toastMsg(t){
 /* ---------- 列表渲染 ---------- */
 function cardHTML(c){
   var last=(c.msgs&&c.msgs.length)?c.msgs[c.msgs.length-1].text:'点击开始聊天';
-  return '<div class="v33-card" data-id="'+esc(c.id)+'" data-name="'+esc(c.name)+'">'
+  return '<div class="v33-card" data-id="'+esc(c.id)+'" data-name="'+esc(dispName(c)+' '+(c.nickname||'')+' '+(c.name||''))+'">'
     +'<div class="v33-acts">'
       +'<button class="v33-act pin" data-v33="pin" data-id="'+esc(c.id)+'">'+(c.pinned?'取消置顶':'置顶')+'</button>'
       +'<button class="v33-act hide" data-v33="hide" data-id="'+esc(c.id)+'">不显示</button>'
     +'</div>'
     +'<div class="v33-slide" data-v33="open" data-id="'+esc(c.id)+'">'
       +'<div class="v33-av">'+(c.avatar?'<img src="'+esc(c.avatar)+'" alt="">':AV_SVG)+'</div>'
-      +'<div class="v33-main"><div class="v33-top"><span class="v33-nm">'+esc(c.name||'未命名')+'</span>'
+      +'<div class="v33-main"><div class="v33-top"><span class="v33-nm">'+esc(dispName(c))+'</span>'
         +(c.pinned?'<span class="v33-pin">置顶</span>':'')
       +'</div><div class="v33-sub">'+esc(last)+'</div></div>'
     +'</div></div>';
@@ -4558,10 +4563,10 @@ function renderList(){
 
 /* ---------- 列表页「好友」分页同步显示 ---------- */
 function friendHTML(c){
-  return '<div class="v33-card" data-id="'+esc(c.id)+'" data-name="'+esc(c.name)+'">'
-    +'<div class="v33-slide" data-v33="open" data-id="'+esc(c.id)+'">'
+  return '<div class="v33-card" data-id="'+esc(c.id)+'" data-name="'+esc(dispName(c)+' '+(c.nickname||'')+' '+(c.name||''))+'">'
+    +'<div class="v33-slide" data-v33="openprofile" data-id="'+esc(c.id)+'">'
       +'<div class="v33-av">'+(c.avatar?'<img src="'+esc(c.avatar)+'" alt="">':AV_SVG)+'</div>'
-      +'<div class="v33-main"><div class="v33-top"><span class="v33-nm">'+esc(c.name||'未命名')+'</span>'
+      +'<div class="v33-main"><div class="v33-top"><span class="v33-nm">'+esc(dispName(c))+'</span>'
         +(c.pinned?'<span class="v33-pin">置顶</span>':'')
       +'</div><div class="v33-sub">'+esc(c.gender?('性别：'+c.gender):'')+'</div></div>'
     +'</div></div>';
@@ -4569,7 +4574,7 @@ function friendHTML(c){
 function renderFriends(){
   var pane=$id('pane-friend');
   if(!pane)return;
-  var list=contacts.filter(function(c){return !c.hidden});
+  var list=contacts.slice();
   var box=$id('v33Friends');
   if(!box){
     box=document.createElement('div');
@@ -4592,6 +4597,8 @@ function openCreate(){
     +'</div>'
     +'<label class="field-label">对方真实姓名</label>'
     +'<input class="field" id="v33Name" placeholder="输入对方的真实姓名" autocomplete="off" maxlength="20">'
+    +'<label class="field-label">对方网名（微信昵称）</label>'
+    +'<input class="field" id="v33Nick" placeholder="输入对方的网名" autocomplete="off" maxlength="20">'
     +'<label class="field-label">对方性别</label>'
     +'<div class="v33-seg" id="v33Sex" data-value="'+esc(pendingSex)+'">'
       +'<button data-v33="sex" data-v="女" class="'+(pendingSex==='女'?'on':'')+'">女</button>'
@@ -4625,7 +4632,9 @@ function createContact(){
   var nameEl=$id('v33Name');
   var name=nameEl?(nameEl.value||'').trim():'';
   if(!name){toastMsg('请填写对方真实姓名');if(nameEl)nameEl.focus();return}
-  var c={id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:name,avatar:pendingAvatar||'',gender:pendingSex,pinned:false,hidden:false,createdAt:Date.now(),msgs:[]};
+  var nickEl=$id('v33Nick');
+  var nick=nickEl?(nickEl.value||'').trim():'';
+  var c={id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:name,nickname:nick,remark:'',avatar:pendingAvatar||'',gender:pendingSex,pinned:false,hidden:false,createdAt:Date.now(),msgs:[],moments:[]};
   contacts.push(c);
   save();
   if(typeof window.closeModal==='function'){try{window.closeModal()}catch(e){}}
@@ -4687,12 +4696,12 @@ function timeLabel(at){
 }
 function renderMsgs(c){
   var box=$id('v38Msgs');
-  var nm=$id('v38Rn');if(nm)nm.textContent=c.name||'未命名';
+  var nm=$id('v38Rn');if(nm)nm.textContent=dispName(c);
   if(!box)return;
   var mine=myAvatarHTML();
   var ta=c.avatar
     ?'<img class="message-avatar" src="'+esc(c.avatar)+'" alt="">'
-    :'<div class="avatar-placeholder">'+esc(initialOf(c.name))+'</div>';
+    :'<div class="avatar-placeholder">'+esc(initialOf(dispName(c)))+'</div>';
   if(!c.msgs||!c.msgs.length){
     box.innerHTML='<div class="v38-empty">还没有消息</div>';
     return;
@@ -4869,9 +4878,13 @@ document.addEventListener('click',function(e){
     if(sw.moved){sw.moved=false;return}
     if(openId){closeOpen();return}
     e.preventDefault();
-    var cid=el.getAttribute('data-id');
-    if(typeof window.__v40OpenProfile==='function'){window.__v40OpenProfile(cid)}
-    else{openRoom(cid)}
+    openRoom(el.getAttribute('data-id'));
+    return;
+  }
+  if(act==='openprofile'){
+    e.preventDefault();
+    var pid2=el.getAttribute('data-id');
+    if(typeof window.__v40OpenProfile==='function'){window.__v40OpenProfile(pid2)}
     return;
   }
   if(act==='roomback'){e.preventDefault();closeRoom();return}
@@ -4976,6 +4989,7 @@ function boot(){
     contacts:function(){return contacts.slice()},
     key:KEY,
     esc:esc,
+    dispName:dispName,
     avSvg:AV_SVG,
     get:byId,
     remove:removeContact,
@@ -5259,6 +5273,12 @@ function save(){var a=A();if(a)a.save()}
 function refresh(){var a=A();if(!a)return;try{a.renderList()}catch(e){}try{a.renderFriends&&a.renderFriends()}catch(e){}}
 function toast(t){if(typeof window.toast==='function'){try{window.toast(t);return}catch(e){}}}
 function cur(){var id=window.__v40cid;return id?get(id):null}
+function dn(c){
+  if(!c)return '未命名';
+  var a=A();
+  if(a&&a.dispName){try{return String(a.dispName(c))}catch(e){}}
+  return String(c.remark||c.nickname||c.name||'未命名');
+}
 
 var stack=[];
 function ensure(pid){
@@ -5288,7 +5308,7 @@ function closeAll(){
 }
 function avInner(c){
   if(c&&c.avatar)return '<img src="'+esc(c.avatar)+'" alt="">';
-  return esc((c&&c.name?c.name:'?').slice(0,1));
+  return esc(dn(c).slice(0,1));
 }
 function headHTML(title,right){
   return '<div class="v40-h">'
@@ -5321,8 +5341,10 @@ function renderProfile(){
       +'<div class="v40-hero">'
         +'<div class="v40-hero-av">'+avInner(c)+'</div>'
         +'<div class="v40-hero-info">'
-          +'<div class="v40-hero-name">'+esc(c.name||'未命名')+'</div>'
-          +'<div class="v40-kv"><span>昵称</span><b>'+esc(c.name||'—')+'</b></div>'
+          +'<div class="v40-hero-name">'+esc(dn(c))+'</div>'
+          +'<div class="v40-kv"><span>昵称</span><b>'+esc(c.nickname||'未设置')+'</b></div>'
+          +'<div class="v40-kv"><span>备注</span><b class="plain">'+esc(c.remark||'未设置')+'</b></div>'
+          +'<div class="v40-kv"><span>真实姓名</span><b class="plain">'+esc(c.name||'未设置')+'</b></div>'
           +'<div class="v40-kv"><span>地区</span><b class="plain">'+esc(c.region||'未设置')+'</b></div>'
         +'</div>'
       +'</div>'
@@ -5349,8 +5371,9 @@ function renderDetail(){
     +'<div class="v40-body">'
       +'<div class="v40-grouplabel">备注</div>'
       +'<div class="v40-sec first">'
-        +'<div class="v40-row" data-v40="edit" data-field="remark"><span>备注名</span><div class="v40-right"><em>'+esc(c.remark||c.name||'未设置')+'</em><i class="v40-arrow">›</i></div></div>'
-        +'<div class="v40-row" data-v40="edit" data-field="name"><span>昵称</span><div class="v40-right"><em>'+esc(c.name||'未设置')+'</em><i class="v40-arrow">›</i></div></div>'
+        +'<div class="v40-row" data-v40="edit" data-field="remark"><span>备注名</span><div class="v40-right"><em>'+esc(c.remark||'未设置')+'</em><i class="v40-arrow">›</i></div></div>'
+        +'<div class="v40-row" data-v40="edit" data-field="nickname"><span>昵称</span><div class="v40-right"><em>'+esc(c.nickname||'未设置')+'</em><i class="v40-arrow">›</i></div></div>'
+        +'<div class="v40-row" data-v40="edit" data-field="name"><span>真实姓名</span><div class="v40-right"><em>'+esc(c.name||'未设置')+'</em><i class="v40-arrow">›</i></div></div>'
         +'<div class="v40-row" data-v40="edit" data-field="region"><span>地区</span><div class="v40-right"><em>'+esc(c.region||'未设置')+'</em><i class="v40-arrow">›</i></div></div>'
         +'<div class="v40-row" data-v40="edit" data-field="tag"><span>标签</span><div class="v40-right"><em>'+esc(c.tag||'未设置')+'</em><i class="v40-arrow">›</i></div></div>'
       +'</div>'
@@ -5393,7 +5416,7 @@ function renderSetting(){
   p.innerHTML=headHTML('朋友设置')
     +'<div class="v40-body">'
       +'<div class="v40-sec first">'
-        +'<div class="v40-row" data-v40="detail"><span>设置朋友资料</span><div class="v40-right"><em>'+esc(c.remark||c.name||'')+'</em><i class="v40-arrow">›</i></div></div>'
+        +'<div class="v40-row" data-v40="detail"><span>设置朋友资料</span><div class="v40-right"><em>'+esc(dn(c))+'</em><i class="v40-arrow">›</i></div></div>'
         +'<div class="v40-row" data-v40="perm"><span>朋友权限</span><div class="v40-right"><em>'+permText+'</em><i class="v40-arrow">›</i></div></div>'
       +'</div>'
       +'<div class="v40-sec">'
@@ -5421,7 +5444,7 @@ function renderPerm(){
   var p=ensure('v40Perm');
   p.innerHTML=headHTML('朋友权限')
     +'<div class="v40-body">'
-      +'<div class="v40-note">设置你与'+esc(c.name||'对方')+'的互动范围</div>'
+      +'<div class="v40-note">设置你与'+esc(dn(c))+'的互动范围</div>'
       +'<div class="v40-sec first">'
         +'<div class="v40-opt" data-v40="setperm" data-v="chat"><span>仅聊天</span>'+(c.perm==='chat'?'<span class="v40-tick">✓</span>':'')+'</div>'
         +'<div class="v40-opt" data-v40="setperm" data-v="all"><span>聊天、朋友圈、其它</span>'+(c.perm!=='chat'?'<span class="v40-tick">✓</span>':'')+'</div>'
@@ -5442,7 +5465,7 @@ function renderMoments(){
       body+='<div class="v40-mo">'
         +'<div class="v40-mo-av">'+avInner(c)+'</div>'
         +'<div class="v40-mo-main">'
-          +'<div class="v40-mo-name">'+esc(c.name||'未命名')+'</div>'
+          +'<div class="v40-mo-name">'+esc(dn(c))+'</div>'
           +'<div class="v40-mo-text">'+esc(m.text||'')+'</div>'
           +(m.img?'<div class="v40-mo-img"><img src="'+esc(m.img)+'" alt=""></div>':'')
           +'<div class="v40-mo-meta"><span class="v40-mo-time">'+esc(shortTime(m.at))+'</span>'
@@ -5454,7 +5477,7 @@ function renderMoments(){
   p.innerHTML=headHTML('','<button class="v40-more" data-v40="post" aria-label="发表"><svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.7"><rect x="3" y="6.5" width="18" height="13" rx="2.5"/><circle cx="12" cy="13" r="3.6"/><path d="M8.6 6.5 9.8 4.6h4.4l1.2 1.9"/></svg></button>')
     +'<div class="v40-body">'
       +'<div class="v40-cover">'
-        +'<div class="v40-cover-user"><span class="v40-cover-name">'+esc(c.name||'未命名')+'</span><span class="v40-cover-av">'+avInner(c)+'</span></div>'
+        +'<div class="v40-cover-user"><span class="v40-cover-name">'+esc(dn(c))+'</span><span class="v40-cover-av">'+avInner(c)+'</span></div>'
       +'</div>'
       +'<div class="v40-mlist">'+body+'</div>'
     +'</div>';
@@ -5484,8 +5507,9 @@ function askInput(opt){
 }
 
 var FIELD_META={
-  remark:{title:'备注名',placeholder:'设置备注名'},
-  name:{title:'昵称',placeholder:'对方网名'},
+  remark:{title:'备注名',placeholder:'我给对方设的备注'},
+  nickname:{title:'昵称（网名）',placeholder:'对方自己的网名'},
+  name:{title:'真实姓名',placeholder:'对方的真实姓名'},
   region:{title:'地区',placeholder:'例如：上海 浦东'},
   tag:{title:'标签（分组）',placeholder:'例如：同事、同学'},
   memo:{title:'备忘',placeholder:'记点东西，只有你能看到'},
@@ -5507,7 +5531,7 @@ function editField(field){
       c[field]=t;
       save();refresh();
       renderDetail();renderProfile();
-      if(field==='name'||field==='remark')renderSetting();
+      if(field==='name'||field==='remark'||field==='nickname')renderSetting();
       toast('已保存');
     }
   });
@@ -5557,7 +5581,7 @@ document.addEventListener('click',function(e){
   if(act==='del'){
     e.preventDefault();
     if(!c)return;
-    if(window.confirm('删除后，你将同时删除与「'+(c.name||'对方')+'」的聊天记录。')){
+    if(window.confirm('删除后，你将同时删除与「'+(dn(c))+'」的聊天记录。')){
       var nm=c.name||'对方';
       closeAll();
       var a=A();
@@ -5625,6 +5649,10 @@ window.__v40OpenProfile=function(id){
 .v41-typing i:nth-child(2){animation-delay:.15s}
 .v41-typing i:nth-child(3){animation-delay:.3s}
 @keyframes v41b{0%,60%,100%{opacity:.28;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+.v41-info{margin:12px 0 0;padding:9px 11px;border-radius:8px;background:#F2F7F3;color:#3B8C5A;font-size:12.5px;line-height:1.55;letter-spacing:.2px}
+.v41-info.warn{background:#FDF3EC;color:#B4652A}
+html.dark-mode .v41-info{background:#22302A;color:#7FC79B}
+html.dark-mode .v41-info.warn{background:#332A22;color:#D79A63}
 </style>
 <script id="v41-js">
 (function(){
@@ -5644,11 +5672,30 @@ function refresh(c){
 }
 function toast(t){if(typeof window.toast==='function'){try{window.toast(t);return}catch(e){}}}
 
+var PRESET_KEY='airp_api_presets_v24';
+function presetCfg(){
+  try{
+    var d=JSON.parse(localStorage.getItem(PRESET_KEY)||'{}')||{};
+    var arr=Array.isArray(d.chat)?d.chat:[];
+    if(!arr.length)return null;
+    var p=null,i;
+    for(i=0;i<arr.length;i++){if(arr[i]&&arr[i].active){p=arr[i];break}}
+    if(!p){for(i=0;i<arr.length;i++){if(arr[i]&&arr[i].model&&arr[i].model.id){p=arr[i];break}}}
+    if(!p)p=arr[0];
+    if(!p)return null;
+    var mid=(p.model&&p.model.id)||'';
+    if(!mid&&Array.isArray(p.models)&&p.models[0])mid=p.models[0].id||'';
+    if(!p.url||!p.key||!mid)return null;
+    return {base:String(p.url),key:String(p.key),model:String(mid),temp:0.9,src:'preset',label:String(p.name||mid)};
+  }catch(e){return null}
+}
 function cfg(){
+  var pre=presetCfg();
+  if(pre)return pre;
   var o=null;
   try{o=JSON.parse(localStorage.getItem(AK)||'{}')}catch(e){o=null}
   o=o||{};
-  return {base:String(o.base||''),key:String(o.key||''),model:String(o.model||''),temp:Number(o.temp||0.9)};
+  return {base:String(o.base||''),key:String(o.key||''),model:String(o.model||''),temp:Number(o.temp||0.9),src:'manual',label:String(o.model||'')};
 }
 function setCfg(o){try{localStorage.setItem(AK,JSON.stringify(o))}catch(e){}}
 
@@ -5665,7 +5712,8 @@ function sysBase(){if(!SYS_CACHE)SYS_CACHE=dec64(SYS_B64);return SYS_CACHE}
 function sysFor(c){
   var t=sysBase();
   if(!t)return '';
-  var nm=(c&&(c.remark||c.name))||'对方';
+  var a0=A();
+  var nm=(c&&(a0&&a0.dispName?a0.dispName(c):(c.remark||c.nickname||c.name)))||'对方';
   var per=(c&&c.persona)?('角色设定补充（作者设定，优先级高于上面的通用要求）：'+c.persona):'（没有额外设定，按上面的通用要求自然发挥）';
   t=t.split('{{persona}}').join(per);
   t=t.split('{{char}}').join(nm);
@@ -5684,15 +5732,66 @@ function buildMessages(c){
   });
   return msgs;
 }
-function endpoint(b){
+function endpoints(b){
   var u=String(b||'').trim().replace(/\/+$/,'');
-  if(!u)return '';
-  if(/\/chat\/completions$/.test(u))return u;
-  return u+'/chat/completions';
+  if(!u)return [];
+  if(/\/chat\/completions$/.test(u))return [u];
+  var out=[u+'/chat/completions'];
+  if(!/\/v\d+$/.test(u))out.push(u+'/v1/chat/completions');
+  return out;
+}
+function tryOnce(url,k,msgs){
+  return new Promise(function(resolve,reject){
+    var ctl=null,to=null;
+    var opt={method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+k.key},body:JSON.stringify({model:k.model,messages:msgs,temperature:k.temp,stream:false})};
+    try{ctl=new AbortController();opt.signal=ctl.signal;to=setTimeout(function(){try{ctl.abort()}catch(e){}},70000)}catch(e){}
+    fetch(url,opt).then(function(r){
+      if(to)clearTimeout(to);
+      return r.text().then(function(t){return {ok:r.ok,status:r.status,t:t}});
+    }).then(function(o){
+      if(!o.ok){reject({status:o.status});return}
+      var d=null;
+      try{d=JSON.parse(o.t)}catch(e){}
+      var txt='';
+      if(d&&d.choices&&d.choices[0]){
+        var m=d.choices[0].message||{};
+        txt=String(m.content||'');
+        if(!txt&&d.choices[0].text)txt=String(d.choices[0].text);
+      }
+      if(!txt&&d&&d.error)reject({status:0,msg:String(d.error.message||d.error)});
+      else resolve(txt.trim());
+    }).catch(function(e){
+      if(to)clearTimeout(to);
+      var s2=String(e&&e.name||'')+' '+String(e&&e.message||'');
+      if(/abort/i.test(s2))reject({status:-1,msg:'超时'});
+      else reject({status:-2,msg:'网络失败，可能被跨域拦截'});
+    });
+  });
 }
 function fetchAI(k,msgs){
+  var list=endpoints(k.base);
+  if(!list.length)return Promise.reject('接口地址为空');
+  function step(i){
+    if(i>=list.length)return Promise.reject('接口地址不对（404），检查是否要带 /v1');
+    return tryOnce(list[i],k,msgs).catch(function(err){
+      var st=(err&&err.status)||0;
+      if(st===404&&i+1<list.length)return step(i+1);
+      throw err;
+    });
+  }
+  return step(0).catch(function(err){
+    var st=(err&&err.status)||0;
+    if(st===401||st===403)throw '密钥无效或没有权限（'+st+'）';
+    if(st===429)throw '请求太频繁或额度不足（429）';
+    if(st>=500)throw '服务端错误（'+st+'）';
+    if(err&&err.msg)throw err.msg;
+    if(typeof err==='string')throw err;
+    throw '请求失败';
+  });
+}
+function legacyFetchAI(k,msgs){
   return new Promise(function(resolve,reject){
-    var url=endpoint(k.base);
+    var url=endpoints(k.base)[0]||'';
     if(!url){reject('接口地址为空');return}
     var ctl=null,to=null;
     var opt={method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+k.key},body:JSON.stringify({model:k.model,messages:msgs,temperature:k.temp,stream:false})};
@@ -5758,7 +5857,11 @@ function ensureSheet(){
 function openCfg(){
   var ref=ensureSheet(),mask=ref[0],sheet=ref[1];
   var k=cfg();
-  sheet.innerHTML='<h3>聊天 API</h3>'
+  var pre=presetCfg();
+  var info=pre
+    ?('<div class="v41-info">正在使用「更多 → 聊天 API」里的预设：'+esc(pre.label)+'</div>')
+    :('<div class="v41-info warn">没检测到「更多 → 聊天 API」的预设。建议先去那里创建并选好模型；也可以临时在下面手填。</div>');
+  sheet.innerHTML='<h3>聊天 API</h3>'+info
     +'<input id="v41Base" placeholder="接口地址，如 https://api.deepseek.com/v1" value="'+esc(k.base)+'">'
     +'<input id="v41Key" placeholder="API Key" value="'+esc(k.key)+'">'
     +'<input id="v41Model" placeholder="模型名，如 deepseek-chat" value="'+esc(k.model)+'">'
@@ -5784,7 +5887,7 @@ window.__v41AfterSend=function(c){
   if(!k.base||!k.key||!k.model){
     if(!warned){
       warned=true;
-      toast('未配置聊天 API：右上「···」→ 聊天 API 设置');
+      toast('没检测到聊天 API：去「更多 → 聊天 API」创建预设并选好模型');
     }
     return;
   }
