@@ -4361,6 +4361,17 @@ function interceptPlus(){
   },true);
 }
 
+/* 兜底：无论谁把旧「联系人 ID / 邀请码」表单塞进弹窗，都立即替换成新表单 */
+function guardModal(){
+  var body=$id('modalBody');
+  if(!body||body.__v33Guard)return;
+  body.__v33Guard=1;
+  var mo=new MutationObserver(function(){
+    if($id('contactId')||$id('sendContact'))openCreate();
+  });
+  mo.observe(body,{childList:true,subtree:true});
+}
+
 /* 菜单文案：添加联系人 → 创建联系人 */
 function fixMenuText(){
   var items=document.querySelectorAll('#addMenu .dropdown-item[data-action="contact"]');
@@ -4381,6 +4392,7 @@ function boot(){
   renderList();
   bindSwipe();
   interceptPlus();
+  guardModal();
   fixMenuText();
   var obs=new MutationObserver(function(){
     interceptPlus();
