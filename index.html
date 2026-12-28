@@ -4152,6 +4152,37 @@ html.dark-mode .v38-back, html.dark-mode .v38-more { color: #E8E8E8; }
 }
 html.dark-mode .v38-title { color: #F0F0F0; }
 
+/* 顶栏右侧「···」菜单 */
+.v38-menu {
+    position: absolute;
+    top: calc(50px + env(safe-area-inset-top));
+    right: 10px;
+    min-width: 156px;
+    padding: 4px;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.16);
+    display: none;
+    flex-direction: column;
+    z-index: 9310;
+}
+.v38-menu.show { display: flex; }
+.v38-menu button {
+    border: 0;
+    background: transparent;
+    text-align: left;
+    padding: 11px 14px;
+    font-size: 14px;
+    color: #1a1a1a;
+    border-radius: 6px;
+    font-family: inherit;
+    letter-spacing: .3px;
+}
+.v38-menu button:active { background: #F2F3F5; }
+html.dark-mode .v38-menu { background: #2C2C2C; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+html.dark-mode .v38-menu button { color: #F0F0F0; }
+html.dark-mode .v38-menu button:active { background: #3A3A3A; }
+
 .v38-scroll {
     flex: 1;
     overflow-y: auto;
@@ -4584,6 +4615,11 @@ function createContact(){
 
 /* ---------- 聊天内页 v38 ---------- */
 var room=null;
+var replyWho='me';
+function curContact(){
+  if(!room)return null;
+  return byId(room.getAttribute('data-id'));
+}
 function initialOf(name){
   var s=String(name||'').trim();
   return s?s.charAt(0):'?';
@@ -4606,7 +4642,11 @@ function ensureRoom(){
     +'<div class="v38-head">'
       +'<button class="v38-back" data-v33="roomback" aria-label="返回"><svg viewBox="0 0 24 24"><path d="M15 4.5 7.5 12 15 19.5"/></svg></button>'
       +'<div class="v38-title" id="v38Rn"></div>'
-      +'<button class="v38-more" aria-label="更多"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>'
+      +'<button class="v38-more" data-v33="menu" aria-label="更多"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>'
+    +'</div>'
+    +'<div class="v38-menu">'
+      +'<button data-v33="asrole" id="v38AsRole">以对方身份说话</button>'
+      +'<button data-v33="clear">清空聊天记录</button>'
     +'</div>'
     +'<div class="v38-scroll" id="v38Msgs"></div>'
     +'<div class="chat-input-controls">'
@@ -4658,6 +4698,22 @@ function autoGrow(){
   ta.style.height='auto';
   ta.style.height=Math.min(ta.scrollHeight,100)+'px';
 }
+function toggleMenu(){
+  var m=room?room.querySelector('.v38-menu'):null;
+  if(m)m.classList.toggle('show');
+}
+function closeMenu(){
+  var m=room?room.querySelector('.v38-menu'):null;
+  if(m)m.classList.remove('show');
+}
+function setReplyWho(w){
+  replyWho=(w==='ta')?'ta':'me';
+  var b=$id('v38AsRole');
+  if(b)b.textContent=(replyWho==='me'?'以对方身份说话':'以我的身份说话');
+  var ta=$id('chatInput');
+  var c=curContact();
+  if(ta)ta.setAttribute('placeholder',replyWho==='me'?'可按住 转文字':'替'+((c&&c.name)||'对方')+'说话…');
+}
 function syncBar(){
   var ta=$id('chatInput');
   var btn=$id('sendMessageBtn');
@@ -4683,6 +4739,9 @@ function openRoom(id){
   if(!c)return;
   var r=ensureRoom();
   r.setAttribute('data-id',id);
+  replyWho='me';
+  setReplyWho('me');
+  closeMenu();
   renderMsgs(c);
   bindBar();
   syncBar();
@@ -4690,17 +4749,16 @@ function openRoom(id){
   r.classList.add('show');
 }
 function closeRoom(){
-  if(room)room.classList.remove('show');
+  if(room){closeMenu();room.classList.remove('show')}
 }
 function sendMsg(){
   if(!room)return;
-  var id=room.getAttribute('data-id');
-  var c=byId(id);
+  var c=curContact();
   var ta=$id('chatInput');
   if(!c||!ta)return;
   var t=(ta.value||'').trim();
   if(!t)return;
-  c.msgs.push({who:'me',text:t,at:Date.now()});
+  c.msgs.push({who:replyWho,text:t,at:Date.now()});
   ta.value='';
   save();
   renderMsgs(c);
@@ -4790,6 +4848,18 @@ document.addEventListener('click',function(e){
     return;
   }
   if(act==='roomback'){e.preventDefault();closeRoom();return}
+  if(act==='menu'){e.preventDefault();e.stopPropagation();toggleMenu();return}
+  if(act==='asrole'){e.preventDefault();setReplyWho(replyWho==='me'?'ta':'me');closeMenu();return}
+  if(act==='clear'){
+    e.preventDefault();closeMenu();
+    var cc=curContact();
+    if(cc&&cc.msgs&&cc.msgs.length){
+      if(window.confirm('清空与「'+(cc.name||'对方')+'」的全部聊天记录？')){
+        cc.msgs=[];save();renderMsgs(cc);renderList();toastMsg('已清空');
+      }
+    }
+    return;
+  }
   if(act==='send'){e.preventDefault();sendMsg();return}
 },true);
 
