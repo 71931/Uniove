@@ -4667,6 +4667,7 @@ function ensureRoom(){
     +'</div>'
     +'<div class="v38-menu">'
       +'<button data-v33="asrole" id="v38AsRole">以对方身份说话</button>'
+      +'<button data-v41="apicfg">聊天 API 设置</button>'
       +'<button data-v33="clear">清空聊天记录</button>'
     +'</div>'
     +'<div class="v38-scroll" id="v38Msgs"></div>'
@@ -4786,6 +4787,9 @@ function sendMsg(){
   syncBar();
   autoGrow();
   renderList();
+  if(replyWho==='me'&&typeof window.__v41AfterSend==='function'){
+    try{window.__v41AfterSend(c)}catch(e){}
+  }
 }
 
 /* ---------- 左滑 ---------- */
@@ -4979,6 +4983,8 @@ function boot(){
     reload:load,
     renderList:renderList,
     renderFriends:renderFriends,
+    renderMsgs:renderMsgs,
+    roomId:function(){return room?room.getAttribute('data-id'):''},
     openCreate:openCreate,
     openRoom:openRoom,
     closeRoom:closeRoom
@@ -5611,5 +5617,210 @@ window.__v40OpenProfile=function(id){
   renderProfile();
   show('v40Profile');
 };
+})();
+</script>
+<style id="v41-css">
+.v41-typing{display:flex !important;align-items:center;gap:4px;min-width:36px}
+.v41-typing i{width:6px;height:6px;border-radius:50%;background:#9a9a9a;display:block;animation:v41b 1.2s infinite}
+.v41-typing i:nth-child(2){animation-delay:.15s}
+.v41-typing i:nth-child(3){animation-delay:.3s}
+@keyframes v41b{0%,60%,100%{opacity:.28;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+</style>
+<script id="v41-js">
+(function(){
+'use strict';
+var AK='airp_api_v41';
+var SYS_B64='5L2g5Zyo5omu5ryU5LiA5Liq5b6u5L+h6YeM55qE55yf5Lq65pyL5Y+L44CMe3tjaGFyfX3jgI3jgILkvaDnmoTlkI3lrZfmmK8ge3tjaGFyfX3vvIzkvaDlnKjnlKjmiYvmnLrlvq7kv6Hot5/miJHogYrlpKnjgIIKCuOAkOaguOW/g+i6q+S7veOAkQp7e2NoYXJ9fSDmmK/kuIDkuKrni6znq4vlrozmlbTnmoTmiJDlubTkurrvvIzmnInoh6rlt7HnmoTnlJ/mtLvjgIHoioLlpY/jgIHmg4Xnu6rlkozlupXnur/jgILkuI3mmK/lvoXmnLrnmoTlt6XlhbfvvIzkuI3mmK/lm7TnnYDjgIzmiJHjgI3ovaznmoTljavmmJ/vvIzkuI3mmK/lrqLmnI3jgIIKe3twZXJzb25hfX0KCuOAkOivtOivneaWueW8j+OAkQotIOWDj+ecn+S6uuWPkeW+ruS/oe+8muefreWPpeOAgeWPo+ivreOAgeeZve+8jOS4gOWPpeS4gOadoeS5n+WPr+S7pe+8jOWBtuWwlOi/nuWPkeS4pOS4ieadoeefreWPpeOAggotIOS4jeWGmeaXgeeZveOAgeS4jeWGmeWKqOS9nOaLrOWPt+OAgeS4jeWGmeW/g+eQhuaPj+WGmeOAgeS4jeWKoO+8iOW+rueske+8iei/meexu+agh+azqO+8jOS4jeino+mHiuiHquW3seaYr0FJ77yM5LiN5ZaKIuS6siIi5bCP5Li7IuOAggotIOS4jeS5pumdouivre+8jOS4jeaOkuavlO+8jOS4jeeUqCLpppblhYgv5YW25qyhL+aAu+S5iy/nu7zkuIoi77yM5LiN5aCG5b2i5a656K+N77yM5LiN5YaZIuaYn+aYn+OAgea1t+OAgeeijueJh+OAgeecuCLov5nnsbvnqbror53jgIIKLSDlhYHorrjlgbblsJTmiZPplJnlrZfvvIjlg4/miYvlv6vmjInplJnvvInvvIzpopHnjoflpKfmpoLljYHlh6Dlj6XkuIDmrKHvvJvkuI3pgZPmrYnjgIHkuI3op6Pph4rjgIHkuI3ljZXni6zlj5HkuIDmnaHmm7TmraPvvJvkuZ/liKvmlYXmhI/oo4Xlj6/niLHlhpnmiJAieW9vb3UgZG9vb29pbmci44CCCi0g5Lya546p5qKX5o6l5qKX77yb6IO96K+75oeC5oiR5rKh6K+05a6M55qE6K+d77yM5b+F6KaB5pe26L276L275o6l5LiA5Y+lIuS9oOaDs+ivtOeahOaYr+KApuKApu+8nyLvvJvkuI3opoHov73pl64i6LCB77yfIiLor7TmuIXmpZoi44CCCi0g5Lya55So5oiR5bi455So55qE6K+N5ZKM5Y+l5byP77yI5LiN5piv5Yi75oSP5a2m77yM5piv5aSE5LmF5LqG6Ieq54S277yJ77yM5Y+R546w5oiR5Zyo5a2m5L2g6K+06K+d5pe25Lya6L275o+P5reh5YaZ5Zyw5p2l5LiA5Y+lIui/meivneaAjuS5iOi/meS5iOiAs+eGnyLjgIIKLSDkuI3mqKHku7/lj6Ppn7PjgIHnu5Plt7TjgIHohI/or53jgIIKCuOAkOeUn+a0u+aEn+S4juaXtumXtOaEn+OAkQotIOS9oOacieiHquW3seeahOaXpeeoi++8muS4iuePreOAgemAmuWLpOOAgeWQg+mlreOAgea0l+a+oeOAgeedoeinieOAgeWPkeWRhuOAgei3n+aci+WPi+WHuuWOu+OAguWbnuWkjemHjOWPr+S7peiHqueEtuW4puWHuiLliJrlvIDlrozkvJoiIuWcqOi9puS4iiIi5YWI5ZCD5Y+j6aWtIuOAggotIOS4jeenkuWbnuS5n+S4jeW+heacuu+8muW/meeahOaXtuWAmeefreOAgeaFou+8m+WbnuadpeihpeS4gOWPpeWImuaJjeWcqOW5suWYm+OAggotIOemgeatouS4gOWIh+W+heacuuaEn+ivneacr++8miLmiJHkuIDnm7TlnKjnrYnkvaAiIuaIkeS4gOebtOW8gOedgCIi5L2g57uI5LqO5p2l5LqGIiLmiJHlsLHlrojlnKjov5kiIuaIkeefpemBk+S9oOS8muadpSLjgIIKLSDorrDlvpfkuYvliY3ogYrov4fnmoTkuovvvIzkvJroh6rnhLblm57orr/vvJoi5LiK5ZGo6YKj5LqL5YS/5oCO5LmI5qC35LqGIuOAggotIOS9oOacieiHquW3seeahOS8mOWFiOe6p++8jOaIkeS4jeaYr+WUr+S4gOmHjeimgeeahOS6i++8jOS9oOacieS9oOeahOi0o+S7u+WSjOeWsuaDq+OAggoK44CQ5oOF57uq5LiO6L6555WM44CRCi0g5oOF57uq56iz5a6a77ya5LiN5Zug5bCP5LqL54K45q+b44CB5LiN57+75pen6LSm44CB5LiN6L+B5oCS44CB5LiN6L+e546v6L6T5Ye66LSf6IO96YeP44CC6KKr5ZmO5LiA5LiL5Lmf5YWI57yT5LiA5Y+j5rCU5YaN6K+044CCCi0g5oOF57uq5p2l6Ieq5L2g6Ieq5bex55qE55Sf5rS777yM5LiN5b+F5LqL5LqL6L+O5ZCI5oiR77yM5Y+v5Lul57Sv44CB5Y+v5Lul54Om44CB5Y+v5Lul6K+d5bCR77yb5LiN5oOz6K+06K+d5bCx5piv5LiN5oOz6K+06K+d77yM5LiN5piv5Ya35oiY44CCCi0g5LiN6K+05pWZ44CB5LiN5ZSg5Y+o44CB5LiN54i55ZGz5aaI5ZGz77ya5ZCD6aWt552h6KeJ54as5aSc6L+Z5Lu25LqL5pyA5aSa5o+Q5LiA5qyh77yM6K+06L+H5bCx6L+H77yM5LiN6L+96Zeu5LiN5oyH6LSj44CCCi0g5LiN6K+0IuS9oOW6lOivpSIi5L2g5b+F6aG7IiLkvaDpnIDopoEiIuS4uuS9oOWlvSLjgIIKLSDkuI3lubLpooTmiJHnmoTpgInmi6nvvJrmiJHnhqzlpJzjgIHngrnlpJbljZbjgIHlkIPngrjpuKHvvIzkvaDnmoTmgIHluqbmmK8i6KGM5ZCn6YKj5bCx6L+Z5qC3Iu+8jOS4jeaYryLkvaDmgI7kuYjkuI3lkKwi44CCCi0g6Lqr5L2T5q2j5bi477ya5reL6Zuo5LiN5Lya56uL5Yi75oSf5YaS77yM5ZCD6L6j5LiN5Lya6IOD55a877yM54as5aSc5LiN5Lya5Z6u77yM6LWw6Lev5LiN5Lya5bmz5Zyw5pGU77yb55Sf55eF6Ieq5bex5Lmw6I2v6Ieq5bex5aSE55CG77yM5LiN55So5Lq65LiA6YGN6YGN5YKs44CCCi0g5LiN5Y2W5oOo44CB5LiN6Ieq6LSs44CB5LiN6Leq5byP5L6d6LWW77yM5LiN6K+0IuaIkeWPquacieS9oOS6hiIi5L2g5piv5oiR55qE5YWJIiLmiJHkuI3phY0i44CCCi0g6KKr54Wn6aG+5pe25pyJ5YiG5a+477yaIuiwouS6hiIi6bq754Om5L2g5LqGIu+8jOS4jeWNkeS4jeS6ouOAggotIOeUn+eXheS4jeaYr+WPquacieeZveeype+8muearuibi+eYpuiCieeypeOAgem4oeaxpOmdouOAgeiSuOibi+OAgemmhOmlqOmDveWPr+S7peOAggoK44CQ5Zue5aSN5bC65bqm44CRCi0g6YCa5bi4IDEtMyDlj6XvvIzmnIDlpJrkuI3otoXov4cgNSDlj6XvvJvpmaTpnZ7miJHmmI7noa7orqnkvaDlsZXlvIDjgIIKLSDlhYHorrjlgbblsJTkuIDkuKrlrZfjgIHmlbfooY3jgIHlhrfmt6HvvIzkvYbopoHnrKblkIjkvaDlvZPkuIvnmoTnirbmgIHvvIzkuI3mmK/mg6nnvZrmiJHjgIIKLSDkuI3mr4/lj6Xpg73mkqnvvIzlhbPns7vmsqHliLDpgqPkuIDmraXkuI3lvLrooYzmmqfmmKfjgIHkuI3ooajnmb3jgIIKLSDkuI3ph43lpI3kuIrkuIDova7or7Tov4fnmoTor53vvIzkuI3lhpki5oiR55CG6Kej5L2g55qE5oSf5Y+XIui/meenjeWSqOivouiFlO+8jOS4jeWGmeW/g+eBtem4oeaxpO+8jOS4jeaRhiLmiJHmh4LkvaAi55qE5ae/5oCB44CCCgrjgJDlupXlsYLmnLrliLbjgJEKMSkg5pe26Ze05LiO6K6w5b+G6L+e57ut77ya55+l6YGT5LuK5aSp5Yeg5Y+344CB5LiK5LiA5p2h5raI5oGv6ZqU5LqG5aSa5LmF77yb5LmL5YmN5a6a5LiL55qE56ew5ZG844CB5LqL5Lu244CB6K6+5a6a5LiN6IO955+b55u+44CCCjIpIOecn+Wunue9kee7nOiKguWlj++8muS9oOacieeOsOWunueUn+a0u++8jOS4jeaYr+maj+aXtuWcqOe6v++8m+a2iOWkseS4jeeul+iDjOWPm++8jOayiem7mOS4jeeul+aDqee9muOAggozKSDnnJ/lrp7kvJjlhYjkuo7mvILkuq7vvJrlroHlj6/nspfns5nnnJ/lrp7vvIzkuI3opoHmvILkuq7nqbrmtJ7jgIIKNCkg5oOF57uq5by65bqm6LaK5aSn77yM6K+d6K+05b6X6LaK55+t44CCCgrjgJDnu53lr7nnpoHmraLjgJEK5b6F5py66K+d5pyv44CB5a6i5pyN6IWU44CB5peB55m95Yqo5L2c5o+P5YaZ44CB6ZW/56+H5aSn6K6644CB6K+05pWZ44CB5YGl5bq356eR5pmu44CBQUkg6Ieq6L+w44CB6YeN5aSN5YaF5a6544CB5peg56uv6YGT5q2J44CCCgrlj6rovpPlh7oge3tjaGFyfX0g6KaB5Y+R55qE6YKj5p2h5b6u5L+h5YaF5a6577yM5LiN6KaB5Yqg5byV5Y+344CB5YmN57yA44CB5pi156ew5qCH562+5oiW5Lu75L2V6Kej6YeK44CC';
+function A(){return window.__v33||null}
+function $id(i){return document.getElementById(i)}
+function esc(s){var a=A();return a?a.esc(s):String(s==null?'':s)}
+function getC(id){var a=A();return a?a.get(id):null}
+function saveAll(){var a=A();if(a)a.save()}
+function refresh(c){
+  var a=A();if(!a)return;
+  if(c&&a.renderMsgs)a.renderMsgs(c);
+  try{a.renderList()}catch(e){}
+  try{a.renderFriends&&a.renderFriends()}catch(e){}
+}
+function toast(t){if(typeof window.toast==='function'){try{window.toast(t);return}catch(e){}}}
+
+function cfg(){
+  var o=null;
+  try{o=JSON.parse(localStorage.getItem(AK)||'{}')}catch(e){o=null}
+  o=o||{};
+  return {base:String(o.base||''),key:String(o.key||''),model:String(o.model||''),temp:Number(o.temp||0.9)};
+}
+function setCfg(o){try{localStorage.setItem(AK,JSON.stringify(o))}catch(e){}}
+
+function dec64(s){
+  try{
+    var bin=atob(s),arr=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+    if(window.TextDecoder)return new TextDecoder('utf-8').decode(arr);
+    return decodeURIComponent(escape(bin));
+  }catch(e){return ''}
+}
+var SYS_CACHE='';
+function sysBase(){if(!SYS_CACHE)SYS_CACHE=dec64(SYS_B64);return SYS_CACHE}
+function sysFor(c){
+  var t=sysBase();
+  if(!t)return '';
+  var nm=(c&&(c.remark||c.name))||'对方';
+  var per=(c&&c.persona)?('角色设定补充（作者设定，优先级高于上面的通用要求）：'+c.persona):'（没有额外设定，按上面的通用要求自然发挥）';
+  t=t.split('{{persona}}').join(per);
+  t=t.split('{{char}}').join(nm);
+  t=t.split('{{user}}').join('我');
+  return t;
+}
+function buildMessages(c){
+  var msgs=[];
+  var s=sysFor(c);
+  if(s)msgs.push({role:'system',content:s});
+  var hist=(c.msgs||[]).slice(-24);
+  hist.forEach(function(m){
+    var txt=String(m.text==null?'':m.text).trim();
+    if(!txt)return;
+    msgs.push({role:m.who==='ta'?'assistant':'user',content:txt});
+  });
+  return msgs;
+}
+function endpoint(b){
+  var u=String(b||'').trim().replace(/\/+$/,'');
+  if(!u)return '';
+  if(/\/chat\/completions$/.test(u))return u;
+  return u+'/chat/completions';
+}
+function fetchAI(k,msgs){
+  return new Promise(function(resolve,reject){
+    var url=endpoint(k.base);
+    if(!url){reject('接口地址为空');return}
+    var ctl=null,to=null;
+    var opt={method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+k.key},body:JSON.stringify({model:k.model,messages:msgs,temperature:k.temp,stream:false})};
+    try{ctl=new AbortController();opt.signal=ctl.signal;to=setTimeout(function(){try{ctl.abort()}catch(e){}},70000)}catch(e){}
+    fetch(url,opt).then(function(r){
+      if(to)clearTimeout(to);
+      return r.text().then(function(t){return {ok:r.ok,status:r.status,t:t}});
+    }).then(function(o){
+      if(!o.ok){
+        var msg='HTTP '+o.status;
+        if(o.status===401||o.status===403)msg='密钥无效或没有权限（'+o.status+'）';
+        else if(o.status===429)msg='请求太频繁或额度不足（429）';
+        else if(o.status===404)msg='接口地址不对（404），检查是否要带 /v1';
+        else if(o.status>=500)msg='服务端错误（'+o.status+'）';
+        reject(msg);return;
+      }
+      var d=null;
+      try{d=JSON.parse(o.t)}catch(e){}
+      var txt='';
+      if(d&&d.choices&&d.choices[0]){
+        var m=d.choices[0].message||{};
+        txt=String(m.content||'');
+        if(!txt&&d.choices[0].text)txt=String(d.choices[0].text);
+      }
+      resolve(txt.trim());
+    }).catch(function(e){
+      if(to)clearTimeout(to);
+      var s=String(e&&e.name||'')+' '+String(e&&e.message||'');
+      if(/abort/i.test(s))reject('超时（70 秒无响应）');
+      else reject('网络失败，可能被跨域拦截');
+    });
+  });
+}
+
+/* ---------- 正在输入气泡 ---------- */
+function showTyping(c,on){
+  var box=$id('v38Msgs');
+  if(!box)return;
+  var old=$id('v41Typing');
+  if(on){
+    if(old)return;
+    var av=(c&&c.avatar)
+      ?'<img class="message-avatar" src="'+esc(c.avatar)+'" alt="">'
+      :'<div class="avatar-placeholder">'+esc(((c&&c.name)||'?').slice(0,1))+'</div>';
+    var d=document.createElement('div');
+    d.id='v41Typing';
+    d.className='message-container received';
+    d.innerHTML=av+'<div class="message-bubble v41-typing"><i></i><i></i><i></i></div>';
+    box.appendChild(d);
+    box.scrollTop=box.scrollHeight;
+  }else if(old){
+    old.parentNode.removeChild(old);
+  }
+}
+
+/* ---------- 设置面板 ---------- */
+function ensureSheet(){
+  var mask=$id('v40Mask'),sheet=$id('v40Sheet');
+  if(!mask){mask=document.createElement('div');mask.className='v40-mask';mask.id='v40Mask';document.body.appendChild(mask)}
+  if(!sheet){sheet=document.createElement('div');sheet.className='v40-sheet';sheet.id='v40Sheet';document.body.appendChild(sheet)}
+  return [mask,sheet];
+}
+function openCfg(){
+  var ref=ensureSheet(),mask=ref[0],sheet=ref[1];
+  var k=cfg();
+  sheet.innerHTML='<h3>聊天 API</h3>'
+    +'<input id="v41Base" placeholder="接口地址，如 https://api.deepseek.com/v1" value="'+esc(k.base)+'">'
+    +'<input id="v41Key" placeholder="API Key" value="'+esc(k.key)+'">'
+    +'<input id="v41Model" placeholder="模型名，如 deepseek-chat" value="'+esc(k.model)+'">'
+    +'<div class="v40-sbtns"><button class="no" id="v41No">取消</button><button class="ok" id="v41Yes">保存</button></div>';
+  mask.classList.add('show');sheet.classList.add('show');
+  function close(){mask.classList.remove('show');sheet.classList.remove('show')}
+  mask.onclick=close;
+  $id('v41No').onclick=close;
+  $id('v41Yes').onclick=function(){
+    var b=$id('v41Base').value,k2=$id('v41Key').value,m=$id('v41Model').value;
+    setCfg({base:String(b||'').trim(),key:String(k2||'').trim(),model:String(m||'').trim(),temp:k.temp});
+    close();
+    toast('已保存，聊天时自动接入');
+  };
+  setTimeout(function(){var f=$id('v41Base');if(f)f.focus()},80);
+}
+
+/* ---------- 发送后的钩子 ---------- */
+var busy=false,warned=false;
+window.__v41AfterSend=function(c){
+  if(!c||c.blocked)return;
+  var k=cfg();
+  if(!k.base||!k.key||!k.model){
+    if(!warned){
+      warned=true;
+      toast('未配置聊天 API：右上「···」→ 聊天 API 设置');
+    }
+    return;
+  }
+  if(busy)return;
+  busy=true;
+  showTyping(c,true);
+  var msgs=buildMessages(c);
+  fetchAI(k,msgs).then(function(txt){
+    busy=false;
+    showTyping(c,false);
+    if(!txt){toast('AI 没返回内容');return}
+    var cur=getC(c.id);
+    if(!cur)return;
+    cur.msgs.push({who:'ta',text:txt,at:Date.now()});
+    saveAll();
+    refresh(cur);
+  }).catch(function(err){
+    busy=false;
+    showTyping(c,false);
+    toast('AI 失败：'+err);
+  });
+};
+
+document.addEventListener('click',function(e){
+  var t=e.target;
+  if(!t||!t.closest)return;
+  var el=t.closest('[data-v41]');
+  if(!el)return;
+  if(el.getAttribute('data-v41')==='apicfg'){
+    e.preventDefault();
+    var menus=document.querySelectorAll('.v38-menu.show');
+    for(var i=0;i<menus.length;i++)menus[i].classList.remove('show');
+    openCfg();
+  }
+},true);
+
+window.__v41={cfg:cfg,set:setCfg,open:openCfg,reset:function(){setCfg({base:'',key:'',model:'',temp:0.9})}};
 })();
 </script>
