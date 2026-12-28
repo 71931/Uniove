@@ -4418,17 +4418,17 @@ html.dark-mode #receiveMessageBtn {
     padding: 0;
     background: transparent;
 }
-#sendMessageBtn:disabled {
+#sendMessageBtn[data-empty="1"] {
     width: 36px !important;
     height: 36px !important;
     border-radius: 50% !important;
     background: transparent url('data:image/svg+xml;utf8,<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="42" stroke="%232c2c2c" stroke-width="5.5"/><line x1="50" y1="26" x2="50" y2="74" stroke="%232c2c2c" stroke-width="5.5" stroke-linecap="round"/><line x1="26" y1="50" x2="74" y2="50" stroke="%232c2c2c" stroke-width="5.5" stroke-linecap="round"/></svg>') center/28px 28px no-repeat !important;
     color: transparent;
 }
-html.dark-mode #sendMessageBtn:disabled {
+html.dark-mode #sendMessageBtn[data-empty="1"] {
     background-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="42" stroke="%23cccccc" stroke-width="5.5"/><line x1="50" y1="26" x2="50" y2="74" stroke="%23cccccc" stroke-width="5.5" stroke-linecap="round"/><line x1="26" y1="50" x2="74" y2="50" stroke="%23cccccc" stroke-width="5.5" stroke-linecap="round"/></svg>') !important;
 }
-#sendMessageBtn:not(:disabled) {
+#sendMessageBtn:not([data-empty="1"]) {
     width: 54px !important;
     height: 30px !important;
     border-radius: 2px !important;
@@ -4437,7 +4437,7 @@ html.dark-mode #sendMessageBtn:disabled {
     font-size: 14px;
     font-weight: 500;
 }
-#sendMessageBtn:not(:disabled)::after { content: '发送'; }
+#sendMessageBtn:not([data-empty="1"])::after { content: '发送'; }
 
 /* 聊天内页 */
 .v33-room{position:fixed;inset:0;z-index:9200;background:#fff;display:none;flex-direction:column}
@@ -4617,9 +4617,15 @@ function openCreate(){
           if(!file)return;
           var rd=new FileReader();
           rd.onload=function(){
-            pendingAvatar=String(rd.result||'');
-            var p=$id('v33AvPrev');
-            if(p&&pendingAvatar)p.innerHTML='<img src="'+pendingAvatar+'" alt="">';
+            var raw=String(rd.result||'');
+            var apply=function(d){
+              pendingAvatar=d;
+              var p=$id('v33AvPrev');
+              if(p&&pendingAvatar)p.innerHTML='<img src="'+pendingAvatar+'" alt="">';
+            };
+            if(typeof window.__v43Shrink==='function'){
+              window.__v43Shrink(raw,240,0.8).then(apply)['catch'](function(){apply(raw)});
+            }else{apply(raw)}
           };
           rd.readAsDataURL(file);
           e.target.value='';
@@ -4677,6 +4683,7 @@ function ensureRoom(){
     +'<div class="v38-menu">'
       +'<button data-v33="asrole" id="v38AsRole">以对方身份说话</button>'
       +'<button data-v41="apicfg">聊天 API 设置</button>'
+      +'<button data-v43="storage">存储占用 / 清理</button>'
       +'<button data-v33="clear">清空聊天记录</button>'
     +'</div>'
     +'<div class="v38-scroll" id="v38Msgs"></div>'
@@ -4684,7 +4691,7 @@ function ensureRoom(){
       +'<button class="chat-input-plus-btn" aria-label="语音"></button>'
       +'<textarea id="chatInput" rows="1" placeholder="可按住 转文字" autocomplete="off"></textarea>'
       +'<button id="receiveMessageBtn" aria-label="表情"></button>'
-      +'<button id="sendMessageBtn" disabled aria-label="发送"></button>'
+      +'<button id="sendMessageBtn" data-empty="1" aria-label="发送"></button>'
     +'</div>';
   document.body.appendChild(room);
   return room;
@@ -4707,17 +4714,23 @@ function renderMsgs(c){
     return;
   }
   var h='';
-  var lastAt=0;
+  var lastAt=0,lastWho='';
   c.msgs.forEach(function(m){
     var at=Number(m.at||0);
     if(!lastAt||at-lastAt>300000){
       h+='<div class="v38-time">'+timeLabel(at)+'</div>';
+      lastWho='';
     }
-    lastAt=at;
+    var cont=(lastWho&&lastWho===m.who&&at-lastAt<=120000)?' cont':'';
+    lastAt=at;lastWho=m.who;
+    var inner='';
+    if(m.img)inner+='<img class="v41-img" src="'+esc(m.img)+'" alt="">';
+    if(m.text)inner+=(m.img?'<div class="v41-imgcap">'+esc(m.text)+'</div>':'<span>'+esc(m.text)+'</span>');
+    if(!inner)inner='<span></span>';
     if(m.who==='ta'){
-      h+='<div class="message-container received">'+ta+'<div class="message-bubble">'+esc(m.text)+'</div></div>';
+      h+='<div class="message-container received'+cont+'">'+ta+'<div class="message-bubble'+(m.img?' v41-bubimg':'')+'">'+inner+'</div></div>';
     }else{
-      h+='<div class="message-container sent"><div class="message-bubble">'+esc(m.text)+'</div>'+mine+'</div>';
+      h+='<div class="message-container sent'+cont+'"><div class="message-bubble'+(m.img?' v41-bubimg':'')+'">'+inner+'</div>'+mine+'</div>';
     }
   });
   box.innerHTML=h;
@@ -4750,7 +4763,8 @@ function syncBar(){
   var btn=$id('sendMessageBtn');
   if(!ta||!btn)return;
   var has=!!(ta.value||'').trim();
-  btn.disabled=!has;
+  btn.disabled=false;
+  if(has)btn.removeAttribute('data-empty');else btn.setAttribute('data-empty','1');
   var box=room?room.querySelector('.chat-input-controls'):null;
   if(box)box.classList.toggle('has-text',has);
 }
@@ -4796,9 +4810,6 @@ function sendMsg(){
   syncBar();
   autoGrow();
   renderList();
-  if(replyWho==='me'&&typeof window.__v41AfterSend==='function'){
-    try{window.__v41AfterSend(c)}catch(e){}
-  }
 }
 
 /* ---------- 左滑 ---------- */
@@ -5400,8 +5411,14 @@ function renderDetail(){
     var r=new FileReader();
     r.onload=function(){
       var cc=cur();if(!cc)return;
-      cc.refImg=String(r.result||'');
-      save();renderDetail();renderProfile();toast('已更新形象参考');
+      var raw=String(r.result||'');
+      var done=function(d){
+        var c2=cur();if(!c2)return;
+        c2.refImg=d;
+        save();renderDetail();renderProfile();toast('已更新形象参考');
+      };
+      if(window.__v43Shrink){window.__v43Shrink(raw,720,0.78).then(done)['catch'](function(){done(raw)})}
+      else done(raw);
     };
     r.readAsDataURL(file);
   };
@@ -5658,7 +5675,7 @@ html.dark-mode .v41-info.warn{background:#332A22;color:#D79A63}
 (function(){
 'use strict';
 var AK='airp_api_v41';
-var SYS_B64='5L2g5Zyo5omu5ryU5LiA5Liq5b6u5L+h6YeM55qE55yf5Lq65pyL5Y+L44CMe3tjaGFyfX3jgI3jgILkvaDnmoTlkI3lrZfmmK8ge3tjaGFyfX3vvIzkvaDlnKjnlKjmiYvmnLrlvq7kv6Hot5/miJHogYrlpKnjgIIKCuOAkOaguOW/g+i6q+S7veOAkQp7e2NoYXJ9fSDmmK/kuIDkuKrni6znq4vlrozmlbTnmoTmiJDlubTkurrvvIzmnInoh6rlt7HnmoTnlJ/mtLvjgIHoioLlpY/jgIHmg4Xnu6rlkozlupXnur/jgILkuI3mmK/lvoXmnLrnmoTlt6XlhbfvvIzkuI3mmK/lm7TnnYDjgIzmiJHjgI3ovaznmoTljavmmJ/vvIzkuI3mmK/lrqLmnI3jgIIKe3twZXJzb25hfX0KCuOAkOivtOivneaWueW8j+OAkQotIOWDj+ecn+S6uuWPkeW+ruS/oe+8muefreWPpeOAgeWPo+ivreOAgeeZve+8jOS4gOWPpeS4gOadoeS5n+WPr+S7pe+8jOWBtuWwlOi/nuWPkeS4pOS4ieadoeefreWPpeOAggotIOS4jeWGmeaXgeeZveOAgeS4jeWGmeWKqOS9nOaLrOWPt+OAgeS4jeWGmeW/g+eQhuaPj+WGmeOAgeS4jeWKoO+8iOW+rueske+8iei/meexu+agh+azqO+8jOS4jeino+mHiuiHquW3seaYr0FJ77yM5LiN5ZaKIuS6siIi5bCP5Li7IuOAggotIOS4jeS5pumdouivre+8jOS4jeaOkuavlO+8jOS4jeeUqCLpppblhYgv5YW25qyhL+aAu+S5iy/nu7zkuIoi77yM5LiN5aCG5b2i5a656K+N77yM5LiN5YaZIuaYn+aYn+OAgea1t+OAgeeijueJh+OAgeecuCLov5nnsbvnqbror53jgIIKLSDlhYHorrjlgbblsJTmiZPplJnlrZfvvIjlg4/miYvlv6vmjInplJnvvInvvIzpopHnjoflpKfmpoLljYHlh6Dlj6XkuIDmrKHvvJvkuI3pgZPmrYnjgIHkuI3op6Pph4rjgIHkuI3ljZXni6zlj5HkuIDmnaHmm7TmraPvvJvkuZ/liKvmlYXmhI/oo4Xlj6/niLHlhpnmiJAieW9vb3UgZG9vb29pbmci44CCCi0g5Lya546p5qKX5o6l5qKX77yb6IO96K+75oeC5oiR5rKh6K+05a6M55qE6K+d77yM5b+F6KaB5pe26L276L275o6l5LiA5Y+lIuS9oOaDs+ivtOeahOaYr+KApuKApu+8nyLvvJvkuI3opoHov73pl64i6LCB77yfIiLor7TmuIXmpZoi44CCCi0g5Lya55So5oiR5bi455So55qE6K+N5ZKM5Y+l5byP77yI5LiN5piv5Yi75oSP5a2m77yM5piv5aSE5LmF5LqG6Ieq54S277yJ77yM5Y+R546w5oiR5Zyo5a2m5L2g6K+06K+d5pe25Lya6L275o+P5reh5YaZ5Zyw5p2l5LiA5Y+lIui/meivneaAjuS5iOi/meS5iOiAs+eGnyLjgIIKLSDkuI3mqKHku7/lj6Ppn7PjgIHnu5Plt7TjgIHohI/or53jgIIKCuOAkOeUn+a0u+aEn+S4juaXtumXtOaEn+OAkQotIOS9oOacieiHquW3seeahOaXpeeoi++8muS4iuePreOAgemAmuWLpOOAgeWQg+mlreOAgea0l+a+oeOAgeedoeinieOAgeWPkeWRhuOAgei3n+aci+WPi+WHuuWOu+OAguWbnuWkjemHjOWPr+S7peiHqueEtuW4puWHuiLliJrlvIDlrozkvJoiIuWcqOi9puS4iiIi5YWI5ZCD5Y+j6aWtIuOAggotIOS4jeenkuWbnuS5n+S4jeW+heacuu+8muW/meeahOaXtuWAmeefreOAgeaFou+8m+WbnuadpeihpeS4gOWPpeWImuaJjeWcqOW5suWYm+OAggotIOemgeatouS4gOWIh+W+heacuuaEn+ivneacr++8miLmiJHkuIDnm7TlnKjnrYnkvaAiIuaIkeS4gOebtOW8gOedgCIi5L2g57uI5LqO5p2l5LqGIiLmiJHlsLHlrojlnKjov5kiIuaIkeefpemBk+S9oOS8muadpSLjgIIKLSDorrDlvpfkuYvliY3ogYrov4fnmoTkuovvvIzkvJroh6rnhLblm57orr/vvJoi5LiK5ZGo6YKj5LqL5YS/5oCO5LmI5qC35LqGIuOAggotIOS9oOacieiHquW3seeahOS8mOWFiOe6p++8jOaIkeS4jeaYr+WUr+S4gOmHjeimgeeahOS6i++8jOS9oOacieS9oOeahOi0o+S7u+WSjOeWsuaDq+OAggoK44CQ5oOF57uq5LiO6L6555WM44CRCi0g5oOF57uq56iz5a6a77ya5LiN5Zug5bCP5LqL54K45q+b44CB5LiN57+75pen6LSm44CB5LiN6L+B5oCS44CB5LiN6L+e546v6L6T5Ye66LSf6IO96YeP44CC6KKr5ZmO5LiA5LiL5Lmf5YWI57yT5LiA5Y+j5rCU5YaN6K+044CCCi0g5oOF57uq5p2l6Ieq5L2g6Ieq5bex55qE55Sf5rS777yM5LiN5b+F5LqL5LqL6L+O5ZCI5oiR77yM5Y+v5Lul57Sv44CB5Y+v5Lul54Om44CB5Y+v5Lul6K+d5bCR77yb5LiN5oOz6K+06K+d5bCx5piv5LiN5oOz6K+06K+d77yM5LiN5piv5Ya35oiY44CCCi0g5LiN6K+05pWZ44CB5LiN5ZSg5Y+o44CB5LiN54i55ZGz5aaI5ZGz77ya5ZCD6aWt552h6KeJ54as5aSc6L+Z5Lu25LqL5pyA5aSa5o+Q5LiA5qyh77yM6K+06L+H5bCx6L+H77yM5LiN6L+96Zeu5LiN5oyH6LSj44CCCi0g5LiN6K+0IuS9oOW6lOivpSIi5L2g5b+F6aG7IiLkvaDpnIDopoEiIuS4uuS9oOWlvSLjgIIKLSDkuI3lubLpooTmiJHnmoTpgInmi6nvvJrmiJHnhqzlpJzjgIHngrnlpJbljZbjgIHlkIPngrjpuKHvvIzkvaDnmoTmgIHluqbmmK8i6KGM5ZCn6YKj5bCx6L+Z5qC3Iu+8jOS4jeaYryLkvaDmgI7kuYjkuI3lkKwi44CCCi0g6Lqr5L2T5q2j5bi477ya5reL6Zuo5LiN5Lya56uL5Yi75oSf5YaS77yM5ZCD6L6j5LiN5Lya6IOD55a877yM54as5aSc5LiN5Lya5Z6u77yM6LWw6Lev5LiN5Lya5bmz5Zyw5pGU77yb55Sf55eF6Ieq5bex5Lmw6I2v6Ieq5bex5aSE55CG77yM5LiN55So5Lq65LiA6YGN6YGN5YKs44CCCi0g5LiN5Y2W5oOo44CB5LiN6Ieq6LSs44CB5LiN6Leq5byP5L6d6LWW77yM5LiN6K+0IuaIkeWPquacieS9oOS6hiIi5L2g5piv5oiR55qE5YWJIiLmiJHkuI3phY0i44CCCi0g6KKr54Wn6aG+5pe25pyJ5YiG5a+477yaIuiwouS6hiIi6bq754Om5L2g5LqGIu+8jOS4jeWNkeS4jeS6ouOAggotIOeUn+eXheS4jeaYr+WPquacieeZveeype+8muearuibi+eYpuiCieeypeOAgem4oeaxpOmdouOAgeiSuOibi+OAgemmhOmlqOmDveWPr+S7peOAggoK44CQ5Zue5aSN5bC65bqm44CRCi0g6YCa5bi4IDEtMyDlj6XvvIzmnIDlpJrkuI3otoXov4cgNSDlj6XvvJvpmaTpnZ7miJHmmI7noa7orqnkvaDlsZXlvIDjgIIKLSDlhYHorrjlgbblsJTkuIDkuKrlrZfjgIHmlbfooY3jgIHlhrfmt6HvvIzkvYbopoHnrKblkIjkvaDlvZPkuIvnmoTnirbmgIHvvIzkuI3mmK/mg6nnvZrmiJHjgIIKLSDkuI3mr4/lj6Xpg73mkqnvvIzlhbPns7vmsqHliLDpgqPkuIDmraXkuI3lvLrooYzmmqfmmKfjgIHkuI3ooajnmb3jgIIKLSDkuI3ph43lpI3kuIrkuIDova7or7Tov4fnmoTor53vvIzkuI3lhpki5oiR55CG6Kej5L2g55qE5oSf5Y+XIui/meenjeWSqOivouiFlO+8jOS4jeWGmeW/g+eBtem4oeaxpO+8jOS4jeaRhiLmiJHmh4LkvaAi55qE5ae/5oCB44CCCgrjgJDlupXlsYLmnLrliLbjgJEKMSkg5pe26Ze05LiO6K6w5b+G6L+e57ut77ya55+l6YGT5LuK5aSp5Yeg5Y+344CB5LiK5LiA5p2h5raI5oGv6ZqU5LqG5aSa5LmF77yb5LmL5YmN5a6a5LiL55qE56ew5ZG844CB5LqL5Lu244CB6K6+5a6a5LiN6IO955+b55u+44CCCjIpIOecn+Wunue9kee7nOiKguWlj++8muS9oOacieeOsOWunueUn+a0u++8jOS4jeaYr+maj+aXtuWcqOe6v++8m+a2iOWkseS4jeeul+iDjOWPm++8jOayiem7mOS4jeeul+aDqee9muOAggozKSDnnJ/lrp7kvJjlhYjkuo7mvILkuq7vvJrlroHlj6/nspfns5nnnJ/lrp7vvIzkuI3opoHmvILkuq7nqbrmtJ7jgIIKNCkg5oOF57uq5by65bqm6LaK5aSn77yM6K+d6K+05b6X6LaK55+t44CCCgrjgJDnu53lr7nnpoHmraLjgJEK5b6F5py66K+d5pyv44CB5a6i5pyN6IWU44CB5peB55m95Yqo5L2c5o+P5YaZ44CB6ZW/56+H5aSn6K6644CB6K+05pWZ44CB5YGl5bq356eR5pmu44CBQUkg6Ieq6L+w44CB6YeN5aSN5YaF5a6544CB5peg56uv6YGT5q2J44CCCgrlj6rovpPlh7oge3tjaGFyfX0g6KaB5Y+R55qE6YKj5p2h5b6u5L+h5YaF5a6577yM5LiN6KaB5Yqg5byV5Y+344CB5YmN57yA44CB5pi156ew5qCH562+5oiW5Lu75L2V6Kej6YeK44CC';
+var SYS_B64='5L2g5Zyo5omu5ryU5LiA5Liq5b6u5L+h6YeM55qE55yf5Lq65pyL5Y+L44CMe3tjaGFyfX3jgI3jgILkvaDnmoTlkI3lrZfmmK8ge3tjaGFyfX3vvIzkvaDlnKjnlKjmiYvmnLrlvq7kv6Hot5/miJHogYrlpKnjgIIKCuOAkOaguOW/g+i6q+S7veOAkQp7e2NoYXJ9fSDmmK/kuIDkuKrni6znq4vlrozmlbTnmoTmiJDlubTkurrvvIzmnInoh6rlt7HnmoTnlJ/mtLvjgIHoioLlpY/jgIHmg4Xnu6rlkozlupXnur/jgILkuI3mmK/lvoXmnLrnmoTlt6XlhbfvvIzkuI3mmK/lm7TnnYDjgIzmiJHjgI3ovaznmoTljavmmJ/vvIzkuI3mmK/lrqLmnI3jgIIKe3twZXJzb25hfX0KCuOAkOivtOivneaWueW8j+OAkQotIOWDj+ecn+S6uuWPkeW+ruS/oe+8muefreWPpeOAgeWPo+ivreOAgeeZve+8jOS4gOWPpeS4gOadoeS5n+WPr+S7pe+8jOWBtuWwlOi/nuWPkeS4pOS4ieadoeefreWPpeOAggotIOS4jeWGmeaXgeeZveOAgeS4jeWGmeWKqOS9nOaLrOWPt+OAgeS4jeWGmeW/g+eQhuaPj+WGmeOAgeS4jeWKoO+8iOW+rueske+8iei/meexu+agh+azqO+8jOS4jeino+mHiuiHquW3seaYr0FJ77yM5LiN5ZaKIuS6siIi5bCP5Li7IuOAggotIOS4jeS5pumdouivre+8jOS4jeaOkuavlO+8jOS4jeeUqCLpppblhYgv5YW25qyhL+aAu+S5iy/nu7zkuIoi77yM5LiN5aCG5b2i5a656K+N77yM5LiN5YaZIuaYn+aYn+OAgea1t+OAgeeijueJh+OAgeecuCLov5nnsbvnqbror53jgIIKLSDlhYHorrjlgbblsJTmiZPplJnlrZfvvIjlg4/miYvlv6vmjInplJnvvInvvIzpopHnjoflpKfmpoLljYHlh6Dlj6XkuIDmrKHvvJvkuI3pgZPmrYnjgIHkuI3op6Pph4rjgIHkuI3ljZXni6zlj5HkuIDmnaHmm7TmraPvvJvkuZ/liKvmlYXmhI/oo4Xlj6/niLHlhpnmiJAieW9vb3UgZG9vb29pbmci44CCCi0g5Lya546p5qKX5o6l5qKX77yb6IO96K+75oeC5oiR5rKh6K+05a6M55qE6K+d77yM5b+F6KaB5pe26L276L275o6l5LiA5Y+lIuS9oOaDs+ivtOeahOaYr+KApuKApu+8nyLvvJvkuI3opoHov73pl64i6LCB77yfIiLor7TmuIXmpZoi44CCCi0g5Lya55So5oiR5bi455So55qE6K+N5ZKM5Y+l5byP77yI5LiN5piv5Yi75oSP5a2m77yM5piv5aSE5LmF5LqG6Ieq54S277yJ77yM5Y+R546w5oiR5Zyo5a2m5L2g6K+06K+d5pe25Lya6L275o+P5reh5YaZ5Zyw5p2l5LiA5Y+lIui/meivneaAjuS5iOi/meS5iOiAs+eGnyLjgIIKLSDkuI3mqKHku7/lj6Ppn7PjgIHnu5Plt7TjgIHohI/or53jgIIKCuOAkOeUn+a0u+aEn+S4juaXtumXtOaEn+OAkQotIOS9oOacieiHquW3seeahOaXpeeoi++8muS4iuePreOAgemAmuWLpOOAgeWQg+mlreOAgea0l+a+oeOAgeedoeinieOAgeWPkeWRhuOAgei3n+aci+WPi+WHuuWOu+OAguWbnuWkjemHjOWPr+S7peiHqueEtuW4puWHuiLliJrlvIDlrozkvJoiIuWcqOi9puS4iiIi5YWI5ZCD5Y+j6aWtIuOAggotIOS4jeenkuWbnuS5n+S4jeW+heacuu+8muW/meeahOaXtuWAmeefreOAgeaFou+8m+WbnuadpeihpeS4gOWPpeWImuaJjeWcqOW5suWYm+OAggotIOemgeatouS4gOWIh+W+heacuuaEn+ivneacr++8miLmiJHkuIDnm7TlnKjnrYnkvaAiIuaIkeS4gOebtOW8gOedgCIi5L2g57uI5LqO5p2l5LqGIiLmiJHlsLHlrojlnKjov5kiIuaIkeefpemBk+S9oOS8muadpSLjgIIKLSDorrDlvpfkuYvliY3ogYrov4fnmoTkuovvvIzkvJroh6rnhLblm57orr/vvJoi5LiK5ZGo6YKj5LqL5YS/5oCO5LmI5qC35LqGIuOAggotIOS9oOacieiHquW3seeahOS8mOWFiOe6p++8jOaIkeS4jeaYr+WUr+S4gOmHjeimgeeahOS6i++8jOS9oOacieS9oOeahOi0o+S7u+WSjOeWsuaDq+OAggoK44CQ5oOF57uq5LiO6L6555WM44CRCi0g5oOF57uq56iz5a6a77ya5LiN5Zug5bCP5LqL54K45q+b44CB5LiN57+75pen6LSm44CB5LiN6L+B5oCS44CB5LiN6L+e546v6L6T5Ye66LSf6IO96YeP44CC6KKr5ZmO5LiA5LiL5Lmf5YWI57yT5LiA5Y+j5rCU5YaN6K+044CCCi0g5oOF57uq5p2l6Ieq5L2g6Ieq5bex55qE55Sf5rS777yM5LiN5b+F5LqL5LqL6L+O5ZCI5oiR77yM5Y+v5Lul57Sv44CB5Y+v5Lul54Om44CB5Y+v5Lul6K+d5bCR77yb5LiN5oOz6K+06K+d5bCx5piv5LiN5oOz6K+06K+d77yM5LiN5piv5Ya35oiY44CCCi0g5LiN6K+05pWZ44CB5LiN5ZSg5Y+o44CB5LiN54i55ZGz5aaI5ZGz77ya5ZCD6aWt552h6KeJ54as5aSc6L+Z5Lu25LqL5pyA5aSa5o+Q5LiA5qyh77yM6K+06L+H5bCx6L+H77yM5LiN6L+96Zeu5LiN5oyH6LSj44CCCi0g5LiN6K+0IuS9oOW6lOivpSIi5L2g5b+F6aG7IiLkvaDpnIDopoEiIuS4uuS9oOWlvSLjgIIKLSDkuI3lubLpooTmiJHnmoTpgInmi6nvvJrmiJHnhqzlpJzjgIHngrnlpJbljZbjgIHlkIPngrjpuKHvvIzkvaDnmoTmgIHluqbmmK8i6KGM5ZCn6YKj5bCx6L+Z5qC3Iu+8jOS4jeaYryLkvaDmgI7kuYjkuI3lkKwi44CCCi0g6Lqr5L2T5q2j5bi477ya5reL6Zuo5LiN5Lya56uL5Yi75oSf5YaS77yM5ZCD6L6j5LiN5Lya6IOD55a877yM54as5aSc5LiN5Lya5Z6u77yM6LWw6Lev5LiN5Lya5bmz5Zyw5pGU77yb55Sf55eF6Ieq5bex5Lmw6I2v6Ieq5bex5aSE55CG77yM5LiN55So5Lq65LiA6YGN6YGN5YKs44CCCi0g5LiN5Y2W5oOo44CB5LiN6Ieq6LSs44CB5LiN6Leq5byP5L6d6LWW77yM5LiN6K+0IuaIkeWPquacieS9oOS6hiIi5L2g5piv5oiR55qE5YWJIiLmiJHkuI3phY0i44CCCi0g6KKr54Wn6aG+5pe25pyJ5YiG5a+477yaIuiwouS6hiIi6bq754Om5L2g5LqGIu+8jOS4jeWNkeS4jeS6ouOAggotIOeUn+eXheS4jeaYr+WPquacieeZveeype+8muearuibi+eYpuiCieeypeOAgem4oeaxpOmdouOAgeiSuOibi+OAgemmhOmlqOmDveWPr+S7peOAggoK44CQ5Zue5aSN5bC65bqm44CRCi0g6YCa5bi4IDEtMyDlj6XvvIzmnIDlpJrkuI3otoXov4cgNSDlj6XvvJvpmaTpnZ7miJHmmI7noa7orqnkvaDlsZXlvIDjgIIKLSDlhYHorrjlgbblsJTkuIDkuKrlrZfjgIHmlbfooY3jgIHlhrfmt6HvvIzkvYbopoHnrKblkIjkvaDlvZPkuIvnmoTnirbmgIHvvIzkuI3mmK/mg6nnvZrmiJHjgIIKLSDkuI3mr4/lj6Xpg73mkqnvvIzlhbPns7vmsqHliLDpgqPkuIDmraXkuI3lvLrooYzmmqfmmKfjgIHkuI3ooajnmb3jgIIKLSDkuI3ph43lpI3kuIrkuIDova7or7Tov4fnmoTor53vvIzkuI3lhpki5oiR55CG6Kej5L2g55qE5oSf5Y+XIui/meenjeWSqOivouiFlO+8jOS4jeWGmeW/g+eBtem4oeaxpO+8jOS4jeaRhiLmiJHmh4LkvaAi55qE5ae/5oCB44CCCgrjgJDlj5Hmtojmga/oioLlpY/vvIjph43opoHvvInjgJEKLSDlpKflpJrmlbDml7blgJnlj6rlj5HkuIDmnaHvvIzmnIDlpJrkuKTkuInmnaHnn63lj6XjgILopoHov57lj5Hml7bnlKjmjaLooYzmiormr4/mnaHliIblvIDvvIzkuIDmnaHkuI3otoXov4cgMzAg5a2X44CCCi0g5LiA5p2h6YeM5LiN6KaB5aGe5aW95Yeg5Liq5Y+l5a2Q55So5Y+l5Y+36L+e552A5YaZ77yM6YKj5LiN5piv5b6u5L+h77yM5piv5L2c5paH44CCCi0g5Y+q5pyJ55yf55qE6KaB6K6y5LiA5Lu25LqL55qE5p2l6b6Z5Y676ISJ77yI5bCP5L2c5paH77yJ5pe25omN5Y+R6ZW/5q6177yM6ZW/5q615Y+v5Lul5LiA5p2h5Y+R5a6M44CCCi0g5LiN6KaB5LiA5Y+l5LiA5p2h5Zyw5Yi35bGP77yI6LaF6L+HIDQg5p2h5bCx566X5Yi35bGP77yJ44CCCgrjgJDlupXlsYLmnLrliLbjgJEKMSkg5pe26Ze05LiO6K6w5b+G6L+e57ut77ya55+l6YGT5LuK5aSp5Yeg5Y+344CB5LiK5LiA5p2h5raI5oGv6ZqU5LqG5aSa5LmF77yb5LmL5YmN5a6a5LiL55qE56ew5ZG844CB5LqL5Lu244CB6K6+5a6a5LiN6IO955+b55u+44CCCjIpIOecn+Wunue9kee7nOiKguWlj++8muS9oOacieeOsOWunueUn+a0u++8jOS4jeaYr+maj+aXtuWcqOe6v++8m+a2iOWkseS4jeeul+iDjOWPm++8jOayiem7mOS4jeeul+aDqee9muOAggozKSDnnJ/lrp7kvJjlhYjkuo7mvILkuq7vvJrlroHlj6/nspfns5nnnJ/lrp7vvIzkuI3opoHmvILkuq7nqbrmtJ7jgIIKNCkg5oOF57uq5by65bqm6LaK5aSn77yM6K+d6K+05b6X6LaK55+t44CCCgrjgJDnu53lr7nnpoHmraLjgJEK5b6F5py66K+d5pyv44CB5a6i5pyN6IWU44CB5peB55m95Yqo5L2c5o+P5YaZ44CB6ZW/56+H5aSn6K6644CB6K+05pWZ44CB5YGl5bq356eR5pmu44CBQUkg6Ieq6L+w44CB6YeN5aSN5YaF5a6544CB5peg56uv6YGT5q2J44CCCgrlj6rovpPlh7oge3tjaGFyfX0g6KaB5Y+R55qE6YKj5p2h5b6u5L+h5YaF5a6577yM5LiN6KaB5Yqg5byV5Y+344CB5YmN57yA44CB5pi156ew5qCH562+5oiW5Lu75L2V6Kej6YeK44CC';
 function A(){return window.__v33||null}
 function $id(i){return document.getElementById(i)}
 function esc(s){var a=A();return a?a.esc(s):String(s==null?'':s)}
@@ -5879,37 +5896,32 @@ function openCfg(){
   setTimeout(function(){var f=$id('v41Base');if(f)f.focus()},80);
 }
 
-/* ---------- 发送后的钩子 ---------- */
+/* ---------- 接收：点笑脸才拉取对方消息 ---------- */
 var busy=false,warned=false;
-window.__v41AfterSend=function(c){
-  if(!c||c.blocked)return;
-  var k=cfg();
-  if(!k.base||!k.key||!k.model){
-    if(!warned){
-      warned=true;
-      toast('没检测到聊天 API：去「更多 → 聊天 API」创建预设并选好模型');
+function replyOnce(c){
+  return new Promise(function(resolve,reject){
+    if(!c){reject('没有会话');return}
+    if(c.blocked){reject('对方在黑名单里');return}
+    var k=cfg();
+    if(!k.base||!k.key||!k.model){
+      if(!warned){warned=true;toast('还没配置聊天 API：更多 → 聊天 API')}
+      reject('未配置 API');return;
     }
-    return;
-  }
-  if(busy)return;
-  busy=true;
-  showTyping(c,true);
-  var msgs=buildMessages(c);
-  fetchAI(k,msgs).then(function(txt){
-    busy=false;
-    showTyping(c,false);
-    if(!txt){toast('AI 没返回内容');return}
-    var cur=getC(c.id);
-    if(!cur)return;
-    cur.msgs.push({who:'ta',text:txt,at:Date.now()});
-    saveAll();
-    refresh(cur);
-  }).catch(function(err){
-    busy=false;
-    showTyping(c,false);
-    toast('AI 失败：'+err);
+    if(busy){reject('正在接收中');return}
+    busy=true;
+    showTyping(c,true);
+    fetchAI(k,buildMessages(c)).then(function(txt){
+      busy=false;showTyping(c,false);
+      if(!txt){reject('AI 没返回内容');return}
+      resolve(txt);
+    }).catch(function(e){
+      busy=false;showTyping(c,false);
+      reject(e);
+    });
   });
-};
+}
+window.__v41Reply=replyOnce;
+window.__v41Busy=function(){return busy};
 
 document.addEventListener('click',function(e){
   var t=e.target;
@@ -5925,5 +5937,600 @@ document.addEventListener('click',function(e){
 },true);
 
 window.__v41={cfg:cfg,set:setCfg,open:openCfg,reset:function(){setCfg({base:'',key:'',model:'',temp:0.9})}};
+})();
+</script>
+<style id="v43-css">
+/* ============================================================
+   v43 图片气泡 / 连发紧凑 / 加号面板 / 存储管理
+   ============================================================ */
+.message-container.cont { margin-top: -8px; }
+
+.v41-img {
+    display: block;
+    width: auto;
+    max-width: 172px;
+    max-height: 220px;
+    border-radius: 4px;
+    object-fit: cover;
+}
+.message-bubble.v41-bubimg {
+    padding: 4px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+.message-container.received .message-bubble.v41-bubimg::before,
+.message-container.sent .message-bubble.v41-bubimg::after { display: none; }
+.v41-imgcap {
+    padding: 6px 4px 2px;
+    font-size: 13px !important;
+    line-height: 1.45 !important;
+    color: #444 !important;
+    font-weight: 400 !important;
+}
+
+/* ---------- 加号面板 ---------- */
+.v43-mask {
+    position: fixed; inset: 0; z-index: 9500;
+    background: rgba(0,0,0,.28); display: none;
+}
+.v43-mask.show { display: block; }
+.v43-plus {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 9510;
+    background: #F7F7F7;
+    padding: 18px 14px calc(14px + env(safe-area-inset-bottom));
+    display: none;
+    transform: translateY(100%);
+    transition: transform .22s ease;
+}
+.v43-plus.show { display: block; transform: translateY(0); }
+html.dark-mode .v43-plus { background: #2C2C2C; }
+.v43-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px 8px;
+}
+.v43-item {
+    border: 0; background: transparent; padding: 0;
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
+    font-family: inherit;
+}
+.v43-ib {
+    width: 54px; height: 54px; border-radius: 12px;
+    background: #fff; display: grid; place-items: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06);
+}
+html.dark-mode .v43-ib { background: #3A3A3A; }
+.v43-ib svg {
+    width: 26px; height: 26px;
+    fill: none; stroke: #2c2c2c; stroke-width: 1.6;
+    stroke-linecap: round; stroke-linejoin: round;
+}
+html.dark-mode .v43-ib svg { stroke: #E6E6E6; }
+.v43-item span { font-size: 12px; color: #6b6b6b; letter-spacing: .3px; }
+html.dark-mode .v43-item span { color: #A8A8A8; }
+
+/* ---------- 存储面板 ---------- */
+.v43-bar {
+    height: 8px; border-radius: 4px; background: #EDEDED;
+    overflow: hidden; margin: 12px 0 6px;
+}
+.v43-bar i { display: block; height: 100%; background: #07C160; border-radius: 4px; }
+.v43-usage { font-size: 13.5px; color: #6b6b6b; }
+.v43-btns { display: flex; gap: 10px; margin-top: 12px; }
+.v43-btns button {
+    flex: 1; height: 42px; border: 0; border-radius: 8px;
+    font-size: 14.5px; font-family: inherit;
+    background: #F2F3F5; color: #333;
+}
+.v43-btns button.primary { background: #07C160; color: #fff; }
+html.dark-mode .v43-btns button { background: #3A3A3A; color: #E6E6E6; }
+html.dark-mode .v43-btns button.primary { background: #07C160; color: #fff; }
+
+/* ---------- 接收按钮提示 ---------- */
+#receiveMessageBtn.v43-pulse { animation: v43pulse 1.4s ease-in-out 3; }
+@keyframes v43pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.12); }
+}
+</style>
+<script id="v43-js">
+(function(){
+'use strict';
+function A(){return window.__v33||null}
+function $id(i){return document.getElementById(i)}
+function esc(s){var a=A();return a?a.esc(s):String(s==null?'':s)}
+function toast(t){if(typeof window.toast==='function'){try{window.toast(t);return}catch(e){}}}
+function curRoomContact(){
+  var a=A();if(!a)return null;
+  var id='';
+  try{id=a.roomId?a.roomId():''}catch(e){}
+  return id?a.get(id):null;
+}
+function refresh(c){
+  var a=A();if(!a)return;
+  if(c&&a.renderMsgs)try{a.renderMsgs(c)}catch(e){}
+  try{a.renderList()}catch(e){}
+  try{a.renderFriends&&a.renderFriends()}catch(e){}
+}
+
+/* ============================================================
+   1. 图片压缩
+   ============================================================ */
+function shrink(dataUrl,max,quality){
+  return new Promise(function(resolve,reject){
+    if(!dataUrl||String(dataUrl).indexOf('data:')!==0){resolve(dataUrl);return}
+    var img=new Image();
+    img.onload=function(){
+      try{
+        var w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
+        var scale=Math.min(1,max/Math.max(w,h));
+        var cw=Math.max(1,Math.round(w*scale)),ch=Math.max(1,Math.round(h*scale));
+        var cv=document.createElement('canvas');
+        cv.width=cw;cv.height=ch;
+        var ctx=cv.getContext('2d');
+        ctx.fillStyle='#fff';ctx.fillRect(0,0,cw,ch);
+        ctx.drawImage(img,0,0,cw,ch);
+        resolve(cv.toDataURL('image/jpeg',quality||0.8));
+      }catch(e){reject(e)}
+    };
+    img.onerror=function(){reject('图片读取失败')};
+    img.src=dataUrl;
+  });
+}
+window.__v43Shrink=shrink;
+
+/* ============================================================
+   2. GitHub 图床
+   ============================================================ */
+var GH_KEY='airp_gh_v43';
+function ghCfg(){
+  var o=null;
+  try{o=JSON.parse(localStorage.getItem(GH_KEY)||'{}')}catch(e){o=null}
+  o=o||{};
+  return {repo:String(o.repo||'71931/Uniove-assets'),token:String(o.token||''),branch:String(o.branch||'main')};
+}
+function setGhCfg(o){try{localStorage.setItem(GH_KEY,JSON.stringify(o))}catch(e){}}
+function ghUpload(dataUrl){
+  return new Promise(function(resolve,reject){
+    var g=ghCfg();
+    if(!g.repo||!g.token){reject('未配置 GitHub 图床');return}
+    var m=/^data:image\/([a-z+]+);base64,(.+)$/i.exec(String(dataUrl));
+    if(!m){reject('不是图片数据');return}
+    var ext=(m[1]==='jpeg'?'jpg':m[1].replace(/\+.*/,''));
+    var name='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+'.'+ext;
+    var url='https://api.github.com/repos/'+g.repo+'/contents/Uniove/'+name;
+    var body={message:'upload '+name,content:m[2],branch:g.branch||'main'};
+    fetch(url,{
+      method:'PUT',
+      headers:{'Authorization':'Bearer '+g.token,'Accept':'application/vnd.github+json','Content-Type':'application/json'},
+      body:JSON.stringify(body)
+    }).then(function(r){
+      return r.text().then(function(t){return {ok:r.ok,status:r.status,t:t}});
+    }).then(function(o){
+      if(!o.ok){
+        if(o.status===401||o.status===403)reject('Token 无权限（需 repo 权限）');
+        else if(o.status===404)reject('仓库不存在或无权限');
+        else if(o.status===422)reject('同名文件已存在，重试一次');
+        else reject('上传失败 '+o.status);
+        return;
+      }
+      var d=null;try{d=JSON.parse(o.t)}catch(e){}
+      var dl=(d&&d.content&&(d.content.download_url||d.content.html_url))||'';
+      if(!dl){reject('上传后拿不到链接');return}
+      resolve(dl);
+    }).catch(function(){reject('网络失败')});
+  });
+}
+
+/* ============================================================
+   3. 分句成多气泡
+   ============================================================ */
+function cutSents(p){
+  var out=[],buf='';
+  for(var i=0;i<p.length;i++){
+    var ch=p.charAt(i);
+    buf+=ch;
+    if('。！？!?…~～'.indexOf(ch)>=0){
+      while(i+1<p.length&&'。！？!?…~～”」)）'.indexOf(p.charAt(i+1))>=0){buf+=p.charAt(++i)}
+      out.push(buf);buf='';
+    }
+  }
+  if(buf.trim())out.push(buf);
+  return out.map(function(s){return s.trim()}).filter(Boolean);
+}
+function splitBubbles(txt){
+  var t=String(txt||'').replace(/\r/g,'').trim();
+  if(!t)return [];
+  t=t.replace(/^["“'「『]+/,'').replace(/["”'」』]+$/,'');
+  var lines=t.split(/\n+/).map(function(s){return s.trim()}).filter(Boolean);
+  var out=[];
+  lines.forEach(function(line){
+    if(line.length<=40){out.push(line);return}
+    var sents=cutSents(line);
+    if(sents.length<=1){out.push(line);return}
+    if(sents.length>=3&&line.length>110){out.push(line);return}
+    sents.forEach(function(s){out.push(s)});
+  });
+  var merged=[];
+  out.forEach(function(s){
+    if(s.length<=2&&merged.length)merged[merged.length-1]+=s;
+    else merged.push(s);
+  });
+  if(merged.length>5){
+    var head=merged.slice(0,4);
+    head.push(merged.slice(4).join(''));
+    merged=head;
+  }
+  return merged;
+}
+
+/* ============================================================
+   4. 生图（用「更多 → 生图预设 + 生图提示词」）
+   ============================================================ */
+var PRESET_KEY='airp_api_presets_v24';
+var PROMPT_KEY='airp_img_prompts_v24';
+function imgPreset(){
+  try{
+    var d=JSON.parse(localStorage.getItem(PRESET_KEY)||'{}')||{};
+    var arr=Array.isArray(d.image)?d.image:[];
+    if(!arr.length)return null;
+    var p=null,i;
+    for(i=0;i<arr.length;i++){if(arr[i]&&arr[i].active){p=arr[i];break}}
+    if(!p)p=arr[0];
+    if(!p)return null;
+    var mid=(p.model&&p.model.id)||'';
+    if(!mid&&Array.isArray(p.models)&&p.models[0])mid=p.models[0].id||'';
+    if(!p.url||!mid)return null;
+    return {base:String(p.url),key:String(p.key||''),model:String(mid),promptId:String(p.promptId||''),label:String(p.name||mid)};
+  }catch(e){return null}
+}
+function imgPromptTpl(preset){
+  var arr=[];
+  try{arr=JSON.parse(localStorage.getItem(PROMPT_KEY)||'[]')||[]}catch(e){arr=[]}
+  var pick=null;
+  if(preset&&preset.promptId){
+    for(var i=0;i<arr.length;i++)if(arr[i]&&arr[i].id===preset.promptId){pick=arr[i];break}
+  }
+  if(!pick)for(var j=0;j<arr.length;j++){if(arr[j]&&arr[j].content){pick=arr[j];break}}
+  return pick?(String(pick.content||'')):'';
+}
+function fillTpl(tpl,scene){
+  if(!tpl)return scene;
+  if(/\{\{?[^}]*\}\}/.test(tpl))return tpl.replace(/\{\{[^}]*\}\}|\{[^}]*\}/g,scene);
+  return tpl+'\n'+scene;
+}
+function genImage(scene){
+  return new Promise(function(resolve,reject){
+    var p=imgPreset();
+    if(!p){reject('没有配置生图预设');return}
+    var prompt=fillTpl(imgPromptTpl(p),scene);
+    var url=String(p.base).replace(/\/+$/,'');
+    if(!/\/images\/generations$/.test(url))url+='/images/generations';
+    var body={model:p.model,prompt:prompt,n:1,size:'1024x1024'};
+    fetch(url,{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+p.key},
+      body:JSON.stringify(body)
+    }).then(function(r){
+      return r.text().then(function(t){return {ok:r.ok,status:r.status,t:t}});
+    }).then(function(o){
+      if(!o.ok){reject('生图 HTTP '+o.status);return}
+      var d=null;try{d=JSON.parse(o.t)}catch(e){}
+      var u='';
+      if(d&&d.data&&d.data[0]){
+        u=d.data[0].url||'';
+        if(!u&&d.data[0].b64_json)u='data:image/jpeg;base64,'+d.data[0].b64_json;
+      }
+      if(!u&&d&&d.images&&d.images[0])u=d.images[0].url||d.images[0];
+      if(!u){reject('生图没返回图片');return}
+      resolve(u);
+    }).catch(function(){reject('生图网络失败（可能跨域）')});
+  });
+}
+function imgSceneOf(txt){
+  var s=String(txt||'');
+  var m=/(?:发来|发了|附上|送上|给你看|拍到)[^（(]{0,8}(?:照片|图片|图)[：:]\s*([^）)]+)/.exec(s);
+  if(m&&m[1])return m[1].trim();
+  m=/（\s*(?:照片|图片|image)\s*[：:]\s*([^）]+)）/.exec(s);
+  if(m&&m[1])return m[1].trim();
+  m=/\[\s*(?:照片|图片)\s*[：:]\s*([^\]]+)\]/.exec(s);
+  if(m&&m[1])return m[1].trim();
+  return '';
+}
+function storeImage(url){
+  var g=ghCfg();
+  if(!g.repo||!g.token)return Promise.resolve(url);
+  if(String(url).indexOf('data:')!==0)return Promise.resolve(url);
+  return shrink(url,900,0.82).then(function(d){
+    return ghUpload(d).then(function(u){return u})['catch'](function(){return d});
+  });
+}
+
+/* ============================================================
+   5. 接收按钮：点笑脸才拉一条对方消息
+   ============================================================ */
+function onReceive(){
+  var c=curRoomContact();
+  if(!c){toast('先进一个聊天');return}
+  if(!window.__v41Reply){toast('聊天接口未就绪');return}
+  if(window.__v41Busy&&window.__v41Busy()){toast('对方正在回…');return}
+  var rid=c.id;
+  window.__v41Reply(c).then(function(txt){
+    var parts=splitBubbles(txt);
+    if(!parts.length)return;
+    var base=Date.now();
+    var a=A();
+    var live=a.get(rid);if(!live)return;
+    parts.forEach(function(s,i){live.msgs.push({who:'ta',text:s,at:base+i*350})});
+    a.save();
+    refresh(live);
+    var scene=imgSceneOf(txt);
+    if(scene){
+      toast('对方在发照片…');
+      genImage(scene).then(function(u){
+        return storeImage(u).then(function(finalUrl){
+          var l2=A().get(rid);if(!l2)return;
+          l2.msgs.push({who:'ta',img:finalUrl,at:Date.now()});
+          A().save();
+          refresh(l2);
+        });
+      })['catch'](function(err){toast('生图失败：'+err)});
+    }
+  })['catch'](function(err){
+    if(String(err)!=='未配置 API')toast('接收失败：'+err);
+  });
+}
+
+/* ============================================================
+   6. 加号面板
+   ============================================================ */
+var ICONS={
+  transfer:'<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.4"/><path d="M12 9v6M9.6 10.6h4.8M9.6 13.4h4.8"/></svg>',
+  voice:'<svg viewBox="0 0 24 24"><rect x="9" y="3.2" width="6" height="10.4" rx="3"/><path d="M5.6 11.6a6.4 6.4 0 0 0 12.8 0M12 18v2.8M9.4 20.8h5.2"/></svg>',
+  gift:'<svg viewBox="0 0 24 24"><rect x="3" y="8.6" width="18" height="11.4" rx="2"/><path d="M3 12.6h18M12 8.6V20"/><path d="M12 8.6S10.4 4 8.2 4a2.2 2.2 0 0 0 0 4.4h7.6a2.2 2.2 0 0 0 0-4.4C13.6 4 12 8.6 12 8.6z"/></svg>',
+  album:'<svg viewBox="0 0 24 24"><rect x="3.2" y="4.4" width="17.6" height="15.2" rx="2.4"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="M4 17.2l4.8-4.4 3.4 3 3-2.6 4.8 4"/></svg>',
+  music:'<svg viewBox="0 0 24 24"><circle cx="7" cy="17.4" r="2.6"/><circle cx="17.4" cy="15.4" r="2.6"/><path d="M9.6 17.4V6.6L20 4.8v10.6"/></svg>',
+  help:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .9-1 1.7"/><circle cx="12" cy="16.6" r=".9" fill="currentColor" stroke="none"/></svg>'
+};
+var PLUS_ITEMS=[
+  {k:'transfer',n:'转账'},
+  {k:'voice',n:'语音'},
+  {k:'gift',n:'礼物'},
+  {k:'album',n:'相册'},
+  {k:'music',n:'音乐'},
+  {k:'help',n:'帮助'}
+];
+function ensurePlus(){
+  var box=$id('v43Plus');
+  if(box)return box;
+  var mask=document.createElement('div');
+  mask.className='v43-mask';mask.id='v43PlusMask';
+  document.body.appendChild(mask);
+  box=document.createElement('div');
+  box.className='v43-plus';box.id='v43Plus';
+  var grid='';
+  PLUS_ITEMS.forEach(function(it){
+    grid+='<button class="v43-item" data-v43="plus" data-k="'+it.k+'"><span class="v43-ib">'+ICONS[it.k]+'</span><span>'+it.n+'</span></button>';
+  });
+  box.innerHTML='<div class="v43-grid">'+grid+'</div>';
+  document.body.appendChild(box);
+  mask.addEventListener('click',closePlus);
+  return box;
+}
+function openPlus(){
+  var box=ensurePlus();
+  $id('v43PlusMask').classList.add('show');
+  box.classList.add('show');
+}
+function closePlus(){
+  var box=$id('v43Plus'),mask=$id('v43PlusMask');
+  if(mask)mask.classList.remove('show');
+  if(box)box.classList.remove('show');
+}
+function pickAlbum(){
+  var f=$id('v43File');
+  if(!f){
+    f=document.createElement('input');
+    f.type='file';f.accept='image/*';f.id='v43File';f.style.display='none';
+    document.body.appendChild(f);
+    f.onchange=function(){
+      var file=this.files&&this.files[0];
+      this.value='';
+      if(!file)return;
+      var rd=new FileReader();
+      rd.onload=function(){
+        var raw=String(rd.result||'');
+        shrink(raw,900,0.82).then(function(d){
+          return storeImage(d).then(function(u){
+            var c=curRoomContact();
+            if(!c){toast('先进一个聊天');return}
+            c.msgs.push({who:'me',img:u,at:Date.now()});
+            A().save();
+            refresh(c);
+          });
+        })['catch'](function(){toast('图片处理失败')});
+      };
+      rd.readAsDataURL(file);
+    };
+  }
+  f.click();
+}
+
+/* ============================================================
+   7. 存储占用 / 清理
+   ============================================================ */
+function usage(){
+  var total=0,items=[];
+  try{
+    for(var i=0;i<localStorage.length;i++){
+      var k=localStorage.key(i);
+      var v=localStorage.getItem(k)||'';
+      var n=(String(k).length+v.length)*2;
+      total+=n;
+      items.push({k:k,n:n});
+    }
+  }catch(e){}
+  items.sort(function(a,b){return b.n-a.n});
+  return {total:total,items:items};
+}
+function mb(n){return (n/1048576).toFixed(2)+' MB'}
+function ensureSheet(){
+  var mask=$id('v40Mask'),sheet=$id('v40Sheet');
+  if(!mask){mask=document.createElement('div');mask.className='v40-mask';mask.id='v40Mask';document.body.appendChild(mask)}
+  if(!sheet){sheet=document.createElement('div');sheet.className='v40-sheet';sheet.id='v40Sheet';document.body.appendChild(sheet)}
+  return [mask,sheet];
+}
+function openStorage(){
+  var ref=ensureSheet(),mask=ref[0],sheet=ref[1];
+  var u=usage();
+  var g=ghCfg();
+  var pct=Math.min(100,Math.round(u.total/(5*1048576)*100));
+  var top=u.items.slice(0,4).map(function(it){
+    var name=it.k==='airp_chat_contacts_v33'?'联系人与聊天':(it.k==='airp_api_presets_v24'?'API 预设':(it.k==='airp_img_prompts_v24'?'生图提示词':it.k));
+    return '<div class="v40-row" style="padding:9px 0;font-size:13.5px"><span>'+esc(name)+'</span><div class="v40-right"><em>'+mb(it.n)+'</em></div></div>';
+  }).join('');
+  sheet.innerHTML='<h3>存储占用</h3>'
+    +'<div class="v43-usage">本机已用 '+mb(u.total)+' / 上限约 5 MB（'+pct+'%）</div>'
+    +'<div class="v43-bar"><i style="width:'+pct+'%"></i></div>'
+    +top
+    +'<input id="v43GhRepo" placeholder="GitHub 仓库，如 71931/Uniove-assets" value="'+esc(g.repo)+'">'
+    +'<input id="v43GhToken" placeholder="GitHub Token（只存本机）" value="'+esc(g.token)+'">'
+    +'<div class="v43-btns"><button id="v43SaveGh" class="primary">保存图床</button><button id="v43Move">图片搬到图床</button></div>'
+    +'<div class="v43-btns"><button id="v43Zip">本机压缩</button><button id="v43ClearImg">清空聊天图片</button></div>'
+    +'<div class="v43-btns"><button id="v43Close">关闭</button></div>';
+  mask.classList.add('show');sheet.classList.add('show');
+  mask.onclick=function(){mask.classList.remove('show');sheet.classList.remove('show')};
+  $id('v43Close').onclick=function(){mask.classList.remove('show');sheet.classList.remove('show')};
+  $id('v43SaveGh').onclick=function(){
+    setGhCfg({repo:String($id('v43GhRepo').value||'').trim(),token:String($id('v43GhToken').value||'').trim(),branch:'main'});
+    toast('图床已保存，之后新图片自动上传');
+  };
+  $id('v43Zip').onclick=zipAllImages(function(msg){toast(msg);openStorage()});
+  $id('v43Move').onclick=function(){moveToHosting(function(msg){toast(msg);openStorage()})};
+  $id('v43ClearImg').onclick=function(){
+    if(!window.confirm('删除所有聊天里的图片？（文字保留）'))return;
+    var a=A();
+    var arr=a.contacts?a.contacts():[];
+    var n=0;
+    arr.forEach(function(c){
+      (c.msgs||[]).forEach(function(m){if(m.img){delete m.img;n++}});
+      if(c.moments)c.moments.forEach(function(mo){if(mo.img){delete mo.img;n++}});
+    });
+    a.save();
+    toast('已清除 '+n+' 张图片');
+    mask.classList.remove('show');sheet.classList.remove('show');
+    refresh(curRoomContact());
+  };
+}
+function moveToHosting(done){
+  var g=ghCfg();
+  if(!g.repo||!g.token){done('先填 GitHub Token 并保存');return}
+  var a=A();
+  var arr=a.contacts?a.contacts():[];
+  var jobs=[];
+  arr.forEach(function(c){
+    if(c.avatar&&String(c.avatar).indexOf('data:')===0)jobs.push({o:c,k:'avatar',max:260,q:0.8});
+    if(c.refImg&&String(c.refImg).indexOf('data:')===0)jobs.push({o:c,k:'refImg',max:720,q:0.78});
+    (c.moments||[]).forEach(function(mo){if(mo.img&&String(mo.img).indexOf('data:')===0)jobs.push({o:mo,k:'img',max:720,q:0.78})});
+    (c.msgs||[]).forEach(function(m){if(m.img&&String(m.img).indexOf('data:')===0)jobs.push({o:m,k:'img',max:720,q:0.78})});
+  });
+  if(!jobs.length){done('本机没有可搬走的图片');return}
+  var i=0,ok=0,fail=0;
+  (function next(){
+    if(i>=jobs.length){
+      a.save();
+      done('已搬 '+ok+' 张到图床'+(fail?('，失败 '+fail+' 张'):''));
+      return;
+    }
+    var j=jobs[i++];
+    shrink(String(j.o[j.k]),j.max,j.q)
+      .then(function(d){return ghUpload(d)})
+      .then(function(u){j.o[j.k]=u;ok++})
+      .catch(function(){fail++})
+      .then(function(){
+        if(i===jobs.length||i%3===0)toast('搬运中 '+i+'/'+jobs.length);
+        setTimeout(next,60);
+      });
+  })();
+}
+function zipAllImages(done){
+  return function(){
+    var a=A();
+    var arr=a.contacts?a.contacts():[];
+    var jobs=[];
+    arr.forEach(function(c){
+      if(c.avatar&&String(c.avatar).indexOf('data:')===0&&c.avatar.length>60000){
+        jobs.push(shrink(c.avatar,240,0.8).then(function(d){c.avatar=d}));
+      }
+      if(c.refImg&&String(c.refImg).indexOf('data:')===0&&c.refImg.length>60000){
+        jobs.push(shrink(c.refImg,720,0.78).then(function(d){c.refImg=d}));
+      }
+      (c.moments||[]).forEach(function(mo){
+        if(mo.img&&String(mo.img).indexOf('data:')===0&&mo.img.length>60000){
+          jobs.push(shrink(mo.img,720,0.78).then(function(d){mo.img=d}));
+        }
+      });
+    });
+    if(!jobs.length){done('没有需要压缩的图片');return}
+    Promise.all(jobs).then(function(){
+      a.save();
+      done('已压缩 '+jobs.length+' 张图片');
+    })['catch'](function(){done('压缩失败')});
+  };
+}
+
+/* ============================================================
+   8. 事件
+   ============================================================ */
+document.addEventListener('click',function(e){
+  var t=e.target;
+  if(!t||!t.closest)return;
+
+  var rb=t.closest('#receiveMessageBtn');
+  if(rb){
+    e.preventDefault();
+    closePlus();
+    onReceive();
+    return;
+  }
+  var sb=t.closest('#sendMessageBtn');
+  if(sb){
+    if(sb.hasAttribute('data-empty')){e.preventDefault();openPlus();}
+    return;
+  }
+  var el=t.closest('[data-v43]');
+  if(!el)return;
+  var act=el.getAttribute('data-v43');
+  if(act==='storage'){
+    e.preventDefault();
+    var menus=document.querySelectorAll('.v38-menu.show');
+    for(var i=0;i<menus.length;i++)menus[i].classList.remove('show');
+    openStorage();
+    return;
+  }
+  if(act==='plus'){
+    e.preventDefault();
+    var k=el.getAttribute('data-k');
+    closePlus();
+    if(k==='album'){pickAlbum();return}
+    if(k==='transfer'){toast('转账：这里先占位，后面接支付');return}
+    if(k==='voice'){toast('语音：先按住说话，后面接语音');return}
+    if(k==='gift'){toast('礼物：待接礼物面板');return}
+    if(k==='music'){toast('音乐：待接音乐分享');return}
+    if(k==='help'){toast('帮助：微信式聊天操作说明');return}
+    return;
+  }
+},true);
+
+window.__v43={
+  shrink:shrink,
+  split:splitBubbles,
+  receive:onReceive,
+  genImage:genImage,
+  gh:ghCfg,
+  setGh:setGhCfg,
+  usage:usage,
+  storage:openStorage
+};
 })();
 </script>
