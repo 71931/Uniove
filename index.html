@@ -4058,6 +4058,34 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 .v33-flist{display:flex;flex-direction:column;gap:10px;padding:12px 14px 18px;box-sizing:border-box;width:100%}
 #pane-friend .v33-card{width:100%}
 #pane-friend .v33-slide{cursor:pointer}
+/* ===== v37 聊天内页：微信风格（双方头像 / 绿色气泡 / 灰底） ===== */
+.v37-room{position:fixed;inset:0;z-index:9200;background:#EDEDED;display:none;flex-direction:column}
+.v37-room.show{display:flex}
+.v37-h{display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 12px 6px;background:#F7F7F7;border-bottom:1px solid #E5E5E5;flex-shrink:0;min-height:44px}
+.v37-back{width:30px;height:30px;border:0;background:transparent;padding:0;display:grid;place-items:center;color:#111;flex:0 0 auto}
+.v37-back svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.v37-title{flex:1;text-align:center;font-size:17px;font-weight:500;color:#111;letter-spacing:.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v37-more{width:30px;height:30px;border:0;background:transparent;padding:0;display:grid;place-items:center;color:#111;flex:0 0 auto}
+.v37-more svg{width:20px;height:20px;fill:currentColor;stroke:none}
+.v37-msgs{flex:1;overflow-y:auto;padding:12px 12px 16px;display:flex;flex-direction:column;gap:14px;background:#EDEDED}
+.v37-row{display:flex;align-items:flex-start;gap:9px;max-width:100%}
+.v37-row.me{justify-content:flex-end}
+.v37-row.ta{justify-content:flex-start}
+.v37-av{width:40px;height:40px;border-radius:5px;overflow:hidden;flex:0 0 auto;background:#fff;display:grid;place-items:center}
+.v37-av img{width:100%;height:100%;object-fit:cover;display:block}
+.v37-av svg{width:22px;height:22px;fill:none;stroke:#c0c4cc;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.v37-bubble{position:relative;max-width:calc(100% - 100px);padding:9px 12px;border-radius:5px;font-size:15px;line-height:1.5;letter-spacing:.2px;word-break:break-word}
+.v37-row.me .v37-bubble{background:#95EC69;color:#111}
+.v37-row.ta .v37-bubble{background:#fff;color:#111}
+.v37-time{align-self:center;font-size:12px;color:#9a9a9a;letter-spacing:.3px;padding:2px 0}
+.v37-empty{margin:auto;color:#9a9a9a;font-size:13.5px;letter-spacing:.4px}
+.v37-bar{display:flex;align-items:center;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#F7F7F7;border-top:1px solid #E5E5E5;flex-shrink:0}
+.v37-ic{width:32px;height:32px;border:0;background:transparent;padding:0;display:grid;place-items:center;color:#3b3b3b;flex:0 0 auto}
+.v37-ic svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.v37-iw{flex:1;min-width:0;background:#fff;border-radius:5px;display:flex;align-items:center;padding:0 10px;height:38px}
+.v37-iw input{flex:1;min-width:0;border:0;outline:none;background:transparent;font-size:15px;color:#111;font-family:inherit;height:100%}
+.v37-iw input::placeholder{color:#b2b6bd}
+.v37-ic.v37-send-on{width:auto;min-width:52px;height:32px;padding:0 13px;border-radius:5px;background:#07C160;color:#fff;font-size:14.5px;font-weight:500;letter-spacing:.5px;line-height:32px}
 /* 聊天内页 */
 .v33-room{position:fixed;inset:0;z-index:9200;background:#fff;display:none;flex-direction:column}
 .v33-room.show{display:flex}
@@ -4079,6 +4107,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 .v33-ibar input{flex:1;height:40px;border:1px solid #d0d0d0;border-radius:20px;padding:0 14px;font-size:13.5px;outline:none;font-family:inherit;color:#111;box-sizing:border-box}
 .v33-ibar input:focus{border-color:#101a31}
 .v33-ibar button{height:40px;padding:0 17px;border:0;border-radius:20px;background:#101a31;color:#fff;font-size:13px;font-family:inherit;letter-spacing:.4px}
+
 </style>
 <script id="v33-js">
 (function(){
@@ -4235,35 +4264,83 @@ function createContact(){
 
 /* ---------- 聊天内页 ---------- */
 var room=null;
+function myAvatarHTML(){
+  var d=null;
+  try{if(typeof avatarData!=='undefined')d=avatarData}catch(e){}
+  if(!d){try{d=window.avatarData||null}catch(e){}}
+  if(d)return '<img src="'+esc(d)+'" alt="">';
+  var el=document.getElementById('headerAvatar');
+  if(el&&el.querySelector('img'))return el.innerHTML;
+  return AV_SVG;
+}
 function ensureRoom(){
   if(room)return room;
   room=document.createElement('div');
-  room.className='v33-room';
+  room.className='v37-room';
   room.innerHTML=''
-    +'<div class="v33-rh">'
-      +'<button class="v33-rback" data-v33="roomback"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button>'
-      +'<div class="v33-rav" id="v33Rav"></div>'
-      +'<div class="v33-rmain"><div class="v33-rn" id="v33Rn"></div><div class="v33-rs" id="v33Rs"></div></div>'
+    +'<div class="v37-h">'
+      +'<button class="v37-back" data-v33="roomback"><svg viewBox="0 0 24 24"><path d="M15 4.5 7.5 12 15 19.5"/></svg></button>'
+      +'<div class="v37-title" id="v37Rn"></div>'
+      +'<button class="v37-more" aria-label="更多"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>'
     +'</div>'
-    +'<div class="v33-msgs" id="v33Msgs"></div>'
-    +'<div class="v33-ibar"><input id="v33Input" placeholder="说点什么…" autocomplete="off"><button data-v33="send">发送</button></div>';
+    +'<div class="v37-msgs" id="v33Msgs"></div>'
+    +'<div class="v37-bar">'
+      +'<button class="v37-ic" aria-label="语音"><svg viewBox="0 0 24 24"><rect x="9" y="3.2" width="6" height="10.4" rx="3"/><path d="M5.6 11.6a6.4 6.4 0 0 0 12.8 0M12 18v3M9.5 21h5"/></svg></button>'
+      +'<div class="v37-iw"><input id="v33Input" placeholder="可按住 转文字" autocomplete="off"></div>'
+      +'<button class="v37-ic" aria-label="表情"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><circle cx="9.2" cy="10.1" r="1"/><circle cx="14.8" cy="10.1" r="1"/><path d="M8.4 14.4c.9 1.3 2.1 2 3.6 2s2.7-.7 3.6-2"/></svg></button>'
+      +'<button class="v37-ic" data-v33="send" aria-label="发送"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 8v8M8 12h8"/></svg></button>'
+    +'</div>';
   document.body.appendChild(room);
   return room;
 }
+function timeLabel(at){
+  var d=new Date(Number(at)||Date.now());
+  var h=d.getHours(),m=d.getMinutes();
+  return (h<10?'0':'')+h+':'+(m<10?'0':'')+m;
+}
 function renderMsgs(c){
   var box=$id('v33Msgs');
-  var av=$id('v33Rav');
-  if(av)av.innerHTML=c.avatar?'<img src="'+esc(c.avatar)+'" alt="">':AV_SVG;
-  var nm=$id('v33Rn');if(nm)nm.textContent=c.name||'未命名';
-  var gs=$id('v33Rs');if(gs)gs.textContent=(c.gender||'')+' · 聊友';
+  var nm=$id('v37Rn');if(nm)nm.textContent=c.name||'未命名';
   if(!box)return;
-  if(!c.msgs||!c.msgs.length){box.innerHTML='<div class="v33-rempty">还没有消息，说点什么吧</div>';return}
+  var mine=myAvatarHTML();
+  var ta=c.avatar?'<img src="'+esc(c.avatar)+'" alt="">':AV_SVG;
+  if(!c.msgs||!c.msgs.length){
+    box.innerHTML='<div class="v37-empty">还没有消息</div>';
+    return;
+  }
   var h='';
+  var lastAt=0;
   c.msgs.forEach(function(m){
-    h+='<div class="v33-bubble '+(m.who==='ta'?'ta':'me')+'">'+esc(m.text)+'</div>';
+    var at=Number(m.at||0);
+    if(!lastAt||at-lastAt>300000){
+      h+='<div class="v37-time">'+timeLabel(at)+'</div>';
+    }
+    lastAt=at;
+    if(m.who==='ta'){
+      h+='<div class="v37-row ta"><div class="v37-av">'+ta+'</div><div class="v37-bubble">'+esc(m.text)+'</div></div>';
+    }else{
+      h+='<div class="v37-row me"><div class="v37-bubble">'+esc(m.text)+'</div><div class="v37-av">'+mine+'</div></div>';
+    }
   });
   box.innerHTML=h;
   box.scrollTop=box.scrollHeight;
+}
+function bindBar(){
+  var inp=$id('v33Input');
+  if(!inp||inp.__v37bar)return;
+  inp.__v37bar=1;
+  inp.addEventListener('input',function(){syncBar()});
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();sendMsg()}
+  });
+}
+function syncBar(){
+  var inp=$id('v33Input');
+  var btn=room?room.querySelector('.v37-ic[data-v33="send"]'):null;
+  if(!inp||!btn)return;
+  var has=!!(inp.value||'').trim();
+  btn.classList.toggle('v37-send-on',has);
+  btn.innerHTML=has?'发送':'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 8v8M8 12h8"/></svg>';
 }
 function openRoom(id){
   var c=byId(id);
@@ -4271,6 +4348,8 @@ function openRoom(id){
   var r=ensureRoom();
   r.setAttribute('data-id',id);
   renderMsgs(c);
+  bindBar();
+  syncBar();
   r.classList.add('show');
 }
 function closeRoom(){
@@ -4288,6 +4367,7 @@ function sendMsg(){
   inp.value='';
   save();
   renderMsgs(c);
+  syncBar();
   renderList();
 }
 
@@ -4466,4 +4546,5 @@ function boot(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
+
 </script>
