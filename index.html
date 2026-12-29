@@ -774,6 +774,151 @@ html.dark-mode .v48-avask { background: #2A2A2A; color: #D0D0D0; }
 .v48-avask-b button.primary { background: #07C160; color: #fff; }
 
 </style>
+<style id="v50-css">
+/* ===== v50 私人页面（点对方头像打开） ===== */
+#v50xs{--x-bg:#fff;--x-text:#0f1419;--x-sub:#536471;--x-line:#eff3f4;--x-dim:#f7f9f9;--x-blue:#1d9bf0;--x-hi:#e8f0fb;--x-wx:#f2f2f2;
+  position:fixed;inset:0;z-index:99990;background:var(--x-bg);color:var(--x-text);
+  display:flex;flex-direction:column;overflow:hidden;
+  transform:translateX(100%);transition:transform .26s cubic-bezier(.2,.7,.2,1);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;
+  -webkit-tap-highlight-color:transparent}
+#v50xs.show{transform:none}
+html.dark-mode #v50xs{--x-bg:#000;--x-text:#e7e9ea;--x-sub:#71767b;--x-line:#2f3336;--x-dim:#16181c;--x-hi:#16283b;--x-wx:#111}
+.v50-bar{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--x-line);background:var(--x-bg);position:relative;z-index:2}
+.v50-back,.v50-close{width:34px;height:34px;border:0;background:transparent;border-radius:50%;display:grid;place-items:center;cursor:pointer;padding:0;flex:0 0 auto}
+.v50-back:active,.v50-close:active{background:var(--x-dim)}
+.v50-back svg{width:20px;height:20px;stroke:var(--x-text);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.v50-close svg{width:16px;height:16px;stroke:var(--x-sub);fill:none;stroke-width:2;stroke-linecap:round}
+.v50-bartitle{flex:1;min-width:0;font-size:15.5px;font-weight:700;line-height:1.2}
+.v50-bartitle small{display:block;font-weight:400;font-size:11px;color:var(--x-sub);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v50-scroll{flex:1;overflow-y:auto;padding:12px 14px 46px;-webkit-overflow-scrolling:touch}
+
+/* 头像 */
+.v50-av{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:0 0 auto;display:block;background:#d9d9d9}
+.v50-avph{display:grid;place-items:center;font-size:17px;font-weight:600;color:#fff;background:#8a8a8a}
+
+/* 推文 */
+.v50-tw{padding:2px 0 4px}
+.v50-twh{display:flex;gap:10px;align-items:flex-start}
+.v50-who{min-width:0;padding-top:1px}
+.v50-who b{display:block;font-size:15px;font-weight:700;line-height:1.25;word-break:break-word}
+.v50-who .hd{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--x-sub);margin-top:2px}
+.v50-lock{width:13px;height:13px;stroke:var(--x-sub);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.v50-twtxt{margin:13px 2px 0;font-size:17px;line-height:1.52;white-space:pre-wrap;word-break:break-word}
+.v50-twmeta{display:flex;gap:7px;align-items:center;margin:13px 2px 0;font-size:13px;color:var(--x-sub);flex-wrap:wrap}
+.v50-twmeta b{color:var(--x-text);font-weight:600}
+.v50-twact{display:flex;justify-content:space-between;margin:11px 2px 0;padding:10px 2px;border-top:1px solid var(--x-line);border-bottom:1px solid var(--x-line)}
+.v50-twact div{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--x-sub)}
+.v50-twact svg{width:17px;height:17px;stroke:var(--x-sub);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* 回复卡 */
+.v50-rp{margin:12px 0 2px;padding:12px;border:1px solid var(--x-line);border-radius:16px;background:var(--x-dim)}
+.v50-rph{display:flex;align-items:baseline;gap:6px;font-size:13.5px;flex-wrap:wrap}
+.v50-rph b{font-weight:700}
+.v50-rph span{color:var(--x-sub);font-size:12.5px}
+.v50-rpto{font-size:12.5px;color:var(--x-sub);margin-top:3px}
+.v50-rpto i{color:var(--x-blue);font-style:normal}
+.v50-rptxt{font-size:14px;line-height:1.52;margin-top:7px;white-space:pre-wrap;word-break:break-word}
+.v50-rplike{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--x-sub);margin-top:9px}
+.v50-rplike svg{width:14px;height:14px;stroke:var(--x-sub);fill:none;stroke-width:1.8}
+
+/* 折叠分区 */
+.v50-sec{margin-top:13px;border:1px solid var(--x-line);border-radius:18px;overflow:hidden;background:var(--x-bg)}
+.v50-sech{width:100%;display:flex;align-items:center;gap:8px;padding:14px;border:0;background:transparent;font-size:14.5px;font-weight:700;color:var(--x-text);cursor:pointer;text-align:left;font-family:inherit}
+.v50-sech:active{background:var(--x-dim)}
+.v50-sech i{font-style:normal;font-size:11.5px;font-weight:600;color:var(--x-sub);background:var(--x-dim);border-radius:999px;padding:1px 7px}
+html.dark-mode .v50-sech i{background:#1e2226}
+.v50-sech .sp{flex:1}
+.v50-sech svg.chev{width:15px;height:15px;stroke:var(--x-sub);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .22s}
+.v50-sec.open .v50-sech svg.chev{transform:rotate(90deg)}
+.v50-secb{display:none;padding:0 14px 14px}
+.v50-sec.open .v50-secb{display:block}
+
+/* 提问箱 */
+.v50-stories{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.v50-stories::-webkit-scrollbar{display:none}
+.v50-story{flex:0 0 84%;scroll-snap-align:start;border:1px solid var(--x-line);border-radius:16px;padding:12px;box-sizing:border-box}
+.v50-sth{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--x-sub)}
+.v50-sth .v50-av{width:22px;height:22px;border:1.5px solid var(--x-blue)}
+.v50-sth .sq{width:22px;height:22px;border-radius:6px;object-fit:cover;flex:0 0 auto;background:#d9d9d9}
+.v50-sth b{color:var(--x-text);font-weight:600;margin-left:2px;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v50-q{margin-top:9px;font-size:13px;color:var(--x-sub);line-height:1.45}
+.v50-a{margin-top:5px;font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.v50-del{color:var(--x-sub);text-decoration:line-through;opacity:.9}
+.v50-more{margin-top:10px;padding:9px 10px;border-radius:12px;background:var(--x-dim);font-size:13px}
+.v50-more span{display:block;color:var(--x-sub);font-size:12.5px;line-height:1.45}
+.v50-more em{display:block;font-style:normal;margin-top:5px;line-height:1.5}
+.v50-black{display:inline-block;margin-top:5px;padding:2px 5px;border-radius:4px;background:#0a0a0a;color:transparent;font-size:14px;line-height:1.4;user-select:none;-webkit-user-select:none}
+.v50-song{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:5px 10px;border-radius:999px;background:var(--x-hi);color:var(--x-blue);font-size:11.5px;max-width:100%}
+.v50-song svg{width:13px;height:13px;stroke:var(--x-blue);fill:none;stroke-width:1.8;flex:0 0 auto}
+.v50-song span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 告解室 */
+.v50-cf{font-size:13.5px}
+.v50-cfbar{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--x-sub);padding-bottom:10px;border-bottom:1px solid var(--x-line);flex-wrap:wrap}
+.v50-cfbar b{color:#3eb575;font-weight:600}
+.v50-cfbar em{font-style:normal;color:var(--x-text);font-weight:600}
+.v50-line{display:flex;gap:8px;padding:9px 0;align-items:flex-start;border-bottom:1px solid var(--x-line)}
+.v50-line:last-child{border-bottom:0}
+.v50-line .n{flex:0 0 auto;max-width:32%;font-size:11px;color:var(--x-sub);padding-top:3px;word-break:break-all;line-height:1.35}
+.v50-line p{margin:0;flex:1;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.v50-line.g p{color:var(--x-sub)}
+.v50-line.priest .n{color:#b58b3b;font-weight:600}
+.v50-line.priest p{font-family:"Noto Serif SC","Songti SC","STSong",serif;letter-spacing:.2px}
+
+/* 微信 */
+.v50-wx{border-radius:16px;overflow:hidden;background:var(--x-wx);padding:0 0 14px}
+.v50-wxbar{display:flex;align-items:center;justify-content:center;position:relative;padding:11px 12px;background:rgba(0,0,0,.045);font-size:14px;font-weight:600}
+html.dark-mode .v50-wxbar{background:#1e1e1e}
+.v50-wxbar .bd{position:absolute;left:10px;font-size:17px;color:var(--x-sub);line-height:1}
+.v50-wxtime{text-align:center;font-size:10.5px;color:var(--x-sub);margin:12px 0 5px}
+.v50-wxm{display:flex;gap:8px;padding:0 12px;align-items:flex-start;margin-top:8px}
+.v50-wxm .v50-av{width:32px;height:32px;font-size:13px}
+.v50-wxm p{margin:0;max-width:78%;padding:9px 11px;border-radius:10px;font-size:14px;line-height:1.55;white-space:pre-wrap;word-break:break-word;background:#fff;color:#111}
+html.dark-mode .v50-wxm p{background:#2c2c2c;color:#d5d5d5}
+.v50-wxm.me{flex-direction:row-reverse}
+.v50-wxm.me p{background:#95ec69;color:#111}
+.v50-wxtip{display:flex;gap:6px;align-items:flex-start;margin:9px 12px 0;font-size:11px;color:var(--x-sub);line-height:1.5}
+.v50-wxtip i{flex:0 0 auto;width:15px;height:15px;border-radius:50%;background:#fa5151;color:#fff;font-size:10px;font-style:normal;display:grid;place-items:center;margin-top:1px}
+.v50-wxdraft{margin:12px 12px 0;padding:10px 12px;border-radius:8px;background:#fff;color:#8b8b8b;font-size:13.5px;display:flex;align-items:center;gap:5px;min-height:20px}
+html.dark-mode .v50-wxdraft{background:#2c2c2c;color:#7d7d7d}
+.v50-caret{width:1.5px;height:15px;background:var(--x-blue);animation:v50blink 1s steps(1) infinite;flex:0 0 auto}
+@keyframes v50blink{50%{opacity:0}}
+
+/* 搜索 */
+.v50-srbox{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:999px;background:var(--x-dim);color:var(--x-text);font-size:14.5px}
+html.dark-mode .v50-srbox{background:#1e2226}
+.v50-srbox svg{width:16px;height:16px;stroke:var(--x-sub);fill:none;stroke-width:1.9;stroke-linecap:round;flex:0 0 auto}
+.v50-srbox span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v50-sg{display:flex;align-items:center;gap:9px;padding:11px 4px;border-bottom:1px solid var(--x-line);font-size:14px;color:var(--x-text)}
+.v50-sg svg{width:15px;height:15px;stroke:var(--x-sub);fill:none;stroke-width:1.9;stroke-linecap:round;flex:0 0 auto}
+.v50-sg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v50-sracc{display:flex;gap:10px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--x-line)}
+.v50-sracc .v50-av{width:40px;height:40px}
+.v50-sracc b{display:block;font-size:14px}
+.v50-sracc span{display:block;font-size:12.5px;color:var(--x-sub);margin-top:1px}
+.v50-sracc em{display:inline-block;margin-top:4px;font-style:normal;font-size:11px;color:var(--x-blue);background:var(--x-hi);border-radius:999px;padding:1px 7px}
+.v50-hist{display:flex;align-items:center;gap:9px;padding:11px 4px;font-size:13.5px;color:var(--x-sub)}
+.v50-hist svg{width:15px;height:15px;stroke:var(--x-sub);fill:none;stroke-width:1.8;stroke-linecap:round;flex:0 0 auto}
+.v50-hist span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 停用账号 */
+.v50-dc{padding-top:2px}
+.v50-dcnote{font-size:11px;color:var(--x-sub);margin:10px 0 12px;font-family:"SF Mono",Menlo,"Courier New",monospace;letter-spacing:.2px;line-height:1.6}
+.v50-dclist{border:1px solid var(--x-line);border-radius:14px;overflow:hidden}
+.v50-dcli{display:flex;gap:9px;padding:11px 12px;font-size:13.5px;line-height:1.5;border-top:1px solid var(--x-line)}
+.v50-dcli:first-child{border-top:0}
+.v50-dcli i{flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:var(--x-sub);margin-top:7px;font-style:normal}
+.v50-dcli.last{color:#fa5151}
+.v50-dcli.last i{background:#fa5151}
+.v50-dcreason{margin-top:12px;padding:11px 12px;border-radius:14px;background:var(--x-dim);font-size:13.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.v50-dcreason span{display:block;font-size:10.5px;color:var(--x-sub);margin-bottom:5px;letter-spacing:.4px}
+.v50-dcend{margin-top:12px;font-size:11.5px;color:var(--x-sub);text-align:center;font-family:"SF Mono",Menlo,"Courier New",monospace}
+
+/* 空态 */
+.v50-empty{padding:56px 22px;text-align:center;color:var(--x-sub);font-size:13.5px;line-height:1.8}
+.v50-empty b{display:block;font-size:15px;color:var(--x-text);margin-bottom:8px;font-weight:600}
+</style>
 </head>
 <body><div class="app">
 <header class="header"><div class="header-row">
@@ -9930,46 +10075,14 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     return s.length > n ? s.slice(0, n) + '…' : s;
   }
 
-  /* ---------------- 心声：中央弹窗 ---------------- */
-  function showThought(txt) {
-    if (!txt) return;
-    var old = document.getElementById('v49th');
-    if (old && old.parentNode) old.parentNode.removeChild(old);
-    var m = document.createElement('div');
-    m.id = 'v49th';
-    m.className = 'v49-thmask';
-    m.innerHTML = '<div class="v49-thcard"><b>TA 的心声</b><p>' + esc(txt) + '</p><span class="v49-thclose">知道了</span></div>';
-    document.body.appendChild(m);
-    m.addEventListener('click', function (ev) {
-      if (ev.target === m || (ev.target.className || '') === 'v49-thclose') {
-        if (m.parentNode) m.parentNode.removeChild(m);
-      }
-    });
-    clearTimeout(showThought._t);
-    showThought._t = setTimeout(function () {
-      if (m.parentNode) m.parentNode.removeChild(m);
-    }, 9000);
-  }
-  window.__v49Thought = showThought;
-
+  /* ---------------- 心声：只存起来，不进聊天界面 ---------------- */
+  /* v50：不再自动弹窗、不再出现在聊天流里，只有点对方头像打开 TA 的私人页面才看得到。 */
   function saveThought(txt) {
     if (!txt) return;
     var c = cur();
     if (c) { c.thoughts = { voice: txt, at: Date.now() }; curSave(c); }
-    showThought(txt);
   }
-
-  /* 点标题看最近一次心声 */
-  document.addEventListener('click', function (e) {
-    var t = e.target && e.target.closest ? e.target.closest('.v38-title') : null;
-    if (!t) return;
-    var c = cur();
-    if (c && c.thoughts && c.thoughts.voice) {
-      e.preventDefault();
-      e.stopPropagation();
-      showThought(c.thoughts.voice);
-    }
-  }, true);
+  window.__v49Thought = function () { };
 
   /* ---------------- 在回复进入聊天之前清洗标记 ---------------- */
   var PEND = null;
@@ -10312,11 +10425,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
   }, true);
 
   /* ---------------- 给模型的写法约定 ---------------- */
-  var RULE = '\n\n【对话里的额外写法，必须遵守】\n'
-    + '1) 引用回复：想引用对方说过的话时，在回复最前面写 [quote]对方原话里的连续片段[/quote]，片段照抄，不超过二十个字。\n'
-    + '2) 心声：每次回复前可以写一条 [thoughts voice="你此刻真实的内心想法，第一人称，不超过40字"]，这条不会显示给对方。\n'
-    + '3) 换头像：想把刚收到或刚生成的照片设成头像时，在回复里单独写 [换头像]。\n'
-    + '4) 除以上三种写法，回复正文里不要出现任何方括号标记。';
+  var RULE = "【对话里的额外写法，必须遵守】\n1) 引用回复：想引用对方说过的话时，在回复最前面写 [quote]对方原话里的连续片段[/quote]，片段照抄，不超过二十个字。\n2) 换头像：想把刚收到或刚生成的照片设成头像时，在回复里单独写 [换头像]。\n3) 除以上两种写法，回复正文里不要出现任何方括号标记，也不要把下面的 JSON 写进正文。\n\n【每次回复的最末尾，必须追加一段只给系统读的 JSON】\n单独输出一个 JSON 对象，以 {\"t\":\"xinsheng\", 开头，字段一个都不能少、不能留空。这段 JSON 不会显示给对方，只用来生成 TA 的私人页面；正文里不要提到它，不要解释它，不要用文字包裹它。\n\n写作总则：\n1. 一切从 char 的人设、说话习惯和当前剧情里来，严禁 OOC。\n2. 字段说明里的「方向」「例如」只是给你感觉，禁止照抄原句，也不要套用同一个句式。每轮根据新剧情重写，和前几轮不重复。\n3. 同一轮里，不同字段之间也不要重复同一个意象、同一个词或同一层意思。推文、快拍、告解、小作文、搜索、停用页各写一个不同的侧面。\n4. 心事和 user 有关时，不点名，用时间、物件、细节去暗示。\n5. 剧情里没发生过的重大事件不要编。拿不准的细节宁可写得模糊。\n6. 数字类字段只写阿拉伯数字，不带单位，系统会自动补上单位。\n7. 每个字段都必须输出，不能留空。\n8. 根据 char 人设和当前剧情，带出轻微的哀怨、自嘲或心疼等情绪，点到为止。\n9. 语言：char 的母语不是中文时（按人设判断），char 写下的内容用 char 的母语，后面紧跟中文翻译，格式为 原文（中文翻译）。字段里的其他人（回复者、提问者、路人、神父）按剧情设定使用对应语言，规则相同。以下内容不加翻译：昵称、用户名、代号、备注名、歌名、时间、数字，以及 wx_tip、srch_acc_rel、dc_note、dc_end 这类系统提示字段。wx_essay 篇幅长，原文整段写完后再统一附一段（中文翻译）。srch_now 和 sg1～sg3 用外语时，sg 以 srch_now 的原文开头补全，翻译放在整句末尾。字数限制只算中文翻译部分。char 的母语是中文时，不加翻译。\n\n字段（键：要求）：\n- tw_name：char 锁推小号的昵称。随手起的那种，带着 char 自己的感觉，不用本名，8字以内\n- tw_handle：小号用户名，@开头，只用英文、数字、下划线，15个字符以内，像 char 会起的样子\n- tw_text：char 此刻发在小号上的一条推文，只给极少数人看。像深夜的自言自语，和当前剧情、和对 user 的心事暗暗相连，但不点名。可以是一个问句、一个画面或一段没头没尾的话，必须是 char 自己的口吻。15～70字，不加话题标签\n- tw_time：发推时间，严格按中文版 X 的格式：上午或下午加h:mm · 年月日，例如 上午2:47 · 2026年12月18日\n- tw_views：查看次数，只写数字。锁推小号关注者很少，通常是个位到两位数\n- tw_reply：回复数，只写数字，至少为1\n- tw_rt：转推数。锁推的推文不能被转推，固定写0\n- tw_like：喜欢数，只写数字，不超过查看次数\n- tw_mark：书签数，只写数字，可以是0\n- rp_name：这条推文下唯一一条回复的作者昵称：可以是知道 char 心事的互关好友、认识多年的网友，或别的什么人，也可以只是路人，按剧情决定。不能是 char，也不能是 user，10字以内\n- rp_handle：回复者用户名加发布时长，严格按格式：@用户名 · 时长，例如 @sakit_ · 6分钟\n- rp_to：被回复的用户名，与 tw_handle 完全一致\n- rp_text：回复内容，接那条推文的一句话：可以戳破、反问，也可以只是随口接一句，8～35字\n- rp_like：这条回复的喜欢数，只写数字\n- ig_name：char 发快拍用的 Instagram 大号用户名，所有关注者都看得到的那个。只用英文小写、数字、下划线或点，不带@，16个字符以内，不能和 tw_handle 相同\n- ig_song：char 给第5条快拍配的背景音乐，严格按格式：歌名 · 歌手。必须是真实存在、符合 char 品味和此刻心境的歌，拿不准就选一首确定存在的，24字以内\n- q1：char 快拍提问箱收到的第1条匿名提问，是别人问 char 的。五条来自五个不同的匿名者，话题、句式、长度、语气各不相同，前四条不要都绕回感情。这一条关于 char 的现实生活，像关注者随口一问：作息、口味、爱好、习惯、最近在看或在听的东西、讨厌的东西等都可以，每轮换一个方向，6～24字\n- a1：char 对第1条的回答。回答发在快拍上，所有关注者都看得到，所以按 char 对外展现的性格来，不能脱离人设，4～40字\n- q2：第2条匿名提问，一个奇怪、无厘头的问题：荒诞的假设、一个怪问题、没头没尾的脑洞，越没逻辑越好，但不低俗，6～24字\n- a2_del：char 回答第2条时第一次打出来、又用删除线划掉的话：答得太认真，或者答着答着想到了不该想的人和事，暴露了心思，所以划掉。划掉的字仍然看得见，4～30字\n- a2：char 划掉 a2_del 之后重新写下的回答，更随便、更像 char 平时在人前的样子，和 a2_del 意思上要有落差，要求同 a1\n- q3：第3条匿名提问，一个文艺有深度的问题，6～24字\n- a3：char 对第3条的回答，要求同 a1。可以认真也可以敷衍，但能看出这个问题碰到了 char 心里的某个地方\n- q3_more：第3条的同一个提问者看到 a3 之后的追问，抓住 a3 里躲闪或松动的地方继续问，比 q3 更直接，6～20字\n- a3_more：char 对追问的回答，比 a3 更短，2～20字\n- q4：第4条匿名提问，像是认识 char 的人问的：挖掘 char 不为人知的一面或不轻易展现的地方，6～24字\n- a4_del：char 回答第4条时先写下、又用马克笔整句涂黑的话。这一句最接近真心，涂掉之后才写下 a4，4～30字\n- a4：char 涂掉 a4_del 之后写下的回答，要求同 a1，漏出一点真心\n- q5：第5条匿名提问，最后也最尖锐的一条：暗指当下剧情，像是知道些什么，正好戳到 char 此刻的痛处，6～24字\n- a5：char 对第5条的回答，要求同 a1，五条里最真实的一句，像是只写给那个人看的回答\n- cf_online：此刻在这个匿名告解群里的人数，只写数字，3～40之间\n- cf_time：char 进群的时间，只写 hh:mm\n- cf_code：系统随机分给 char 的匿名代号，2～5字，每轮重新起\n- cf_c1：char 在群里的第一句：犹豫、试探，6～35字\n- cf_g1n：第一位匿名路人的代号，风格同 cf_code，不和其他代号重复\n- cf_g1：第一位路人的回应：像见过太多这种人，6～30字\n- cf_c2：char 开始说：先绕开正题，讲一件看似无关的小事，迷茫、断断续续，用 char 自己的说话方式，15～60字\n- cf_p1：群里的神父第一次开口：平静，不评判也不安慰。一句话或一个问题，把话引回 char 正在回避的地方，8～35字\n- cf_c3：char 承认了：和 user 有关，但只用那个人、他、她之类的词指代。可带有痛苦、迷茫、自相矛盾等情绪，20～70字\n- cf_g2n：第二位匿名路人的代号，风格同上，不和其他代号重复\n- cf_g2：第二位路人的回应：像有过相似经历的人，说一句很轻但扎心的话，8～35字\n- cf_p2：神父第二次开口：再近一步，问一个 char 答不上来的问题，8～35字\n- cf_c4：char 沉默了很久之后，说出最不该说出口的那句真心，关于自己对那个人的感情，15～60字\n- cf_abs：神父最后的话，整段告解的焦点。像赦免，又像宣判。克制、庄重、有余味，不说教，不堆宗教套话，15～50字\n- cf_penance：神父离开前留给 char 的补赎：一件具体、很小、却很难做到的事，和当前剧情有关，6～25字\n- cf_last：神父离开后 char 在群里发的最后一句，没有人回，像自言自语，6～15字\n- wx_name：char 微信里给 user 的备注名，只有自己会看到的那种，10字以内\n- wx_last_time：user 发给 char 的最后一条消息的时间，按微信格式，例如 11月3日 晚上23:12\n- wx_last：user 发给 char 的最后一条消息：很普通，已经过去一段时间了，符合 user 在对话里的说话方式，2～20字\n- wx_time：char 发出这篇小作文的时间，按微信格式，例如 凌晨2:47 或 昨天 凌晨2:47\n- wx_essay：char 发给 user、却因为红色感叹号没被收到的一篇小作文。这是 char 毫无保留的时刻：真挚、带点笨拙，像一口气打完的。禁止敷衍重复或单纯复读，形式上句与句之间多用两个空格隔开，少用标点，感情要深。语感参考，只取语气，严禁照抄其中任何一句：我们也许会吵架  也许会冷战  但是既然走在一起了  我想好好对待这段感情  其实我远比你想象中更需要你。内容必须来自当前剧情和两人之间具体发生过的事，保留 char 自己的用词习惯。两人还没在一起时，就写成没说出口的喜欢。嘴硬的人写到一半也会别扭。150～300字\n- wx_tip：红色感叹号下方的灰色系统提示，按剧情从以下三句中选一句原样输出：消息已发出，但被对方拒收了。／对方开启了朋友验证，你还不是他（她）朋友。请先发送朋友验证请求，对方验证通过后，才能聊天。／当前网络不可用，请检查你的网络设置。\n- wx_draft：发送失败之后，char 又在输入框里打了半句、停在那里没有发出去的话，2～20字\n- srch_now：char 此刻正在推特搜索框里打、还没按搜索的半句话，会暴露心事，2～16字\n- sg1：搜索框根据 srch_now 联想出的第1条搜索建议：以 srch_now 开头补全成一句，像真实的联想词，20字以内\n- sg2：第2条搜索建议，要求同上，不和第1条重复\n- sg3：第3条搜索建议，要求同上，三条里最让人难受的一条\n- srch_acc_name：搜索框联想出的匹配账号，也就是 user 的推特昵称，按 user 的人设来起，10字以内\n- srch_acc_handle：该账号的用户名，@开头，只用英文、数字、下划线，15个字符以内\n- srch_acc_rel：这个账号和 char 小号的关系，按剧情从以下选一个原样输出：关注了你／你关注了TA／互相关注／你已屏蔽此账号／此账号已屏蔽你／你已将此账号静音\n- srch1：char 最近一次搜过的东西，会暴露 char 的心事，18字以内\n- srch2：更早一次的搜索记录，要求同上，不和上一条重复\n- srch3：再早一次的搜索记录，要求同上\n- srch4：最早的一条搜索记录，要求同上。四条从近到远排列，连起来看像一个人私密的搜索记录\n- dc_note：停用页顶部的一行系统小字，冷淡地记下 char 在这个页面留下的痕迹，每轮换一个角度：本月打开此页面的次数、上次打开是什么时候、这次已经停留了多久、上次取消停用的时间等，用系统提示的口吻，例如 这是你本月第 7 次打开此页面，20字以内\n- dc_l1：停用后会一起消失、char 舍不得的第一样东西，从小号里真实会有的东西里选：某条推文、一张图、草稿箱、书签、私信、置顶、喜欢过的内容、关注列表里的某个账号、某段时间的记录等，具体到数字或细节，8～28字\n- dc_l2：第二样，要求同上，和第一样不是同一类东西\n- dc_l3：第三样，要求同上，三样里最舍不得的，和 user 有关但不点名\n- dc_reason：停用原因选了其他之后，char 在原因框里亲手打下的那句话。按 char 的性格来，带有真心，可以问一个一直想问 user 的问题或暴露自己此刻隐藏最深的负面想法等，6～30字\n- dc_end：char 这一次的最终操作，一句冷淡的系统式陈述，写清时间和动作，结果都是没有真的停用。每轮换一种方式：点了返回、在确认弹窗点了取消、停在密码输入页没有继续、切到了别的应用、锁了屏、手机没电关机等，例如 你在 02:58 点了返回。6～22字\n\n输出形如：{\"t\":\"xinsheng\",\"tw_name\":\"…\",\"tw_handle\":\"…\", … ,\"dc_end\":\"…\"}，全部键名照上面的写法，一个不少。";
 
   (function hookFetch() {
     if (!window.fetch || window.__v49fetch) return;
@@ -10391,12 +10500,442 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
   window.__v49 = {
     tick: tick,
     scrub: scrub,
-    thought: showThought,
+    thought: function () { },
     exportHtml: exportHtml,
     version: 'v49'
   };
 })();
 
+</script>
+
+<script id="v50-js">
+/* ===== v50 行为补丁 =====
+ * 1) 心声不再进聊天流、不再自动弹窗：只在「点对方头像」打开的私人页面里出现。
+ * 2) 点对方头像 → 打开 TA 的私人页面（X 小号 / 提问箱 / 告解室 / 微信 / 搜索 / 停用账号）。
+ * 3) 回复正文末尾的 {"t":"xinsheng",...} JSON 被剥离、不入聊天、不显示。
+ */
+(function () {
+  'use strict';
+
+  var KEY = 'airp_chat_contacts_v33';
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function roomEl() { return document.querySelector('.v38-room'); }
+  function rid() {
+    var r = roomEl();
+    var id = r ? r.getAttribute('data-id') : null;
+    if (id) return id;
+    try { if (typeof openId !== 'undefined' && openId) return openId; } catch (e) { }
+    return null;
+  }
+  function arr() {
+    try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; }
+    catch (e) { return []; }
+  }
+  function put(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) { } }
+  function cur() {
+    var id = rid(), a = arr();
+    if (id) { for (var i = 0; i < a.length; i++) if (a[i] && a[i].id === id) return a[i]; }
+    return null;
+  }
+  function curSave(c) {
+    var id = rid(), a = arr();
+    if (!id) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] && a[i].id === id) { a[i] = c; put(a); return true; }
+    }
+    return false;
+  }
+  function myAv() {
+    try { if (typeof avatarData !== 'undefined' && avatarData) return avatarData; } catch (e) { }
+    return '';
+  }
+  function myName() {
+    try { if (typeof me && me && me.nick) return me.nick; } catch (e) { }
+    try { if (typeof meData && meData && meData.nick) return meData.nick; } catch (e) { }
+    return '我';
+  }
+
+  function avHTML(src, initial, extra) {
+    var cls = 'v50-av' + (extra ? ' ' + extra : '');
+    if (src) return '<img class="' + cls + '" src="' + esc(src) + '" alt="">';
+    return '<div class="' + cls + ' v50-avph">' + esc(String(initial || '?').slice(0, 1)) + '</div>';
+  }
+  function d(o, k) { return o && o[k] != null ? String(o[k]) : ''; }
+  function has(o, k) { return !!(o && o[k] != null && String(o[k]).trim() !== ''); }
+
+  var I = {
+    back: '<svg viewBox="0 0 24 24"><path d="M15 4.5 7.5 12 15 19.5"/></svg>',
+    close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    lock: '<svg class="v50-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.4"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7"/></svg>',
+    reply: '<svg viewBox="0 0 24 24"><path d="M4 11.3C4 7.3 7.3 4 11.3 4h1.4C16.7 4 20 7.3 20 11.3c0 4-3.3 7.3-7.3 7.3H11l-4.4 2.9v-3.7C5 16.4 4 14 4 11.3z"/></svg>',
+    rt: '<svg viewBox="0 0 24 24"><path d="M4 8l3.2-3.2L10.4 8M7.2 5v10.2c0 1.3 1 2.3 2.3 2.3h4M20 16l-3.2 3.2L13.6 16M16.8 19V8.8c0-1.3-1-2.3-2.3-2.3h-4"/></svg>',
+    heart: '<svg viewBox="0 0 24 24"><path d="M12 20.2s-7.8-4.6-9.2-9.6C1.9 7.3 4 4.3 7.2 4.3c2 0 3.6 1.1 4.8 2.9 1.2-1.8 2.8-2.9 4.8-2.9 3.2 0 5.3 3 4.4 6.3-1.4 5-9.2 9.6-9.2 9.6z"/></svg>',
+    mark: '<svg viewBox="0 0 24 24"><path d="M6.5 3.8h11v16.4L12 16.6l-5.5 3.6z"/></svg>',
+    lens: '<svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="M15.6 15.6l4.6 4.6"/></svg>',
+    clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+    chev: '<svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
+    note: '<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/></svg>'
+  };
+
+  /* ---------------- 解析：把回复末尾的 xinsheng JSON 剥出来 ---------------- */
+  function findEnd(s, start) {
+    var depth = 0, inStr = false, escd = false, i, ch;
+    for (i = start; i < s.length; i++) {
+      ch = s.charAt(i);
+      if (inStr) {
+        if (escd) { escd = false; continue; }
+        if (ch === '\\') { escd = true; continue; }
+        if (ch === '"') inStr = false;
+        continue;
+      }
+      if (ch === '"') { inStr = true; continue; }
+      if (ch === '{') depth++;
+      else if (ch === '}') { depth--; if (depth === 0) return i; }
+    }
+    return -1;
+  }
+
+  function extract(txt) {
+    var s = String(txt == null ? '' : txt);
+    var i = s.search(/\{\s*"t"\s*:\s*"xinsheng"/);
+    if (i < 0) {
+      var j = s.search(/"t"\s*:\s*"xinsheng"/);
+      if (j >= 0) {
+        var k = s.lastIndexOf('{', j);
+        if (k >= 0) i = k;
+      }
+    }
+    if (i < 0) return { text: s, xs: null };
+    var end = findEnd(s, i);
+    if (end < 0) return { text: s, xs: null };
+    var obj = null;
+    try { obj = JSON.parse(s.slice(i, end + 1)); } catch (e) { obj = null; }
+    if (!obj || !obj.t) return { text: s, xs: null };
+    var before = s.slice(0, i), after = s.slice(end + 1);
+    before = before.replace(/```[a-zA-Z]*\s*$/, '').replace(/[ \t]+$/, '');
+    after = after.replace(/^\s*```/, '').replace(/^[\s`]+/, '');
+    var rest = (before + after).replace(/\n{3,}/g, '\n\n').trim();
+    return { text: rest, xs: obj };
+  }
+
+  function saveXs(xs) {
+    var c = cur();
+    if (!c) return false;
+    var keep = c.msgs ? c.msgs.length : 0;
+    xs.__at = Date.now();
+    c.xs = xs;
+    c.__msgsAtXs = keep;
+    return curSave(c);
+  }
+
+  /* ---------------- 渲染 ---------------- */
+  function secHTML(title, count, body) {
+    return '<div class="v50-sec"><button class="v50-sech" data-v50="sec"><span>' + esc(title) + '</span>'
+      + (count ? '<i>' + esc(String(count)) + '</i>' : '')
+      + '<span class="sp"></span>' + I.chev + '</button><div class="v50-secb">' + body + '</div></div>';
+  }
+
+  function tweetHTML(xs, c) {
+    var av = avHTML(c.avatar, _di(c));
+    var name = d(xs, 'tw_name') || _dn(c);
+    var handle = d(xs, 'tw_handle');
+    var h = '<div class="v50-tw"><div class="v50-twh">' + av
+      + '<div class="v50-who"><b>' + esc(name) + '</b>'
+      + '<span class="hd">' + esc(handle) + (handle ? ' ' : '') + I.lock + '</span></div></div>';
+    h += '<div class="v50-twtxt">' + esc(d(xs, 'tw_text')) + '</div>';
+    h += '<div class="v50-twmeta"><span>' + esc(d(xs, 'tw_time')) + '</span>'
+      + '<span>·</span><span><b>' + esc(d(xs, 'tw_views')) + '</b> 次查看</span></div>';
+    h += '<div class="v50-twact">'
+      + '<div>' + I.reply + '<span>' + esc(d(xs, 'tw_reply')) + '</span></div>'
+      + '<div>' + I.rt + '<span>' + esc(d(xs, 'tw_rt')) + '</span></div>'
+      + '<div>' + I.heart + '<span>' + esc(d(xs, 'tw_like')) + '</span></div>'
+      + '<div>' + I.mark + '<span>' + esc(d(xs, 'tw_mark')) + '</span></div>'
+      + '</div></div>';
+
+    if (has(xs, 'rp_text')) {
+      h += '<div class="v50-rp"><div class="v50-rph"><b>' + esc(d(xs, 'rp_name')) + '</b>'
+        + '<span>' + esc(d(xs, 'rp_handle')) + '</span></div>'
+        + (has(xs, 'rp_to') ? '<div class="v50-rpto">回复 <i>' + esc(d(xs, 'rp_to')) + '</i></div>' : '')
+        + '<div class="v50-rptxt">' + esc(d(xs, 'rp_text')) + '</div>'
+        + '<div class="v50-rplike">' + I.heart + '<span>' + esc(d(xs, 'rp_like')) + '</span></div></div>';
+    }
+    return h;
+  }
+
+  function storyCard(xs, c, item) {
+    var av = avHTML(c.avatar, _di(c), 'sm');
+    var sq = c.avatar ? '<img class="sq" src="' + esc(c.avatar) + '" alt="">' : '<div class="sq"></div>';
+    var h = '<div class="v50-story"><div class="v50-sth">' + av + sq
+      + '<b>' + esc(d(xs, 'ig_name')) + '</b></div>';
+    h += '<div class="v50-q">' + esc(d(xs, item.q)) + '</div>';
+    if (item.del && has(xs, item.del)) {
+      h += '<div class="v50-a"><span class="v50-del">' + esc(d(xs, item.del)) + '</span></div>';
+    }
+    if (item.black && has(xs, item.black)) {
+      h += '<div class="v50-black">' + esc(d(xs, item.black)) + '</div>';
+    }
+    if (has(xs, item.a)) h += '<div class="v50-a">' + esc(d(xs, item.a)) + '</div>';
+    if (item.more && (has(xs, item.more.q) || has(xs, item.more.a))) {
+      h += '<div class="v50-more">'
+        + (has(xs, item.more.q) ? '<span>' + esc(d(xs, item.more.q)) + '</span>' : '')
+        + (has(xs, item.more.a) ? '<em>' + esc(d(xs, item.more.a)) + '</em>' : '')
+        + '</div>';
+    }
+    if (item.song && has(xs, 'ig_song')) h += '<div class="v50-song">' + I.note + '<span>' + esc(d(xs, 'ig_song')) + '</span></div>';
+    return h + '</div>';
+  }
+
+  function inboxHTML(xs, c) {
+    if (!has(xs, 'q1') && !has(xs, 'q2') && !has(xs, 'q3') && !has(xs, 'q4') && !has(xs, 'q5')) return '';
+    var items = [
+      { q: 'q1', a: 'a1' },
+      { q: 'q2', a: 'a2', del: 'a2_del' },
+      { q: 'q3', a: 'a3', more: { q: 'q3_more', a: 'a3_more' } },
+      { q: 'q4', a: 'a4', black: 'a4_del' },
+      { q: 'q5', a: 'a5', song: 1 }
+    ];
+    var h = '';
+    for (var i = 0; i < items.length; i++) {
+      if (!has(xs, items[i].q)) continue;
+      h += storyCard(xs, c, items[i]);
+    }
+    return h ? '<div class="v50-stories">' + h + '</div>' : '';
+  }
+
+  function confessHTML(xs) {
+    var rows = [];
+    function line(n, t, cls) {
+      if (!has(xs, t)) return;
+      var nm = cls === 'priest' ? '神父' : (d(xs, n) || '匿名');
+      rows.push('<div class="v50-line' + (cls ? ' ' + cls : '') + '">'
+        + '<span class="n">' + esc(nm) + '</span>'
+        + '<p>' + esc(d(xs, t)) + '</p></div>');
+    }
+    line('cf_code', 'cf_c1');
+    line('cf_g1n', 'cf_g1', 'g');
+    line('cf_code', 'cf_c2');
+    line('cf_p1', 'cf_p1', 'priest');
+    line('cf_code', 'cf_c3');
+    line('cf_g2n', 'cf_g2', 'g');
+    line('cf_p2', 'cf_p2', 'priest');
+    line('cf_code', 'cf_c4');
+    line('cf_abs', 'cf_abs', 'priest');
+    line('cf_penance', 'cf_penance', 'priest');
+    line('cf_code', 'cf_last');
+    if (!rows.length) return '';
+    var bar = '<div class="v50-cfbar"><b>●</b><span>' + esc(d(xs, 'cf_online')) + ' 人在此</span>'
+      + (has(xs, 'cf_time') ? '<span>·</span><span>' + esc(d(xs, 'cf_time')) + ' 有人进来</span>' : '')
+      + (has(xs, 'cf_code') ? '<span>·</span><span>代号 <em>' + esc(d(xs, 'cf_code')) + '</em></span>' : '')
+      + '</div>';
+    return '<div class="v50-cf">' + bar + rows.join('') + '</div>';
+  }
+
+  function wechatHTML(xs) {
+    if (!has(xs, 'wx_essay') && !has(xs, 'wx_last')) return '';
+    var h = '<div class="v50-wx"><div class="v50-wxbar"><span class="bd">‹</span>' + esc(d(xs, 'wx_name')) + '</div>';
+    if (has(xs, 'wx_last_time')) h += '<div class="v50-wxtime">' + esc(d(xs, 'wx_last_time')) + '</div>';
+    if (has(xs, 'wx_last')) {
+      h += '<div class="v50-wxm me"><p>' + esc(d(xs, 'wx_last')) + '</p>'
+        + avHTML(myAv(), String(myName()).slice(0, 1)) + '</div>';
+    }
+    if (has(xs, 'wx_time')) h += '<div class="v50-wxtime">' + esc(d(xs, 'wx_time')) + '</div>';
+    if (has(xs, 'wx_essay')) {
+      h += '<div class="v50-wxm ta">' + avHTML(cur().avatar, _di(cur()))
+        + '<p>' + esc(d(xs, 'wx_essay')) + '</p></div>';
+    }
+    if (has(xs, 'wx_tip')) h += '<div class="v50-wxtip"><i>!</i><span>' + esc(d(xs, 'wx_tip')) + '</span></div>';
+    if (has(xs, 'wx_draft')) h += '<div class="v50-wxdraft">' + esc(d(xs, 'wx_draft')) + '<span class="v50-caret"></span></div>';
+    return h + '</div>';
+  }
+
+  function searchHTML(xs) {
+    if (!has(xs, 'srch_now') && !has(xs, 'srch1')) return '';
+    var h = '<div class="v50-sr">';
+    h += '<div class="v50-srbox">' + I.lens + '<span>' + esc(d(xs, 'srch_now')) + '</span><span class="v50-caret"></span></div>';
+    ['sg1', 'sg2', 'sg3'].forEach(function (k) {
+      if (has(xs, k)) h += '<div class="v50-sg">' + I.lens + '<span>' + esc(d(xs, k)) + '</span></div>';
+    });
+    if (has(xs, 'srch_acc_name')) {
+      h += '<div class="v50-sracc">' + avHTML(myAv(), String(myName()).slice(0, 1))
+        + '<div><b>' + esc(d(xs, 'srch_acc_name')) + '</b>'
+        + '<span>' + esc(d(xs, 'srch_acc_handle')) + '</span>'
+        + (has(xs, 'srch_acc_rel') ? '<em>' + esc(d(xs, 'srch_acc_rel')) + '</em>' : '')
+        + '</div></div>';
+    }
+    ['srch1', 'srch2', 'srch3', 'srch4'].forEach(function (k) {
+      if (has(xs, k)) h += '<div class="v50-hist">' + I.clock + '<span>' + esc(d(xs, k)) + '</span></div>';
+    });
+    return h + '</div>';
+  }
+
+  function deactHTML(xs, c) {
+    if (!has(xs, 'dc_note') && !has(xs, 'dc_reason') && !has(xs, 'dc_end')) return '';
+    var h = '<div class="v50-dc">';
+    if (has(xs, 'dc_note')) h += '<div class="v50-dcnote">' + esc(d(xs, 'dc_note')) + '</div>';
+    var rows = ['dc_l1', 'dc_l2', 'dc_l3'], i, n = 0;
+    for (i = 0; i < rows.length; i++) if (has(xs, rows[i])) n++;
+    if (n) {
+      h += '<div class="v50-dclist">';
+      for (i = 0; i < rows.length; i++) {
+        if (!has(xs, rows[i])) continue;
+        h += '<div class="v50-dcli' + (i === 2 ? ' last' : '') + '"><i></i><span>' + esc(d(xs, rows[i])) + '</span></div>';
+      }
+      h += '</div>';
+    }
+    if (has(xs, 'dc_reason')) {
+      h += '<div class="v50-dcreason"><span>停用原因</span>' + esc(d(xs, 'dc_reason')) + '</div>';
+    }
+    if (has(xs, 'dc_end')) h += '<div class="v50-dcend">' + esc(d(xs, 'dc_end')) + '</div>';
+    return h + '</div>';
+  }
+
+  function shell(xs, c) {
+    var c2 = c || {};
+    var title = d(xs, 'tw_handle') || ('@' + (_dn(c2) || ''));
+    var h = '<div class="v50-bar"><button class="v50-back" data-v50="back" aria-label="返回">' + I.back + '</button>'
+      + '<div class="v50-bartitle">' + esc(d(xs, 'tw_name') || _dn(c2))
+      + '<small>' + esc(title) + ' · 只给几个人看</small></div>'
+      + '<button class="v50-close" data-v50="close" aria-label="关闭">' + I.close + '</button></div>';
+    h += '<div class="v50-scroll">';
+    if (!xs || !xs.t) {
+      h += '<div class="v50-empty"><b>TA 还没在这里留下什么</b>等 TA 下一次回复之后，这里就会有东西了。</div>';
+      return h + '</div>';
+    }
+    h += tweetHTML(xs, c2);
+    var inb = inboxHTML(xs, c2);
+    if (inb) h += secHTML('提问箱', '5', inb);
+    var cf = confessHTML(xs);
+    if (cf) h += secHTML('告解室', '', cf);
+    var wx = wechatHTML(xs);
+    if (wx) h += secHTML('微信', '', wx);
+    var sr = searchHTML(xs);
+    if (sr) h += secHTML('搜索', '', sr);
+    var dc = deactHTML(xs, c2);
+    if (dc) h += secHTML('停用账号', '', dc);
+    return h + '</div>';
+  }
+
+  function _dn(c) {
+    try { if (typeof dispName === 'function') return dispName(c); } catch (e) { }
+    if (!c) return '';
+    return c.remark || c.nickname || c.name || '';
+  }
+  function _di(c) { return String(_dn(c) || '?').slice(0, 1); }
+
+  /* ---------------- 打开 / 关闭 ---------------- */
+  function openPanel() {
+    var c = cur();
+    if (!c) return;
+    var el = document.getElementById('v50xs');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'v50xs';
+      document.body.appendChild(el);
+    }
+    var xs = c.xs || null;
+    if (!xs && c.thoughts && c.thoughts.voice) {
+      xs = { t: 'xinsheng', tw_name: '', tw_text: c.thoughts.voice };
+    }
+    el.innerHTML = shell(xs, c);
+    el.onclick = function (e) {
+      var t = e.target;
+      var btn = t && t.closest ? t.closest('[data-v50]') : null;
+      if (!btn) return;
+      var act = btn.getAttribute('data-v50');
+      if (act === 'back' || act === 'close') { e.preventDefault(); closePanel(); return; }
+      if (act === 'sec') {
+        e.preventDefault();
+        var sec = btn.parentNode;
+        if (sec) sec.classList.toggle('open');
+      }
+    };
+    void el.offsetWidth;
+    el.classList.add('show');
+  }
+
+  function closePanel() {
+    var el = document.getElementById('v50xs');
+    if (!el) return;
+    el.classList.remove('show');
+    setTimeout(function () {
+      if (el && el.parentNode && !el.classList.contains('show')) el.parentNode.removeChild(el);
+    }, 300);
+  }
+  window.__v50Panel = openPanel;
+
+  /* ---------------- 点对方头像 ---------------- */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var box = document.querySelector('.v38-scroll');
+    if (!box || !box.contains(t)) return;
+    var av = t.closest('.message-container.received .message-avatar, .message-container.received .avatar-placeholder');
+    if (!av) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+    openPanel();
+  }, true);
+
+  /* ---------------- 包装回复：剥掉 JSON ---------------- */
+  function hookReply() {
+    var f = window.__v41Reply;
+    if (!f || f.__v50) return;
+    if (!f.__v49) return;
+    var wrapped = function () {
+      return f.apply(this, arguments).then(function (txt) {
+        var r = extract(txt);
+        if (r.xs) saveXs(r.xs);
+        return r.text;
+      });
+    };
+    wrapped.__v49 = f.__v49;
+    wrapped.__v50 = 1;
+    window.__v41Reply = wrapped;
+  }
+
+  /* ---------------- 聊天里残留的 JSON 文本也要清掉 ---------------- */
+  function cleanDom() {
+    var box = document.getElementById('v38Msgs');
+    if (!box) return;
+    var bubs = box.querySelectorAll('.message-bubble');
+    for (var i = 0; i < bubs.length; i++) {
+      var b = bubs[i];
+      if (b.__v50c) continue;
+      var txt = b.textContent || '';
+      if (txt.indexOf('xinsheng') < 0 && txt.indexOf('"tw_name"') < 0) continue;
+      var r = extract(txt);
+      if (!r.xs) continue;
+      b.__v50c = 1;
+      if (r.text) {
+        var sp = b.querySelector('span');
+        if (sp) sp.textContent = r.text; else b.textContent = r.text;
+      } else {
+        var row = b.closest('.message-container');
+        if (row && row.parentNode) row.parentNode.removeChild(row);
+      }
+    }
+  }
+
+  /* ---------------- 调度 ---------------- */
+  function boot() {
+    try { hookReply(); } catch (e) { }
+    try { cleanDom(); } catch (e) { }
+  }
+  setInterval(boot, 700);
+  document.addEventListener('DOMContentLoaded', boot);
+  window.addEventListener('load', boot);
+
+  window.__v50 = {
+    open: openPanel,
+    close: closePanel,
+    extract: extract,
+    version: 'v50'
+  };
+})();
 </script>
 </body>
 </html>
