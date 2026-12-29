@@ -1048,6 +1048,75 @@ html.dark-mode .v53-qwrap .v46-quote{background:rgba(255,255,255,.11) !important
 #v38Msgs .message-container .message-bubble .v46-quote,
 #v38Msgs .message-container .message-bubble > .v46-quote { display: none !important; }
 </style>
+<meta name="uniove-version" content="v55">
+<style id="v55-css">
+/* ===== v55 样式 ===== */
+
+/* ---- 1) 心声重置：明显的动效 ---- */
+#v50xs .v52-tit{position:relative}
+#v50xs .v55-rsthint{margin-top:9px;display:flex;align-items:center;gap:7px;
+  font-size:11.5px;color:#0055ff;letter-spacing:.05em}
+#v50xs .v55-rsthint:before{content:"";width:6px;height:6px;border-radius:50%;background:#0055ff;
+  animation:v55pulse .85s ease-in-out infinite}
+#v50xs .v55-rsthint.done{color:#1f9c60}
+#v50xs .v55-rsthint.done:before{background:#1f9c60;animation:none}
+@keyframes v55pulse{0%,100%{opacity:.2;transform:scale(.75)}50%{opacity:1;transform:scale(1.2)}}
+
+#v50xs .v55-skel{display:block;height:13px;margin:9px 0;border-radius:6px;
+  background:linear-gradient(90deg,rgba(0,85,255,.08) 0%,rgba(0,85,255,.22) 42%,rgba(0,85,255,.08) 86%);
+  background-size:220% 100%;animation:v55shim 1.05s linear infinite}
+#v50xs .v55-skel.s2{width:88%}
+#v50xs .v55-skel.s3{width:62%}
+@keyframes v55shim{0%{background-position:120% 0}100%{background-position:-40% 0}}
+
+#v50xs .v52-dblist p.v55-skel-p{height:30px;max-width:72%;animation:v55shim 1.05s linear infinite;
+  background-size:220% 100%;background-image:linear-gradient(90deg,#f1f3f7 0%,#e2e8f5 42%,#f1f3f7 86%)}
+#v50xs .v52-dblist p.R.v55-skel-p{background-image:linear-gradient(90deg,#eaf1ff 0%,#dbe6ff 42%,#eaf1ff 86%)}
+#v50xs .v52-pop.v55-loading .v52-rst svg{animation:v52spin .85s linear infinite;stroke:#9db9ff}
+
+/* ---- 2) 往轮心声（旧的不被顶掉） ---- */
+#v50xs .v55-oldtitle{margin:16px 0 6px;font-size:11.5px;letter-spacing:.14em;color:#9a9a9a;
+  display:flex;align-items:center;gap:8px}
+#v50xs .v55-oldtitle:after{content:"";flex:1;height:1px;background:rgba(0,0,0,.07)}
+#v50xs .v55-old{border-top:1px solid rgba(0,85,255,.12);padding:2px 0}
+#v50xs .v55-old > summary{list-style:none;display:flex;align-items:center;justify-content:space-between;
+  padding:8px 0;cursor:pointer;font-size:12.5px;color:#5c6473}
+#v50xs .v55-old > summary::-webkit-details-marker{display:none}
+#v50xs .v55-old > summary i{width:7px;height:7px;border-right:1.6px solid #b6bccb;border-bottom:1.6px solid #b6bccb;
+  transform:rotate(-45deg);transition:transform .2s}
+#v50xs .v55-old[open] > summary i{transform:rotate(45deg)}
+#v50xs .v55-oldbody{position:relative;padding:2px 0 10px;font-family:"Songti SC","SimSun","Noto Serif CJK SC",serif;
+  font-size:13.5px;line-height:1.9;color:#3a3a3a;text-align:justify;text-indent:2em;white-space:pre-wrap;word-break:break-word}
+#v50xs .v55-oldbody .v52-dblist{margin-top:8px}
+#v50xs .v55-oldbody .v52-dblist p{text-indent:0;font-size:13px}
+#v50xs .v55-oldrst{position:absolute;right:0;top:0}
+
+/* ---- 3) 长气泡（对面也能发小作文） ---- */
+#v38Msgs .message-container .message-bubble.v55-long{max-width:90% !important;white-space:pre-wrap;
+  line-height:1.75;letter-spacing:.01em}
+html.dark-mode #v38Msgs .message-container .message-bubble.v55-long{}
+
+/* ---- 4) 输入上限提示 ---- */
+.chat-input-controls{position:relative}
+.v55-count{position:absolute;right:46px;bottom:3px;font-size:10.5px;color:#a5a5a5;pointer-events:none}
+.v55-count.over{color:#e05a5a;font-weight:600}
+
+/* ---- 5) HTML 卡片 ---- */
+#v38Msgs .v55-htmlcard{display:flex;align-items:center;gap:10px;min-width:176px;max-width:250px;
+  padding:11px 13px;border-radius:14px;background:#1f2329;color:#eef2f9;cursor:pointer}
+#v38Msgs .v55-htmlcard .ic{width:30px;height:30px;flex:0 0 auto;border-radius:9px;display:grid;place-items:center;
+  background:#2d3543}
+#v38Msgs .v55-htmlcard .ic svg{width:17px;height:17px;stroke:#7fb0ff;fill:none;stroke-width:1.9;
+  stroke-linecap:round;stroke-linejoin:round}
+#v38Msgs .v55-htmlcard .tt{display:block;font-size:13.5px;font-weight:600;line-height:1.25}
+#v38Msgs .v55-htmlcard .ss{display:block;font-size:11px;color:#9aa4b4;margin-top:3px;line-height:1.3}
+/* v55：气泡里同时有正文和 HTML 卡片时，保持气泡外观 */
+#v38Msgs .message-container .message-bubble.v55-hascard{background:inherit}
+#v38Msgs .message-container.received .message-bubble.v55-hascard{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+html.dark-mode #v38Msgs .message-container.received .message-bubble.v55-hascard{background:#23252b}
+#v38Msgs .message-container .message-bubble.v55-hascard .v55-htmlcard{margin-top:9px}
+
+</style>
 </head>
 <body><div class="app">
 <header class="header"><div class="header-row">
@@ -8161,6 +8230,9 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
   function getNarr(t) { var m = NARR_RE.exec(String(t || '')); return m ? String(m[1]).trim() : ''; }
   function stripNarr(t) { return String(t || '').replace(/<narr>[\s\S]*?<\/narr>/ig, '').trim(); }
   function splitBy(c, txt) {
+    var _raw = String(txt == null ? '' : txt);
+    /* v55：长消息（小作文）整条一个气泡，不拆句 */
+    if (_raw.replace(/\s+/g, '').length > 120) return [_raw.trim()];
     var parts = [];
     if (window.__v43 && window.__v43.split) {
       try { parts = window.__v43.split(txt) || []; } catch (e) { parts = []; }
@@ -9071,6 +9143,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
      2. 气泡菜单
      ============================================================ */
   var IC = {
+    v55nreset: '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4.5V10h-5.5"/></svg>',
     reset: '<svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.6 5.9"/><path d="M4 4.6V11h6.3"/></svg>',
     multi: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.2"/><path d="m8.4 12.2 2.6 2.6 4.7-5.3"/></svg>',
     quote: '<svg viewBox="0 0 24 24"><path d="M9.8 6.6C7 7.7 5.5 10 5.5 13v4.4h5.2V12H8c0-1.7.8-2.9 2.5-3.6z"/><path d="M18.4 6.6c-2.7 1.1-4.2 3.4-4.2 6.4v4.4h5.2V12h-2.7c0-1.7.8-2.9 2.5-3.6z"/></svg>',
@@ -9109,7 +9182,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     if (!m) return;
     var items;
     if (m.who === 'ta') items = [['reset', '重置'], ['multi', '多选'], ['quote', '引用'], ['edit', '编辑']];
-    else if (m.who === 'narr') items = [['edit', '编辑'], ['del', '删除']];
+    else if (m.who === 'narr') items = [['v55nreset', '重置'], ['multi', '多选'], ['quote', '引用'], ['edit', '编辑'], ['del', '删除']];
     else items = [['multi', '多选'], ['quote', '引用'], ['edit', '编辑'], ['recall', '撤回']];
 
     var pop = ensurePop();
@@ -9327,7 +9400,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     quote = {
       text: String(m.text || '[图片]').slice(0, 160),
       who: m.who,
-      name: m.who === 'ta' ? dn(c) : '我'
+      name: m.who === 'ta' ? dn(c) : (window.myNick ? window.myNick() : '我')
     };
     renderQuoteBar();
     var ta = $id('chatInput');
@@ -9710,7 +9783,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
       /* 引用块：气泡下方，备注名开头 */
       if (m.quote && m.quote.text) {
         var old = row.querySelector('.v46-quote');
-        var name = m.quote.name || (m.quote.who === 'ta' ? dn(c) : '我');
+        var name = (m.quote.name && m.quote.name !== '我') ? m.quote.name : (m.quote.who === 'ta' ? dn(c) : (window.myNick ? window.myNick() : '我'));
         var txt = name + '：' + m.quote.text;
         if (!old) {
           row.classList.add('v46-hq');
@@ -10295,11 +10368,11 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     if (bub.querySelector('.v48-quote') || bub.querySelector('.v46-quote')) { PEND = null; return; }
     var q = document.createElement('div');
     q.className = 'v48-quote';
-    q.textContent = '我：' + cut(PEND.text, QLEN);
+    q.textContent = (window.myNick ? window.myNick() : '我') + '：' + cut(PEND.text, QLEN);
     bub.insertBefore(q, bub.firstChild);
     var c = cur();
     if (c && c.msgs && c.msgs.length) {
-      c.msgs[c.msgs.length - 1].quote = { who: 'me', name: '我', text: cut(PEND.text, QLEN) };
+      c.msgs[c.msgs.length - 1].quote = { who: 'me', name: (window.myNick ? window.myNick() : '我'), text: cut(PEND.text, QLEN) };
       curSave(c);
     }
     PEND = null;
@@ -10603,7 +10676,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
   }, true);
 
   /* ---------------- 给模型的写法约定 ---------------- */
-  var RULE = "【对话里的额外写法，必须遵守】\n1) 引用回复：想引用对方说过的话时，在回复最前面写 [quote]对方原话里的连续片段[/quote]，片段照抄，不超过二十个字。系统会把它放到气泡最上面。\n2) 换头像：想把刚收到或刚生成的照片设成头像时，在回复里单独写 [换头像]。\n3) 发照片：要发照片时，在正文里写 [照片：这照片的画面描述]，描述写清人物、长相、动作、穿着、光线、场景、氛围，30～120字。系统会把这段直接变成一张图片，所以正文里不要保留这段描述文字，也不要解释这段描述。\n4) 外语：如果你这一句不是简体中文，就在这一句末尾紧接着写 [zh]这句话的简体中文翻译[/zh]。你是用简体中文说话时不用写。\n5) 旁白：整条回复最多一段旁白，用 <narr></narr> 包住，放在最前面；不要连写两段旁白。\n6) 除以上写法，回复正文里不要出现任何方括号标记，也不要把下面的 JSON 写进正文。\n\n【每一轮回复的最开头，先给系统一段散记（这段不显示给对方）】\n先单独输出一个 JSON 对象，以 {\"t\":\"xinsheng\", 开头，只有三个键，一个都不能少：\n- sanji：这一轮的散记。用第一人称「我」的口吻，写「char」此刻灵魂深处的独白。要写得文艺：像给一封不会寄出的信写的开头，像深夜随手记在水汽玻璃上的字。用具体的物、光、声音、身体感受去承载情绪，不要直说「我很难过」「心跳加速」「呼吸一滞」这类陈词，也不要排比堆砌；宁可写一个很小很怪的动作，也不要用漂亮但空的形容词。120～220字。只写这一轮：不回顾或延续上一轮的散记，不写成对话，不出现对方的名字（可以用「你」「那个人」），不解释这段文字是什么。\n- duibai：这一轮的对白。把「char」心里两个声音写成一对一的短句交锋：一个克制、讲道理、替自己找台阶；另一个情绪化、别扭、不肯认输。至少8句，一句一个意思，每句12～40字，直接写说出来的话（不加引号、不加「他说」、不写旁白、不出现「左」「右」字样），不要提对方的名字。只针对这一轮、这一句回复和对方刚说的话，不要回看前几轮。\n- lang：这段散记与对白实际使用的语言代码，例如 zh-CN、zh-HK、zh-TW、en、ja、ko、fr、de、es、it、pt、ru、ar、th、vi、id、ms、tr、hi、nl、pl、uk。必须和正文实际使用的语言一致。\n单独一行输出，形如：{\"t\":\"xinsheng\",\"lang\":\"zh-CN\",\"sanji\":\"…\",\"duibai\":[\"…\",\"…\",\"…\",\"…\",\"…\",\"…\",\"…\",\"…\"]}\nduibai 必须在 JSON 里写成字符串数组，一项一句，至少8项。\n写完这一行 JSON 之后另起一行，再正常输出角色对话。这段 JSON 只给系统读，不要出现在对话正文里，不要用代码块或其他文字包裹，不要解释它。";
+  var RULE = "【对话里的额外写法，必须遵守】\n1) 引用回复：想引用对方说过的话时，在回复最前面写 [quote]对方原话里的连续片段[/quote]，片段照抄，不超过二十个字。系统会把它放到气泡最上面。\n2) 换头像：想把刚收到或刚生成的照片设成头像时，在回复里单独写 [换头像]。\n3) 发照片：要发照片时，在正文里写 [照片：这照片的画面描述]，描述写清人物、长相、动作、穿着、光线、场景、氛围，30～120字。系统会把这段直接变成一张图片，所以正文里不要保留这段描述文字，也不要解释这段描述。\n4) 外语：如果你这一句不是简体中文，就在这一句末尾紧接着写 [zh]这句话的简体中文翻译[/zh]。你是用简体中文说话时不用写。\n5) 旁白：整条回复最多一段旁白，用 <narr></narr> 包住，放在最前面；不要连写两段旁白。旁白一律用简体中文写：不管你这轮用哪门语言说话、角色来自哪个国家，旁白必须是简体中文，不许出现别的语言。\n6) 发 HTML：对方要网页、HTML、代码页面、小工具时，就单独输出一个 ```html 代码块，里面放完整能打开的 HTML（含 <style>），一个代码块就是一张能点开的卡片；不要把 HTML 拆成好几条消息，也不要用文字解释这段代码。\n7) 除以上写法，回复正文里不要出现任何方括号标记，也不要把下面的 JSON 写进正文。\n\n【每一轮回复的最开头，先给系统一段散记（这段不显示给对方）】\n先单独输出一个 JSON 对象，以 {\"t\":\"xinsheng\", 开头，只有三个键，一个都不能少：\n- sanji：这一轮的散记。用第一人称「我」的口吻，写「char」此刻灵魂深处的独白。要写得文艺：像给一封不会寄出的信写的开头，像深夜随手记在水汽玻璃上的字。用具体的物、光、声音、身体感受去承载情绪，不要直说「我很难过」「心跳加速」「呼吸一滞」这类陈词，也不要排比堆砌；宁可写一个很小很怪的动作，也不要用漂亮但空的形容词。120～220字。只写这一轮：不回顾或延续上一轮的散记，不写成对话，不出现对方的名字（可以用「你」「那个人」），不解释这段文字是什么。\n- duibai：这一轮的对白。把「char」心里两个声音写成一对一的短句交锋：一个克制、讲道理、替自己找台阶；另一个情绪化、别扭、不肯认输。至少8句，一句一个意思，每句12～40字，直接写说出来的话（不加引号、不加「他说」、不写旁白、不出现「左」「右」字样），不要提对方的名字。只针对这一轮、这一句回复和对方刚说的话，不要回看前几轮；上一轮的对白一句都不许重复，也不许改写后重复——话题换了，对白必须跟着换成新话题的句子。每两句里至少要有一句能听出这一轮的具体内容。\n- lang：这段散记与对白实际使用的语言代码，例如 zh-CN、zh-HK、zh-TW、en、ja、ko、fr、de、es、it、pt、ru、ar、th、vi、id、ms、tr、hi、nl、pl、uk。必须和正文实际使用的语言一致。\n单独一行输出，形如：{\"t\":\"xinsheng\",\"lang\":\"zh-CN\",\"sanji\":\"…\",\"duibai\":[\"…\",\"…\",\"…\",\"…\",\"…\",\"…\",\"…\",\"…\"]}\nduibai 必须在 JSON 里写成字符串数组，一项一句，至少8项。\n写完这一行 JSON 之后另起一行，再正常输出角色对话。这段 JSON 只给系统读，不要出现在对话正文里，不要用代码块或其他文字包裹，不要解释它。";
 
   (function hookFetch() {
     if (!window.fetch || window.__v49fetch) return;
@@ -10971,37 +11044,14 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
   }
 
   function shell(xs, c) {
-    var RST = '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4.5V10h-5.5"/></svg>';
-    var c2 = c || {};
-    var nm = String(_dn(c2) || '');
-    var av = c2.avatar
-      ? '<img class="v52-av" src="' + esc(c2.avatar) + '" alt="">'
-      : '<div class="v52-av v52-avph">' + esc(nm.slice(0, 1) || '?') + '</div>';
-    var h = '<div class="v52-pop"><div class="v52-head">' + av
-      + '<div class="v52-who"><b>' + esc(nm) + '</b><span>心声 · 只有你能看到</span></div>'
-      + '<button class="v50-close" data-v50="close" aria-label="关闭">' + I.close + '</button></div>';
-    var ms = (c2.msgs || []), m = null, i;
-    for (i = ms.length - 1; i >= 0; i--) {
-      if (ms[i] && ms[i].who === 'ta' && ms[i].sanji && ms[i].sanji.t) { m = ms[i]; break; }
-    }
-    if (!m) {
-      return h + '<div class="v52-empty">还没有散记。让对方回你一句，这一轮的散记就会出现在这里。</div></div>';
-    }
-    h += '<div class="v52-tit"><span>『 散记 · 独白 』</span><span class="ln"></span>'
-      + '<button class="v52-rst" data-v52="resetPop" data-at="' + esc(String(m.at || 0)) + '" aria-label="重新生成">' + RST + '</button></div>'
-      + '<div class="v52-body">' + esc(m.sanji.t) + '</div>';
-    var db = (m.sanji && m.sanji.db) || [];
-    if (db && db.length) {
-      h += '<div class="v52-db"><div class="v52-dbt">『 对白 · 左右 』</div><div class="v52-dblist">';
-      for (i = 0; i < db.length; i++) {
-        h += '<p class="' + (i % 2 ? 'R' : 'L') + '">' + esc(db[i]) + '</p>';
-      }
-      h += '</div></div>';
-    }
-    h += '</div>';
-    return h;
+    /* v55：弹窗统一由 v52 的散记渲染负责（当前轮 + 往轮） */
+    try { if (window.__v55popHTML) return window.__v55popHTML(c); } catch (e) { }
+    return '<div class="v52-pop"><div class="v52-empty">正在载入…</div></div>';
   }
-  window.__v52shell = function (c) { return shell(null, c); };
+  window.__v52shell = function (c) {
+    try { if (window.__v55popHTML) return window.__v55popHTML(c); } catch (e) { }
+    return shell(null, c);
+  };
 
   function _dn(c) {
     try { if (typeof dispName === 'function') return dispName(c); } catch (e) { }
@@ -11314,6 +11364,15 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
       keep.setAttribute('data-full', f);
       var ci = f.indexOf('：');
       var pre = ci > -1 ? f.slice(0, ci + 1) : '';
+      if (pre === '我：' && window.myNick) {
+        var nk = String(window.myNick() || '');
+        if (nk && nk !== '我') {
+          f = nk + '：' + (ci > -1 ? f.slice(ci + 1) : f);
+          keep.setAttribute('data-full', f);
+          ci = f.indexOf('：');
+          pre = ci > -1 ? f.slice(0, ci + 1) : '';
+        }
+      }
       var body = ci > -1 ? f.slice(ci + 1) : f;
       if (body.length > 8) body = body.slice(0, 8) + '…';
       keep.textContent = pre + body;
@@ -11552,7 +11611,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
   function dbHTML(sj) {
     var db = (sj && sj.db) || [];
     if (!db || !db.length) return '';
-    var h = '<div class="v52-db"><div class="v52-dbt">『 对白 · 左右 』</div><div class="v52-dblist">';
+    var h = '<div class="v52-db"><div class="v52-dbt">『 对白 』</div><div class="v52-dblist">';
     for (var i = 0; i < db.length; i++) h += '<p class="' + (i % 2 ? 'R' : 'L') + '">' + esc(db[i]) + '</p>';
     return h + '</div></div>';
   }
@@ -11590,15 +11649,21 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     if (!c || !Array.isArray(c.msgs)) return;
     if (PEND.cid && c.id !== PEND.cid) { PEND = null; return; }
     if (Date.now() - PEND.at > 60000) { PEND = null; return; }
-    /* 本轮散记挂到这一轮新增的第一条 ta 消息上；PEND.n 是取散记那一刻的消息数 */
-    var from = Number(PEND.n);
-    if (!(from >= 0) || from > c.msgs.length) from = Math.max(0, c.msgs.length - 6);
+    /* v55：只挂到「这一轮」的 ta 消息上——从末尾往前找最新的一条 ta；
+       PEND.n 是发请求时的消息数，新回复一定在它之后，绝不动更早的旧消息 */
     var hit = null, i;
-    for (i = from; i < c.msgs.length; i++) {
+    var floor = Math.max(0, Math.min(Number(PEND.n) || 0, c.msgs.length - 1));
+    for (i = c.msgs.length - 1; i >= floor; i--) {
       var m = c.msgs[i];
-      if (m && m.who === 'ta' && !m.sanji) { hit = m; break; }
+      if (m && m.who === 'ta' && !m.imgLoading) { if (!m.sanji || !m.sanji.t) hit = m; break; }
     }
-    if (!hit) return;
+    if (!hit) {
+      for (i = c.msgs.length - 1; i >= floor; i--) {
+        var m2 = c.msgs[i];
+        if (m2 && m2.who === 'ta' && !m2.sanji) { hit = m2; break; }
+      }
+    }
+    if (!hit) { PEND = null; return; }
     hit.sanji = { t: PEND.t, lang: PEND.lang, db: PEND.db || [], at: PEND.at };
     save(c);
     PEND = null;
@@ -11609,7 +11674,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
   function cardHTML(m) {
     var at = esc(String(m.at || 0));
     return '<details class="v52-sj" data-v52at="' + at + '">'
-      + '<summary><span class="tp">『 散记 · 独白 』</span><span class="ln"></span>'
+      + '<summary><span class="tp">『 散记 』</span><span class="ln"></span>'
       + '<button class="v52-rst" data-v52="reset" data-at="' + at + '" aria-label="重新生成">' + SVGRST + '</button></summary>'
       + '<div class="v52-sjtxt">' + esc(m.sanji && m.sanji.t || '') + '</div></details>';
   }
@@ -11619,41 +11684,114 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
 
   /* ---------------- 3) 点对方头像：散记小弹窗 ---------------- */
   function latestSanji(c) {
+    /* v55：只认「当前这一轮」，不再拿上一轮的散记顶上 */
     if (!c || !Array.isArray(c.msgs)) return null;
-    for (var i = c.msgs.length - 1; i >= 0; i--) {
+    var last = null, i;
+    for (i = c.msgs.length - 1; i >= 0; i--) {
       var m = c.msgs[i];
-      if (m && m.who === 'ta' && m.sanji && m.sanji.t) return m;
+      if (m && m.who === 'ta' && !m.imgLoading) { last = m; break; }
     }
-    return null;
+    if (!last) return null;
+    if (last.sanji && last.sanji.t) return last;
+    /* 同一轮的散记可能挂在这一轮更早的一条 ta 消息上：中间隔了「我」的消息就算上一轮 */
+    for (i = c.msgs.length - 1; i >= 0; i--) {
+      var x = c.msgs[i];
+      if (!x) continue;
+      if (x.who === 'me') break;
+      if (x.who !== 'ta' || !x.sanji || !x.sanji.t) continue;
+      if (Math.abs(Number(last.at || 0) - Number(x.at || 0)) < 90000) return x;
+      break;
+    }
+    return last;
   }
 
-  function popHTML(c, m) {
+  /* v55：往轮的散记单独列出来，旧心声不再被新心声顶掉 */
+  function oldSanjis(c, curM) {
+    var out = [];
+    if (!c || !Array.isArray(c.msgs)) return out;
+    for (var i = c.msgs.length - 1; i >= 0; i--) {
+      var m = c.msgs[i];
+      if (m && m.who === 'ta' && m.sanji && m.sanji.t && m !== curM) out.push(m);
+      if (out.length >= 6) break;
+    }
+    return out;
+  }
+
+  function dbOf(sj) {
+    var db = (sj && sj.db) || [];
+    if (!db.length) return '';
+    var h = '<div class="v52-dblist">';
+    for (var i = 0; i < db.length; i++) h += '<p class="' + (i % 2 ? 'R' : 'L') + '">' + esc(db[i]) + '</p>';
+    return h + '</div>';
+  }
+
+  function oneSanjiHTML(m) {
+    var at = esc(String((m && m.at) || 0));
+    var h = '<div class="v52-tit"><span>『 散记 』</span><span class="ln"></span>'
+      + '<button class="v52-rst" data-v52="resetPop" data-at="' + at + '" aria-label="重新生成">' + SVGRST + '</button></div>';
+    if (m && m.sanji && m.sanji.t) {
+      h += '<div class="v52-body" data-v52body="1">' + esc(m.sanji.t) + '</div>';
+      if (((m.sanji && m.sanji.db) || []).length) {
+        h += '<div class="v52-db"><div class="v52-dbt">『 对白 』</div>' + dbOf(m.sanji) + '</div>';
+      }
+    } else {
+      h += '<div class="v52-empty">这一条还没有散记，点右上角的重置键生成。</div>';
+    }
+    return h;
+  }
+
+  function popHTML(c, m, olds) {
     c = c || {};
     var av = c.avatar ? '<img class="v52-av" src="' + esc(c.avatar) + '" alt="">'
       : '<div class="v52-av v52-avph">' + esc(nameOf(c).slice(0, 1)) + '</div>';
     var h = '<div class="v52-pop"><div class="v52-head">' + av
-      + '<div class="v52-who"><b>' + esc(nameOf(c)) + '</b><span>散记 · 只有你能看到</span></div></div>';
+      + '<div class="v52-who"><b>' + esc(nameOf(c)) + '</b><span>心声 · 只有你能看到</span></div></div>';
     if (!m) {
-      h += '<div class="v52-empty">还没有散记。让对方回你一句，这一轮的散记就会出现在这里。</div></div>';
-      return h;
+      return h + '<div class="v52-empty">还没有散记。让对方回你一句，这一轮的散记就会出现在这里。</div></div>';
     }
-    h += '<div class="v52-tit"><span>『 散记 · 独白 』</span><span class="ln"></span>'
-      + '<button class="v52-rst" data-v52="resetPop" data-at="' + esc(String(m.at || 0)) + '" aria-label="重新生成">' + SVGRST + '</button></div>'
-      + '<div class="v52-body" data-v52body="1">' + esc(m.sanji.t) + '</div>'
-      + dbHTML(m.sanji) + '</div>';
-    return h;
+    h += oneSanjiHTML(m);
+    var list = olds || [];
+    if (list.length) {
+      h += '<div class="v55-oldtitle">往轮</div>';
+      for (var i = 0; i < list.length; i++) {
+        var om = list[i];
+        var lab = (i === 0) ? '上一轮' : ('往 ' + (i + 1) + ' 轮前');
+        h += '<details class="v55-old"><summary><span>' + lab + '</span><i></i></summary>'
+          + '<div class="v55-oldbody">' + esc(String((om.sanji && om.sanji.t) || ''))
+          + (((om.sanji && om.sanji.db) || []).length ? dbOf(om.sanji) : '')
+          + '<button class="v52-rst v55-oldrst" data-v52="resetPop" data-at="' + esc(String(om.at || 0)) + '" aria-label="重新生成">' + SVGRST + '</button>'
+          + '</div></details>';
+      }
+    }
+    return h + '</div>';
   }
+  window.__v55popHTML = function (c) {
+    var m = latestSanji(c);
+    return popHTML(c, m, oldSanjis(c, m));
+  };
 
   function openPop() {
     var c = cur();
     if (!c) return;
     var el = document.getElementById('v50xs');
     if (!el) { el = document.createElement('div'); el.id = 'v50xs'; document.body.appendChild(el); }
-    el.innerHTML = popHTML(c, latestSanji(c));
+    var m = latestSanji(c);
+    el.innerHTML = popHTML(c, m, oldSanjis(c, m));
     el.classList.add('show');
     el.__v52 = 1;
     try { if (window.__v51 && window.__v51.tick) window.__v51.tick(); } catch (e) { }
+    /* 这一轮还没有散记：当场补写，不拿上一轮的顶上 */
+    try {
+      if (m && !(m.sanji && m.sanji.t) && presetCfg()) {
+        var at = String(m.at || 0);
+        setTimeout(function () {
+          var btn = el.querySelector('.v52-tit .v52-rst');
+          if (btn && !btn.classList.contains('busy')) resetSanji(at, btn);
+        }, 240);
+      }
+    } catch (e) { }
   }
+
   function closePop() {
     var el = document.getElementById('v50xs');
     if (!el) return;
@@ -11718,29 +11856,48 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     return '用「' + lang + '」写这段散记（必须地道、正确，不要掺中文）。';
   }
 
-  function askSanji(c) {
+  function askSanji(c, m) {
     var k = presetCfg();
     if (!k) return Promise.reject('先在 更多 → 聊天 API 里选好一个预设');
     var nm = nameOf(c);
+    var msgs = (c && c.msgs) || [];
+    var i0 = m ? msgs.indexOf(m) : -1;
+    if (i0 < 0) i0 = msgs.length - 1;
+    var from = Math.max(0, i0 - 8);
     var lines = [];
-    var src = (c.msgs || []).filter(function (m) { return m && m.text && m.who !== 'narr'; }).slice(-10);
-    src.forEach(function (m) { lines.push((m.who === 'ta' ? nm : '我') + '：' + String(m.text).replace(/\s+/g, ' ').slice(0, 120)); });
+    for (var i = from; i <= i0; i++) {
+      var x = msgs[i];
+      if (!x || !x.text || x.recalled) continue;
+      var who = x.who === 'ta' ? nm : (x.who === 'narr' ? '旁白' : '我');
+      lines.push(who + '：' + String(x.text).replace(/\s+/g, ' ').slice(0, 160));
+    }
+    var mine = '';
+    for (var j = i0; j >= from; j--) {
+      var y = msgs[j];
+      if (y && y.who === 'me' && y.text) { mine = String(y.text).replace(/\s+/g, ' ').slice(0, 160); break; }
+    }
+    var his = (m && m.text) ? String(m.text).replace(/\s+/g, ' ').slice(0, 220) : '';
     var sys = '你现在就是「' + nm + '」这个人。'
       + (c.persona ? ('\n角色设定：' + c.persona) : '')
-      + '\n\n这一轮只需要写一段散记（第一人称独白）：用「我」的口吻，剖析此刻的潜意识、触觉、回忆与悸动，像夜里写给自己看的东西。'
-      + '\n要求：120～220 字；只写这一轮，不要回顾上一轮的散记；不要出现对方的名字；不要写成对话；不要解释。'
+      + '\n\n这一轮只写两样东西：散记、对白。都是给「' + nm + '」自己看的，不显示给对方。'
+      + '\n【散记】第一人称「我」的口吻，写此刻的潜意识、触觉、回忆与悸动。'
+      + '\n要求：120～220 字；只写这一轮，不回顾上一轮的散记；不出现对方的名字；不写成对话；不解释。'
       + '\n写法：要文艺，但不要空泛。用具体的物、光、声音、气味、身体的小动作承载情绪（半杯凉掉的水、楼道感应灯灭了一下、指甲刮过桌沿的毛边、风把帘子掀起来又落下），不要直接把心情说出来。'
       + '\n禁用陈词：仿佛、好像有什么击中、五味杂陈、说不出的滋味、心里一颤、泛起涟漪、百感交集、莫名地。不要排比堆砌，句子长短参差，允许三四字的短句和停顿。'
+      + '\n【对白】把「' + nm + '」心里两个声音写成一问一答的交锋：一个克制讲理、替自己找台阶；另一个情绪化、别扭、不肯认输。'
+      + '\n句数：至少 10 句，绝对不能少于 8 句；每句 10～40 字，一句一个意思。'
+      + '\n必须跟着这一轮的话题：上一轮的对白一句都不许重复、也不许改写后重复；话题换了，对白必须换成围绕新话题的句子。'
+      + '\n必须具体：至少要有一句点到「我」这一轮说过的词，至少要有一句点到「' + nm + '」这一轮回复里的动作或细节；后一句要咬住前一句，不能各说各的。'
+      + '\n格式：直接写说出口的话，不加引号、不写旁白、不写「左」「右」「甲」「乙」、不提对方名字、不加序号；最后一句留一个没解决的悬点收住。'
       + '\n' + langLine(c.lang)
-      + '\n（这一轮只写散记，不适用对话里的额外写法）'
-      + '\n只输出一行 JSON，不要任何别的文字：{"t":"xinsheng","lang":"语言代码","sanji":"散记正文","duibai":["…","…","…","…","…","…","…","…"]}'
-      + '\nduibai 是这一轮的对白：把「' + nm + '」心里两个声音写成一问一答的交锋，一个克制讲理、一个情绪别扭不服输。至少8句，每句8～36字。'
-      + '\n必须具体：抓住「我」这一轮说的那句原话、和「' + nm + '」这一轮的回复，两边各挑各的刺，不许泛泛谈感情。一问一答要咬住上一句，不是各说各的。'
-      + '\n直接写说出口的话：不加引号、不写旁白、不写「左」「右」「甲」「乙」、不提对方名字、不加序号。最后一句留一个没解决的悬点收住。';
+      + '\n只输出一行 JSON，不要任何别的文字：{"t":"xinsheng","lang":"语言代码","sanji":"散记正文","duibai":["…","…","…","…","…","…","…","…","…","…"]}';
+    var user = '最近的对话（最后一条就是要处理的那一轮）：\n' + lines.join('\n')
+      + (mine ? ('\n\n「我」这一轮说的原话：「' + mine + '」') : '')
+      + (his ? ('\n「' + nm + '」这一轮的回复：「' + his + '」') : '')
+      + '\n\n现在只写这一轮的散记和对白；不要沿用任何上一轮的对白。';
     var body = {
       model: k.model, temperature: 0.95,
-      messages: [{ role: 'system', content: sys },
-      { role: 'user', content: '最近的对话：\n' + lines.join('\n') + '\n\n现在写这一轮的散记。' }]
+      messages: [{ role: 'system', content: sys }, { role: 'user', content: user }]
     };
     return fetch(k.base + '/chat/completions', {
       method: 'POST',
@@ -11765,19 +11922,86 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     return null;
   }
 
+  function popBusy(on) {
+    var el = document.getElementById('v50xs');
+    if (!el) return;
+    var pop = el.querySelector('.v52-pop');
+    if (pop) pop.classList.toggle('v55-loading', !!on);
+    var rsts = el.querySelectorAll('.v52-rst');
+    for (var r = 0; r < rsts.length; r++) rsts[r].classList.toggle('busy', !!on);
+    var hint = el.querySelector('.v55-rsthint');
+    if (on) {
+      if (!hint) {
+        hint = document.createElement('div');
+        hint.className = 'v55-rsthint';
+        hint.textContent = '正在重写这一条…';
+        var tit = el.querySelector('.v52-tit');
+        if (tit && tit.parentNode) tit.parentNode.insertBefore(hint, tit.nextSibling);
+      }
+      var body = el.querySelector('.v52-body');
+      if (!body) {
+        var emp = el.querySelector('.v52-empty');
+        if (emp) {
+          body = emp;
+          body.className = 'v52-body';
+          body.removeAttribute('data-v52empty');
+        }
+      }
+      if (body) {
+        if (!body.getAttribute('data-keep')) body.setAttribute('data-keep', body.innerHTML);
+        body.innerHTML = '<span class="v55-skel"></span><span class="v55-skel s2"></span><span class="v55-skel s3"></span>';
+      }
+      var dbl = el.querySelector('.v52-db .v52-dblist');
+      if (dbl) {
+        if (!dbl.getAttribute('data-keep')) dbl.setAttribute('data-keep', dbl.innerHTML);
+        dbl.innerHTML = '<p class="L v55-skel-p"></p><p class="R v55-skel-p"></p>'
+          + '<p class="L v55-skel-p"></p><p class="R v55-skel-p"></p>';
+      }
+    } else {
+      if (hint) {
+        hint.className = 'v55-rsthint done';
+        hint.textContent = '这一条没写成，可以再点一次';
+        var h0 = hint;
+        setTimeout(function () { if (h0.parentNode) h0.parentNode.removeChild(h0); }, 1600);
+      }
+      var b2 = el.querySelector('.v52-body');
+      if (b2 && b2.getAttribute('data-keep')) {
+        b2.innerHTML = b2.getAttribute('data-keep');
+        b2.removeAttribute('data-keep');
+      } else if (b2 && !b2.getAttribute('data-v52body')) {
+        b2.className = 'v52-empty';
+      }
+      var d2 = el.querySelector('.v52-db .v52-dblist');
+      if (d2 && d2.getAttribute('data-keep')) {
+        d2.innerHTML = d2.getAttribute('data-keep');
+        d2.removeAttribute('data-keep');
+      }
+    }
+  }
+
   function resetSanji(at, btn) {
     var c = cur();
     var m = findMsg(c, at);
     if (!c || !m) { toast('找不到这条散记'); return; }
     if (btn) btn.classList.add('busy');
-    toast('正在重新生成这一条散记…');
-    askSanji(c).then(function (o) {
+    popBusy(true);
+    var done = false;
+    var tm = setTimeout(function () {
+      if (done) return;
+      done = true;
+      popBusy(false);
+      toast('这次有点慢，没等到结果，可以再点一次');
+    }, 32000);
+    askSanji(c, m).then(function (o) {
+      done = true; clearTimeout(tm);
       m.sanji = { t: o.t, lang: o.lang || (m.sanji && m.sanji.lang) || '', db: o.db || [], at: m.at };
       save(c);
       paint();
       repaintPop(c, m);
       toast('这条散记已重写');
     })['catch'](function (err) {
+      done = true; clearTimeout(tm);
+      popBusy(false);
       toast('重写失败：' + err);
     }).then(function () {
       var b = btn && btn.classList ? btn : null;
@@ -11786,6 +12010,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
       if (again) again.classList.remove('busy');
     });
   }
+
 
   /* ---------------- 5) 聊天记录快照与找回 ---------------- */
   function countAll(a) {
@@ -11888,6 +12113,310 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
   window.addEventListener('load', tick);
 
   window.__v52 = { tick: tick, open: openPop, close: closePop, reset: resetSanji, version: 'v52' };
+})();
+</script>
+</body>
+<script id="v55-js">
+/* ===== v55 行为补丁 =====
+ * 1) 我的网名：引用条前面用网名，不用「我：」
+ * 2) 一条气泡最多 1500 字
+ * 3) 角色发 HTML → 可点开的 HTML 卡片
+ * 4) 旁白：长按可以重置（重写这一条旁白，强制简体中文）
+ * 5) 长气泡不拆碎，显示更宽
+ */
+(function () {
+  'use strict';
+
+  var MAXLEN = 1500;
+  var PRESET = 'airp_api_presets_v24';
+  var KEY = 'airp_chat_contacts_v33';
+  var LT = '\u27E6', RT = '\u27E7';
+
+  function tip(t) {
+    try { if (typeof window.toast === 'function') { window.toast(t); return; } } catch (e) { }
+    try { if (typeof toast === 'function') { toast(t); } } catch (e) { }
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function b64e(u) { try { return btoa(unescape(encodeURIComponent(u))); } catch (e) { return ''; } }
+  function b64d(b) { try { return decodeURIComponent(escape(atob(b))); } catch (e) { return ''; } }
+
+  /* ---------------- 1) 我的网名 ---------------- */
+  function myNick() {
+    var n = '';
+    try { var el = document.getElementById('headerName'); if (el) n = String(el.textContent || '').trim(); } catch (e) { }
+    if (!n || n === 'user' || n === '未命名') {
+      try { var p = document.getElementById('profileName'); if (p) n = String(p.textContent || '').trim(); } catch (e) { }
+    }
+    if (!n || n === 'user' || n === '未命名') {
+      try {
+        var raw = localStorage.getItem('uniove_id_v48');
+        if (raw) { var d = JSON.parse(raw) || {}; n = String(d.nick || d.name || '').trim(); }
+      } catch (e) { }
+    }
+    if (!n || n === 'user' || n === '未命名') {
+      try { if (typeof curProfile === 'function') { var c = curProfile(); if (c && c.nick) n = String(c.nick).trim(); } } catch (e) { }
+    }
+    if (!n || n === 'user' || n === '未命名') n = '我';
+    return n;
+  }
+  window.myNick = myNick;
+
+  /* ---------------- 2) 输入上限 1500 ---------------- */
+  function limitInput() {
+    var ta = document.getElementById('chatInput');
+    if (!ta) return;
+    if (ta.getAttribute('maxlength') !== String(MAXLEN)) ta.setAttribute('maxlength', String(MAXLEN));
+    var ctr = ta.parentNode;
+    if (!ctr) return;
+    var el = ctr.querySelector('.v55-count');
+    if (!el) {
+      el = document.createElement('span');
+      el.className = 'v55-count';
+      ctr.appendChild(el);
+    }
+    var n = String(ta.value || '').length;
+    el.textContent = n >= MAXLEN ? (MAXLEN + ' / ' + MAXLEN) : '';
+    el.classList.toggle('over', n >= MAXLEN);
+  }
+  document.addEventListener('input', function (e) {
+    var ta = e.target;
+    if (!ta || ta.id !== 'chatInput') return;
+    var v = String(ta.value || '');
+    if (v.length > MAXLEN) {
+      ta.value = v.slice(0, MAXLEN);
+      tip('一条最多 1500 字');
+    }
+    limitInput();
+  }, true);
+
+  /* ---------------- 3) 角色发 HTML → 卡片 ---------------- */
+  function hookHtml() {
+    var f = window.__v51clean;
+    if (!f || f.__v55h) return;
+    var w = function (raw) {
+      var s = String(raw == null ? '' : raw);
+      if (s.indexOf('```') >= 0) {
+        s = s.replace(/```(?:html|HTML)\s*([\s\S]*?)```/g, function (_, code) {
+          var b = b64e(String(code || '').trim());
+          return b ? ('\n' + LT + 'h:' + b + RT + '\n') : '';
+        });
+      }
+      if (s.indexOf('<html') >= 0 || s.indexOf('<!DOCTYPE') >= 0) {
+        var m = s.match(/<!DOCTYPE[\s\S]*<\/html>/i) || s.match(/<html[\s\S]*<\/html>/i);
+        if (m) {
+          var b2 = b64e(m[0].trim());
+          if (b2) s = s.replace(m[0], '\n' + LT + 'h:' + b2 + RT + '\n');
+        }
+      }
+      return f.apply(this, [s]);
+    };
+    w.__51 = 1; w.__52 = 1; w.__55h = 1;
+    window.__v51clean = w;
+  }
+
+  function cardHTML(code) {
+    return '<div class="v55-htmlcard" data-v55h="' + b64e(code) + '">'
+      + '<span class="ic"><svg viewBox="0 0 24 24"><path d="M9.6 7.4 4.8 12l4.8 4.6M14.4 7.4 19.2 12l-4.8 4.6"/></svg></span>'
+      + '<span><span class="tt">HTML 文件</span><span class="ss">点开就能看 · 也可以存成 .html</span></span></div>';
+  }
+
+  function paintCards() {
+    var box = document.getElementById('v38Msgs');
+    if (!box) return;
+    var bubs = box.querySelectorAll('.message-bubble');
+    for (var i = 0; i < bubs.length; i++) {
+      var b = bubs[i];
+      if (b.getAttribute('data-v55h') === '1') continue;
+      var txt = b.textContent || '';
+      if (txt.indexOf(LT) < 0) continue;
+      var re = new RegExp(LT + 'h:([A-Za-z0-9+/=]+)' + RT);
+      var m = re.exec(txt);
+      if (!m) continue;
+      var code = b64d(m[1]);
+      if (!code) continue;
+      var host = b.querySelector('span') || b;
+      var rest = String(txt).replace(m[0], '').replace(/\s+$/, '');
+      host.innerHTML = (rest ? esc(rest).replace(/\n/g, '<br>') : '') + cardHTML(code);
+      b.setAttribute('data-v55h', '1');
+      try { b.classList.add('v55-hascard'); } catch (e) { }
+    }
+  }
+
+  function openHTML(code) {
+    try {
+      var blob = new Blob([code], { type: 'text/html;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var w = window.open(url, '_blank');
+      if (!w) tip('浏览器拦了新窗口，稍后再点一次');
+      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) { } }, 60000);
+    } catch (e) { tip('这个 HTML 打不开'); }
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var card = t.closest('.v55-htmlcard');
+    if (!card) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+    var code = b64d(card.getAttribute('data-v55h') || '');
+    if (!code) { tip('这个 HTML 是空的'); return; }
+    openHTML(code);
+  }, true);
+
+  /* ---------------- 4) 旁白重置 ---------------- */
+  function presetCfg() {
+    try {
+      var d = JSON.parse(localStorage.getItem(PRESET) || '{}') || {};
+      var a = Array.isArray(d.chat) ? d.chat : [];
+      if (!a.length) return null;
+      var want = '';
+      try { want = localStorage.getItem('airp_active_chat_v51') || ''; } catch (e) { }
+      var p = null, i;
+      if (want) for (i = 0; i < a.length; i++) if (a[i] && a[i].id === want) { p = a[i]; break; }
+      if (!p) for (i = 0; i < a.length; i++) if (a[i] && a[i].active) { p = a[i]; break; }
+      if (!p) for (i = 0; i < a.length; i++) if (a[i] && a[i].model && a[i].model.id) { p = a[i]; break; }
+      if (!p) p = a[0];
+      var mid = (p.model && p.model.id) || (Array.isArray(p.models) && p.models[0] && p.models[0].id) || '';
+      if (!p.url || !p.key || !mid) return null;
+      return { base: String(p.url).replace(/\/+$/, ''), key: String(p.key), model: String(mid) };
+    } catch (e) { return null; }
+  }
+  function contactsArr() {
+    try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; }
+    catch (e) { return []; }
+  }
+  function ridNow() {
+    try { if (window.__v33 && typeof window.__v33.roomId === 'function') { var r = window.__v33.roomId(); if (r) return r; } }
+    catch (e) { }
+    var sc = document.querySelector('.v38-scroll');
+    var room = sc && sc.closest ? sc.closest('[data-id]') : null;
+    if (room) return room.getAttribute('data-id');
+    return null;
+  }
+  function curContact() {
+    var id = ridNow();
+    if (!id) return null;
+    try {
+      if (window.__v33 && typeof window.__v33.get === 'function') {
+        var live = window.__v33.get(id);
+        if (live) return live;
+      }
+    } catch (e) { }
+    var a = contactsArr();
+    for (var i = 0; i < a.length; i++) if (a[i] && a[i].id === id) return a[i];
+    return null;
+  }
+  function nameOf(c) {
+    try { if (window.__v33 && window.__v33.dispName) return String(window.__v33.dispName(c)); } catch (e) { }
+    return String((c && (c.remark || c.nickname || c.name)) || '对方');
+  }
+  function persist(c) {
+    try { if (window.__v33 && typeof window.__v33.saveAll === 'function') { window.__v33.saveAll(); return; } } catch (e) { }
+    var a = contactsArr();
+    for (var i = 0; i < a.length; i++) if (a[i] && c && a[i].id === c.id) a[i] = c;
+    try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) { }
+  }
+
+  function narrAsk(c, m) {
+    var k = presetCfg();
+    if (!k) return Promise.reject('先在 更多 → 聊天 API 里选好一个预设');
+    var idx = (c.msgs || []).indexOf(m);
+    if (idx < 0) idx = (c.msgs || []).length - 1;
+    var lines = [];
+    (c.msgs || []).slice(Math.max(0, idx - 6), idx + 1).forEach(function (x) {
+      if (!x || !x.text || x.recalled) return;
+      var who = x.who === 'ta' ? nameOf(c) : (x.who === 'narr' ? '旁白' : '我');
+      lines.push(who + '：' + String(x.text).replace(/\s+/g, ' ').slice(0, 120));
+    });
+    var sys = '你是小说里的叙述者，只写一条旁白。'
+      + '\n写「' + nameOf(c) + '」此刻的处境：动作、环境、光、声音、距离、手上正在做什么。'
+      + '\n必须用简体中文，一个词都不许换成别的语言（人名、地名保持原样）。'
+      + '\n60～120 字，只写一段；不写人物对话，不加引号，不写「旁白」两个字，不解释。'
+      + '\n只输出：<narr>旁白正文</narr>';
+    var body = {
+      model: k.model, temperature: 0.9,
+      messages: [{ role: 'system', content: sys },
+        { role: 'user', content: '最近的对话：\n' + lines.join('\n') + '\n\n写这一条旁白。' }]
+    };
+    return fetch(k.base + '/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + k.key },
+      body: JSON.stringify(body)
+    }).then(function (r) {
+      if (!r.ok) throw ('接口报错 ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      var t = (((j || {}).choices || [])[0] || {}).message || {};
+      var txt = String(t.content || '');
+      var mm = /<narr>([\s\S]*?)<\/narr>/i.exec(txt);
+      var out = (mm ? mm[1] : txt).replace(/^["“”\s]+|["“”\s]+$/g, '').trim();
+      if (!out) throw '模型没给出旁白';
+      return out;
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var b = t.closest('[data-v45="v55nreset"]');
+    if (!b) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+    var i = Number(b.getAttribute('data-i'));
+    var c = curContact();
+    if (!c || !c.msgs || !c.msgs[i]) { tip('找不到这条旁白'); return; }
+    var m = c.msgs[i];
+    try { var pop = document.getElementById('v45Pop'); if (pop) pop.classList.remove('show'); } catch (err) { }
+    try { var mask = document.getElementById('v45PopMask'); if (mask) mask.classList.remove('show'); } catch (err) { }
+    tip('正在重写这一条旁白…');
+    narrAsk(c, m).then(function (out) {
+      m.who = 'narr';
+      m.text = out;
+      m.__v51narr = 0;
+      persist(c);
+      var box = document.getElementById('v38Msgs');
+      var rows = box ? box.querySelectorAll('.message-container') : [];
+      if (rows[i]) {
+        rows[i].classList.add('v44-narr');
+        rows[i].innerHTML = '<div class="v44-narr-in"><span>' + esc(out) + '</span></div>';
+      }
+      tip('旁白已重写');
+    })['catch'](function (err) { tip('重写失败：' + err); });
+  }, true);
+
+  /* ---------------- 5) 长气泡 ---------------- */
+  function markLong() {
+    var box = document.getElementById('v38Msgs');
+    if (!box) return;
+    var bubs = box.querySelectorAll('.message-bubble');
+    for (var i = 0; i < bubs.length; i++) {
+      var b = bubs[i];
+      if (b.getAttribute('data-v55long') === '1') continue;
+      var t = String(b.textContent || '').replace(/\s+/g, '');
+      if (t.length >= 110) {
+        b.setAttribute('data-v55long', '1');
+        b.classList.add('v55-long');
+      }
+    }
+  }
+
+  function tick() {
+    try { hookHtml(); } catch (e) { }
+    try { limitInput(); } catch (e) { }
+    try { paintCards(); } catch (e) { }
+    try { markLong(); } catch (e) { }
+  }
+  setInterval(tick, 600);
+  document.addEventListener('DOMContentLoaded', tick);
+  window.addEventListener('load', tick);
+
+  window.__v55 = { tick: tick, myNick: myNick, version: 'v55' };
 })();
 </script>
 </body>
