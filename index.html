@@ -3,8 +3,15 @@
 <head>
 <script id="v44-db">
 /* ============================================================
-   v44 存储层：IndexedDB 接管 localStorage
+   v48 存储层：IndexedDB 接管 localStorage（在 v44 基础上加固）
    目的：绕开手机浏览器 localStorage 5MB 上限，聊天记录/图片放进 DB
+
+   v48 相对 v44 的两处关键修复：
+   1) 身份类关键键的写入不再延迟 40ms，改为立即提交事务。
+      （手机上点完保存立刻退出，WebView 进程被杀，延迟中的事务会丢）
+   2) 数据库就绪回放启动期写入时，若数据库里已有该键的权威数据，
+      丢弃启动早期的初始化写入，避免"按空数据初始化"覆盖真实数据。
+   3) 暴露原生同步读写 nativeGet / nativeSet，供上层做同步落盘兜底。
    ============================================================ */
 (function () {
   'use strict';
@@ -16,9 +23,29 @@
   var db = null;
   var migrated = false;
 
+  /* v48: 身份类关键键 —— 写入立即提交，不等批量 */
+  var IMMEDIATE = {
+    'airp_profiles_v20': 1,
+    'airp_me_v47': 1,
+    'airp_me_v48': 1,
+    'airp_masks_v47': 1,
+    'airp_masks_v48': 1,
+    'uniove_id_v48': 1,
+    'uniove_id_av_v48': 1,
+    'uniove_id_av256_v48': 1,
+    'airp_chat_contacts_v33': 1
+  };
+
   var P = null;
   try { P = window.Storage && window.Storage.prototype; } catch (e) { P = null; }
-  if (!P) { window.__v44db = { ok: false, idb: false }; return; }
+  if (!P) {
+    window.__v44db = {
+      ok: false, idb: false,
+      nativeGet: function (k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } },
+      nativeSet: function (k, v) { try { window.localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+    };
+    return;
+  }
 
   var nGet = P.getItem, nSet = P.setItem, nRemove = P.removeItem, nClear = P.clear, nKey = P.key;
   var lenDesc = null;
@@ -67,8 +94,14 @@
       pendingMap.clear();
     } catch (e) { }
   }
+
   function schedule(k) {
     pend.add(k);
+    /* v48: 身份类键立即提交，其它键仍做 40ms 批量合并 */
+    if (IMMEDIATE[k]) {
+      try { flush(); } catch (e) { }
+      return;
+    }
     if (timer) return;
     timer = setTimeout(function () { timer = null; flush(); }, 40);
   }
@@ -141,17 +174,20 @@
         var g = tx.objectStore(STORE).getAll();
         g.onsuccess = function () {
           var rows = g.result || [];
+          var dbKeys = null;
           if (rows.length) {
+            dbKeys = {};
             mem.clear();
             rows.forEach(function (r) {
-              if (r && r.k != null) mem.set(String(r.k), String(r.v == null ? '' : r.v));
+              if (r && r.k != null) { mem.set(String(r.k), String(r.v == null ? '' : r.v)); dbKeys[String(r.k)] = 1; }
             });
           } else if (!migrated) {
             migrated = true;
             mem.forEach(function (v2, k3) { pend.add(k3); });
           }
-          /* 回放数据库就绪前的写入，保证启动瞬间的写入不丢 */
+          /* 回放数据库就绪前的写入；v48：数据库里已有权威数据的键不再被启动期写入覆盖 */
           pendingMap.forEach(function (op, kk) {
+            if (dbKeys && dbKeys[kk]) return;   /* 丢弃启动早期的空值/初始化写入 */
             if (op.del) mem['delete'](kk); else mem.set(kk, op.v);
             pend.add(kk);
           });
@@ -168,11 +204,13 @@
     notify();
   }
 
-  /* 4) 页面切后台时立刻落盘 */
+  /* 4) 页面切后台 / 被系统回收前立刻落盘 */
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') flush();
   });
   window.addEventListener('pagehide', flush);
+  window.addEventListener('beforeunload', flush);
+  document.addEventListener('freeze', flush);
 
   window.__v44db = {
     ok: true,
@@ -186,6 +224,12 @@
     legacyBytes: function () { return legacyBytes; },
     keys: function () { var a = []; mem.forEach(function (v, k) { a.push(k); }); return a; },
     flush: flush,
+    /* v48: 原生同步读写（绕过接管层，直接落浏览器 localStorage，退出瞬间就写死） */
+    nativeGet: function (k) { try { return nGet.call(window.localStorage, String(k)); } catch (e) { return null; } },
+    nativeSet: function (k, v) {
+      try { nSet.call(window.localStorage, String(k), String(v)); return true; } catch (e) { return false; }
+    },
+    nativeRemove: function (k) { try { nRemove.call(window.localStorage, String(k)); return true; } catch (e) { return false; } },
     /* 释放浏览器原生 localStorage 里残留的旧备份 */
     dropLegacy: function () {
       try { nClear.call(window.localStorage); legacyBytes = 0; return true; } catch (e) { return false; }
@@ -549,7 +593,157 @@ input[type=file]{display:none}
 .id21-lookprev{width:100%;height:100%;display:grid;place-items:center;overflow:hidden}
 .id21-lookprev img{width:100%;height:100%;object-fit:cover;display:block}
 .id21-lookprev svg{width:20px;height:20px;fill:none;stroke:#cccccc;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
-</style></head>
+</style><style id="v48f-css">
+/* ===== v48 功能样式：引用缩小 / 纯图片 / 撤回提示 / 心声 ===== */
+
+/* ---------- 1. 引用：灰底跟文字齐平，文字多长灰底多长，整体缩小 ---------- */
+.message-container .v46-quote,
+.message-container.received.v46-hq .v46-quote,
+.message-container.sent.v46-hq .v46-quote,
+.v48-quote {
+    display: -webkit-inline-box !important;
+    -webkit-box-orient: vertical;
+    width: auto !important;
+    max-width: 100% !important;
+    margin: 5px 0 0 !important;
+    padding: 4px 8px !important;
+    background: #EDEDED !important;
+    color: #8C8C8C !important;
+    font-size: 12px !important;
+    line-height: 1.45 !important;
+    border-radius: 6px !important;
+    text-align: left !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+    box-sizing: border-box !important;
+    -webkit-line-clamp: 2 !important;
+    overflow: hidden !important;
+    align-self: flex-start !important;
+    box-shadow: none !important;
+}
+.message-container.sent .v48-quote { align-self: flex-end !important; }
+html.dark-mode .message-container .v46-quote,
+html.dark-mode .v48-quote { background: #333 !important; color: #A9A9A9 !important; }
+/* 引用块在气泡内部时不要额外外边距 */
+.message-bubble > .v46-quote,
+.message-bubble > .v48-quote { margin: 6px 0 0 !important; }
+.message-bubble > .v48-quote:first-child { margin: 0 0 5px !important; }
+
+/* ---------- 2. 图片就是图片：去掉容器、内边距、边框和文字说明 ---------- */
+.message-container.sent .message-bubble.v41-bubimg,
+.message-container.received .message-bubble.v41-bubimg,
+.message-container .message-bubble.v41-bubimg,
+.message-bubble.v41-bubimg {
+    padding: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    max-width: 190px !important;
+}
+.message-bubble.v41-bubimg::before,
+.message-bubble.v41-bubimg::after { display: none !important; }
+.message-container .message-bubble .v41-img,
+.message-container .message-bubble img.v41-img,
+.v41-img {
+    display: block !important;
+    width: auto !important;
+    height: auto !important;
+    max-width: 190px !important;
+    max-height: 250px !important;
+    border-radius: 12px !important;
+    object-fit: cover !important;
+    background: transparent !important;
+    border: 0 !important;
+}
+.v41-imgcap {
+    display: none !important;
+}
+/* 生成中的占位：保持同样圆角与尺寸感 */
+.message-container .message-bubble .v46-ph,
+.v46-ph {
+    width: 150px !important;
+    height: 150px !important;
+    border-radius: 12px !important;
+}
+
+/* ---------- 3. 撤回提示（Cyu 式：居中系统提示，可查看/重新编辑） ---------- */
+.v48-recalled {
+    display: flex !important;
+    justify-content: center !important;
+    margin: 10px 0 !important;
+    width: 100% !important;
+}
+.v48-recalled > span {
+    font-size: 12px !important;
+    line-height: 1.6 !important;
+    color: #9A9A9A !important;
+    background: #F1F1F1 !important;
+    padding: 4px 10px !important;
+    border-radius: 10px !important;
+    font-style: italic;
+    max-width: 92%;
+    text-align: center;
+}
+.v48-recalled a {
+    color: #07C160 !important;
+    text-decoration: none !important;
+    font-style: normal !important;
+    margin-left: 6px;
+    cursor: pointer;
+}
+html.dark-mode .v48-recalled > span { background: #2E2E2E !important; color: #A8A8A8 !important; }
+
+/* ---------- 4. 心声 ---------- */
+.v48-thought {
+    margin: 0 14px 8px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    background: #F4F4F4;
+    color: #8A8A8A;
+    font-size: 12px;
+    line-height: 1.55;
+    font-style: italic;
+    word-break: break-word;
+}
+html.dark-mode .v48-thought { background: #2C2C2C; color: #A0A0A0; }
+.v48-thought b {
+    display: block;
+    font-style: normal;
+    font-weight: 400;
+    font-size: 10.5px;
+    letter-spacing: .08em;
+    color: #B4B4B4;
+    margin-bottom: 3px;
+}
+
+/* ---------- 5. 换头像确认条 ---------- */
+.v48-avask {
+    margin: 10px 14px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 2px 14px rgba(0, 0, 0, .09);
+    font-size: 13px;
+    color: #4A4A4A;
+    line-height: 1.6;
+}
+html.dark-mode .v48-avask { background: #2A2A2A; color: #D0D0D0; }
+.v48-avask-t { display: block; margin-bottom: 8px; }
+.v48-avask-b { display: flex; gap: 10px; }
+.v48-avask-b button {
+    flex: 1;
+    height: 34px;
+    border: 0;
+    border-radius: 8px;
+    font-size: 13px;
+    background: #F0F0F0;
+    color: #5A5A5A;
+}
+.v48-avask-b button.primary { background: #07C160; color: #fff; }
+
+</style>
+</head>
 <body><div class="app">
 <header class="header"><div class="header-row">
 <div class="header-left">
@@ -6527,7 +6721,7 @@ var ICONS={
 };
 var PLUS_ITEMS=[
   {k:'transfer',n:'转账'},
-  {k:'voice',n:'语音'},
+  {k:'call',n:'通话'},
   {k:'gift',n:'礼物'},
   {k:'album',n:'相册'},
   {k:'music',n:'音乐'},
@@ -6747,7 +6941,7 @@ document.addEventListener('click',function(e){
     closePlus();
     if(k==='album'){pickAlbum();return}
     if(k==='transfer'){toast('转账：这里先占位，后面接支付');return}
-    if(k==='voice'){toast('语音：先按住说话，后面接语音');return}
+    if(k==='call'){toast('通话：这里先占位，后面接通话界面');return}
     if(k==='gift'){toast('礼物：待接礼物面板');return}
     if(k==='music'){toast('音乐：待接音乐分享');return}
     if(k==='help'){toast('帮助：微信式聊天操作说明');return}
@@ -9193,204 +9387,948 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
 
 </body>
 </html>
-<script id="v47-js">
-/* ===== v47: 我的身份 / 头像 / 备注 持久化修复 =====
- * 根因：v44 存储层把数据放在 IndexedDB，页面启动瞬间 IndexedDB 尚未加载完，
- * 页面按"没有数据"状态初始化；同时身份/头像模块本身不落盘（只改内存变量），
- * 导致退出重进后我的头像、备注、身份全部回到空白。
- * 修复：1) 身份/头像/面具全部落盘；2) 所有身份写入等存储层就绪后再执行，
- *       避免启动早期的空值把真实数据覆盖。
- */
-(function(){
-  'use strict';
-  var ME='airp_me_v47', MK='airp_masks_v47';
-  var readyFlag=false, queue=[];
 
-  function g(k){try{return localStorage.getItem(k)}catch(e){return null}}
-  function st(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-  function jp(v){try{return JSON.parse(v)}catch(e){return null}}
-  function curP(){try{return (typeof curProfile==='function')?curProfile():null}catch(e){return null}}
-  function saveProfiles(){try{if(typeof pSave==='function')pSave()}catch(e){}}
-
-  function afterReady(fn){
-    if(readyFlag){ try{fn()}catch(e){} } else { queue.push(fn); }
-  }
-
-  function maskName(){
-    try{ if(typeof masks!=='undefined'&&typeof activeMask==='number'&&activeMask>=0&&masks[activeMask]&&masks[activeMask].name)return masks[activeMask].name; }catch(e){}
-    return '';
-  }
-
-  function snap(){
-    if(!readyFlag)return;
-    var p=curP(); if(!p)return;
-    st(ME, JSON.stringify({avatar:p.avatar||'',nick:p.nick||'',name:p.name||'',real:p.real||'',mask:maskName(),at:Date.now()}));
-  }
-
-  function saveMasks(){
-    if(!readyFlag)return;
-    try{
-      if(typeof masks==='undefined')return;
-      var am=0; try{if(typeof activeMask==='number')am=activeMask}catch(e){}
-      var arr=[];
-      for(var i=0;i<masks.length;i++){
-        var m=masks[i]||{};
-        arr.push({name:m.name||'我的面具',image:m.image||''});
-      }
-      if(!arr.length)return;
-      st(MK, JSON.stringify({masks:arr,active:am}));
-    }catch(e){}
-  }
-
-  function restoreMasks(){
-    try{
-      if(typeof masks==='undefined')return;
-      if(masks.length)return;
-      var d=jp(g(MK));
-      if(!d||!d.masks||!d.masks.length)return;
-      for(var i=0;i<d.masks.length;i++)masks.push({name:d.masks[i].name||'我的面具',image:d.masks[i].image||''});
-      try{activeMask=(typeof d.active==='number'&&d.active>=0&&d.active<masks.length)?d.active:0}catch(e){}
-    }catch(e){}
-  }
-
-  function ensureProfile(){
-    var p=curP(); if(p)return p;
-    try{
-      if(typeof profiles==='undefined'||typeof blankProfile!=='function')return null;
-      var me=jp(g(ME));
-      var np=blankProfile();
-      if(me){
-        if(me.avatar)np.avatar=me.avatar;
-        if(me.nick)np.nick=me.nick;
-        if(me.name)np.name=me.name;
-        if(me.real)np.real=me.real;
-      }
-      profiles.push(np);
-      try{currentPid=np.id}catch(e){}
-      saveProfiles();
-      return np;
-    }catch(e){return null}
-  }
-
-  function applyAvatarToProfile(u){
-    var p=ensureProfile();
-    if(p){p.avatar=u;saveProfiles();}
-    snap();saveMasks();
-  }
-
-  function setAvatar(u){
-    if(!u)return;
-    try{avatarData=u}catch(e){}
-    try{
-      if(typeof masks!=='undefined'){
-        var idx=(typeof activeMask==='number')?activeMask:-1;
-        if(idx<0){masks.push({name:'我的面具',image:u});activeMask=masks.length-1;}
-        else{
-          if(!masks[idx])masks[idx]={name:'我的面具',image:u};
-          masks[idx].image=u;
-        }
-      }
-    }catch(e){}
-    try{if(typeof applyAvatar==='function')applyAvatar()}catch(e){}
-    try{if(typeof renderAvatar==='function')renderAvatar()}catch(e){}
-    try{if(typeof syncMaskRow==='function')syncMaskRow()}catch(e){}
-    afterReady(function(){ applyAvatarToProfile(u); });
-  }
-  window.__v47SetAvatar=setAvatar;
-
-  function hookInputs(){
-    var ids=['avatarPick','avatarUpload'];
-    for(var i=0;i<ids.length;i++){
-      var el=document.getElementById(ids[i]);
-      if(!el||el.__v47hook)continue;
-      el.__v47hook=1;
-      el.onchange=function(e){
-        var f=e.target.files&&e.target.files[0];
-        if(!f)return;
-        var r=new FileReader();
-        r.onload=function(){
-          setAvatar(r.result);
-          try{if(typeof toast==='function')toast('头像已保存')}catch(x){}
-          try{e.target.value=''}catch(x){}
-        };
-        r.readAsDataURL(f);
-      };
-    }
-  }
-
-  function restoreName(){
-    try{
-      var d=jp(g(MK));
-      if(!d||!d.masks||!d.masks.length)return;
-      var idx=(typeof d.active==='number'&&d.active>=0&&d.active<d.masks.length)?d.active:0;
-      var nm=d.masks[idx]&&d.masks[idx].name;
-      if(!nm)return;
-      var el=document.getElementById('profileName');
-      if(nm!=='我的面具'&&el&&(!el.textContent||el.textContent==='user'||el.textContent==='')) el.textContent=nm;
-      var p=curP();
-      if(p&&(!p.nick||!String(p.nick).trim())&&nm&&nm!=='我的面具'){p.nick=nm;saveProfiles();}
-    }catch(e){}
-  }
-
-  /* 存储层就绪：IndexedDB 加载完成后再谈数据，避免启动早期空值覆盖真实数据 */
-  function isReady(){
-    try{ return !!(window.__v44db && typeof window.__v44db.idb==='function' && window.__v44db.idb()); }catch(e){ return false; }
-  }
-  function whenReady(cb){
-    var fired=false;
-    function go(){
-      if(fired)return; fired=true; readyFlag=true;
-      try{cb()}catch(e){}
-      var q=queue; queue=[];
-      for(var i=0;i<q.length;i++){ try{q[i]()}catch(e){} }
-    }
-    try{ document.addEventListener('airp:dbready', function(){ setTimeout(go,60); }); }catch(e){}
-    var t=0;
-    var iv=setInterval(function(){
-      t+=100;
-      if(isReady()){ clearInterval(iv); setTimeout(go,120); return; }
-      if(t>=2500){ clearInterval(iv); go(); }
-    },100);
-  }
-
-  function bootData(){
-    try{ if(typeof pLoad==='function')pLoad(); }catch(e){}
-    ensureProfile();
-    var p=curP(), me=jp(g(ME));
-    if(p&&me){
-      var ch=false, ks=['avatar','nick','name','real'];
-      for(var i=0;i<ks.length;i++){
-        var k=ks[i];
-        if((!p[k]||!String(p[k]).trim())&&me[k]){p[k]=me[k];ch=true;}
-      }
-      if(ch)saveProfiles();
-    }
-    restoreMasks();
-    try{if(typeof syncMe==='function')syncMe()}catch(e){}
-    restoreName();
-    snap();
-    saveMasks();
-    try{
-      var pn=document.getElementById('profileName');
-      if(pn&&window.MutationObserver&&!pn.__v47obs){
-        pn.__v47obs=1;
-        new MutationObserver(function(){saveMasks();snap();}).observe(pn,{childList:true,characterData:true,subtree:true});
-      }
-    }catch(e){}
-  }
-
-  var _syncMe=window.syncMe;
-  if(typeof _syncMe==='function'){
-    window.syncMe=function(){var r=_syncMe.apply(this,arguments);try{snap()}catch(e){}return r;};
-  }
-
-  hookInputs();
-  whenReady(bootData);
-})();
-
-</script>
 
 </body>
 </html>
+<script id="v48-js">
+/* ===== v48: 我的身份 / 头像 / 备注 / 昵称 —— 真正永久保存 =====
+ * 三个真根因（前两版都没修到这三个）：
+ * 1) 你真正点的头像入口是「身份编辑」弹层里的 #idAvatarPick（还有我的页头像 #v22AvatarPick），
+ *    v47 只钩了老的 #avatarPick / #avatarUpload，你点的那个按钮根本没被任何保存逻辑覆盖。
+ * 2) 存储层写 IndexedDB 是"延迟 40ms 再提交"的异步操作。手机上点完保存立刻退出，
+ *    WebView 进程被系统杀掉，事务没提交，数据直接丢。
+ * 3) 启动时 IndexedDB 还没打开，页面按空数据初始化。
+ *
+ * v48 修法：
+ * A. 身份摘要 + 头像用同步 API（原生 localStorage）立刻落盘，不经过异步事务；
+ * B. 覆盖所有头像入口（捕获阶段监听，拿得到原图）；
+ * C. 点保存 / 切换身份 / 页面切后台时立即同步落盘；
+ * D. 启动时用这份同步落盘的数据做回填与校验，数据库再慢也不会丢。
+ */
+(function () {
+  'use strict';
+
+  var K_ID = 'uniove_id_v48';          /* 身份摘要：昵称 / 真实姓名 / 文案 / 面具名 */
+  var K_AV = 'uniove_id_av_v48';       /* 头像大图（1024 内，压缩后） */
+  var K_AV256 = 'uniove_id_av256_v48'; /* 头像小图（256 内，用于列表与会话头像） */
+  var OLD_ME = 'airp_me_v47';
+
+  function dbg() { }
+
+  function natGet(k) {
+    try {
+      if (window.__v44db && typeof window.__v44db.nativeGet === 'function') {
+        var v = window.__v44db.nativeGet(k);
+        if (v != null) return v;
+      }
+    } catch (e) { }
+    try { return window.localStorage.getItem(k); } catch (e) { return null; }
+  }
+  function natSet(k, v) {
+    try {
+      if (window.__v44db && typeof window.__v44db.nativeSet === 'function') {
+        return !!window.__v44db.nativeSet(k, v);
+      }
+    } catch (e) { }
+    try { window.localStorage.setItem(k, v); return true; } catch (e) { return false; }
+  }
+  function flushDb() { try { if (window.__v44db && window.__v44db.flush) window.__v44db.flush(); } catch (e) { } }
+  function toast(msg) { try { if (typeof toast === 'function') toast(msg); } catch (e) { } }
+
+  function curP() { try { return (typeof curProfile === 'function') ? curProfile() : null; } catch (e) { return null; } }
+  function saveProfiles() { try { if (typeof pSave === 'function') pSave(); } catch (e) { } }
+  function reloadProfiles() { try { if (typeof pLoad === 'function') pLoad(); } catch (e) { } }
+
+  function maskName() {
+    try {
+      if (typeof masks !== 'undefined' && typeof activeMask === 'number' && activeMask >= 0 &&
+        masks[activeMask] && masks[activeMask].name) {
+        return masks[activeMask].name;
+      }
+    } catch (e) { }
+    return '';
+  }
+
+  function readSummary() {
+    var raw = natGet(K_ID);
+    if (!raw) return null;
+    try {
+      var d = JSON.parse(raw);
+      return (d && typeof d === 'object') ? d : null;
+    } catch (e) { return null; }
+  }
+
+  function readOldMe() {
+    var raw = natGet(OLD_ME);
+    if (!raw) return null;
+    try { return JSON.parse(raw); } catch (e) { return null; }
+  }
+
+  /* ---------- 同步落盘：身份摘要 ---------- */
+  function writeSummary() {
+    var p = curP();
+    var prev = readSummary() || {};
+    var d = {
+      nick: (p && p.nick) ? String(p.nick) : '',
+      real: (p && p.real) ? String(p.real) : '',
+      name: (p && p.name) ? String(p.name) : '',
+      mask: maskName(),
+      avatarWord: '',
+      at: Date.now()
+    };
+    /* 空值不许覆盖已有真实值：启动早期拿不到档案时也不能把摘要抹掉 */
+    var ks = ['nick', 'real', 'name', 'mask'];
+    for (var z = 0; z < ks.length; z++) {
+      if (!String(d[ks[z]] || '').trim() && prev[ks[z]]) d[ks[z]] = prev[ks[z]];
+    }
+    natSet(K_ID, JSON.stringify(d));
+    flushDb();
+    dbg('writeSummary', d.nick);
+    return d;
+  }
+
+  /* ---------- 图片压缩 ---------- */
+  function shrink(dataUrl, max, cb) {
+    try {
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth || img.width || max;
+          var h = img.naturalHeight || img.height || max;
+          var m = Math.max(w, h) || max;
+          var sc = Math.min(1, max / m);
+          var cw = Math.max(1, Math.round(w * sc));
+          var ch = Math.max(1, Math.round(h * sc));
+          var cv = document.createElement('canvas');
+          cv.width = cw; cv.height = ch;
+          var cx = cv.getContext('2d');
+          cx.fillStyle = '#ffffff';
+          cx.fillRect(0, 0, cw, ch);
+          cx.drawImage(img, 0, 0, cw, ch);
+          var out = cv.toDataURL('image/jpeg', 0.86);
+          cb(out && out.length > 32 ? out : dataUrl);
+        } catch (e) { cb(dataUrl); }
+      };
+      img.onerror = function () { cb(dataUrl); };
+      img.src = dataUrl;
+    } catch (e) { cb(dataUrl); }
+  }
+
+  /* ---------- 核心：设置我的头像（全链路落盘） ---------- */
+  function setMyAvatar(u) {
+    if (!u) return;
+
+    /* 1) 界面状态：老变量 + 面具 + 渲染，保持所有旧代码读到的值一致 */
+    try { avatarData = u; } catch (e) { }
+    try {
+      if (typeof masks !== 'undefined') {
+        var idx = (typeof activeMask === 'number') ? activeMask : -1;
+        if (idx < 0) {
+          masks.push({ name: '我的面具', image: u });
+          try { activeMask = masks.length - 1; } catch (e) { }
+        } else {
+          if (!masks[idx]) masks[idx] = { name: '我的面具', image: u };
+          masks[idx].image = u;
+        }
+      }
+    } catch (e) { }
+    try { if (typeof applyAvatar === 'function') applyAvatar(); } catch (e) { }
+    try { if (typeof renderAvatar === 'function') renderAvatar(); } catch (e) { }
+    try { if (typeof syncMaskRow === 'function') syncMaskRow(); } catch (e) { }
+    try { if (typeof renderMeThumbs === 'function') renderMeThumbs(); } catch (e) { }
+
+    /* 2) 立即写一份（原尺寸压缩到 1024），同步 API，退出即落盘 */
+    shrink(u, 1024, function (big) {
+      var okBig = natSet(K_AV, big);
+      shrink(u, 256, function (small) {
+        natSet(K_AV256, small);
+        if (!okBig) natSet(K_AV, small);   /* 空间不足时退回小图，绝不空手 */
+
+        /* 3) 写进当前身份档案 */
+        var p = curP();
+        if (!p) p = ensureProfile();
+        if (p) {
+          p.avatar = small;
+          saveProfiles();
+        }
+        /* 4) 面具也写一份 */
+        try {
+          if (typeof masks !== 'undefined' && masks.length) {
+            var arr = [];
+            for (var i = 0; i < masks.length; i++) {
+              var m = masks[i] || {};
+              arr.push({ name: m.name || '我的面具', image: m.image || '' });
+            }
+            natSet('airp_masks_v48', JSON.stringify({ masks: arr, active: (typeof activeMask === 'number' ? activeMask : 0) }));
+          }
+        } catch (e) { }
+
+        writeSummary();
+        try { if (typeof syncMe === 'function') syncMe(); } catch (e) { }
+        try { if (typeof renderProfileList === 'function') renderProfileList(); } catch (e) { }
+        flushDb();
+        toast('头像已保存到本机');
+      });
+    });
+  }
+  window.__v48SetAvatar = setMyAvatar;
+
+  function ensureProfile() {
+    try {
+      if (typeof profiles === 'undefined' || typeof blankProfile !== 'function') return null;
+      var np = blankProfile();
+      var d = readSummary() || {};
+      if (d.nick) np.nick = d.nick;
+      if (d.real) np.real = d.real;
+      if (d.name) np.name = d.name;
+      var av = natGet(K_AV256) || natGet(K_AV);
+      if (av) np.avatar = av;
+      profiles.push(np);
+      try { currentPid = np.id; } catch (e) { }
+      saveProfiles();
+      return np;
+    } catch (e) { return null; }
+  }
+
+  /* ---------- 启动回填：数据库慢也不丢 ---------- */
+  var booted = 0;
+  function boot() {
+    booted++;
+    reloadProfiles();
+
+    var d = readSummary();
+    var old = d ? null : readOldMe();
+    if (!d && old) {
+      d = { nick: old.nick || '', real: old.real || '', name: old.name || '', mask: old.mask || '' };
+    }
+    var av = natGet(K_AV256) || natGet(K_AV);
+
+    var p = curP();
+    if (!p) {
+      if (d && (d.nick || d.real || d.name || av)) p = ensureProfile();
+    } else if (d) {
+      var ch = false;
+      if (!p.avatar && av) { p.avatar = av; ch = true; }
+      if (!String(p.nick || '').trim() && d.nick) { p.nick = d.nick; ch = true; }
+      if (!String(p.real || '').trim() && d.real) { p.real = d.real; ch = true; }
+      if (!String(p.name || '').trim() && d.name) { p.name = d.name; ch = true; }
+      if (ch) {
+        saveProfiles();
+        dbg('restored from summary', p.nick);
+      }
+    }
+
+    /* 面具回填 */
+    try {
+      if (typeof masks !== 'undefined' && (!masks.length || !masks[0] || !masks[0].image)) {
+        var raw = natGet('airp_masks_v48');
+        var md = raw ? JSON.parse(raw) : null;
+        if (md && md.masks && md.masks.length) {
+          if (!masks.length) {
+            for (var i = 0; i < md.masks.length; i++) {
+              masks.push({ name: md.masks[i].name || '我的面具', image: md.masks[i].image || '' });
+            }
+            try { activeMask = (typeof md.active === 'number' && md.active >= 0 && md.active < masks.length) ? md.active : 0; } catch (e) { }
+          } else if (md.masks[0] && md.masks[0].image) {
+            masks[0].image = md.masks[0].image;
+          }
+        }
+      }
+    } catch (e) { }
+
+    /* 头像变量兜底 */
+    try {
+      if (!avatarData && av) avatarData = av;
+    } catch (e) { }
+
+    try { if (typeof renderProfileList === 'function') renderProfileList(); } catch (e) { }
+    try { if (typeof syncMe === 'function') syncMe(); } catch (e) { }
+    try { if (typeof applyAvatar === 'function') applyAvatar(); } catch (e) { }
+    try { if (typeof syncMaskRow === 'function') syncMaskRow(); } catch (e) { }
+
+    /* 昵称在「我的」页的显示兜底：只填空，不覆盖已有文字 */
+    try {
+      var el = document.getElementById('profileName');
+      var nm = (curP() && curP().nick) ? String(curP().nick) : (d && d.nick ? d.nick : '');
+      if (el && nm && (!el.textContent || el.textContent === 'user' || el.textContent === '未命名')) el.textContent = nm;
+    } catch (e) { }
+  }
+
+  /* ---------- 监听所有头像入口（捕获阶段，先于页面原有 onchange 拿到文件） ---------- */
+  function hookPickers() {
+    var ids = ['idAvatarPick', 'avatarPick', 'avatarUpload', 'v22AvatarPick'];
+    for (var i = 0; i < ids.length; i++) {
+      var el = document.getElementById(ids[i]);
+      if (!el || el.__v48hook) continue;
+      el.__v48hook = 1;
+      el.addEventListener('change', function (e) {
+        try {
+          var f = e.target.files && e.target.files[0];
+          if (!f) return;
+          var r = new FileReader();
+          r.onload = function () { setMyAvatar(r.result); };
+          r.readAsDataURL(f);
+        } catch (err) { }
+      }, true);
+    }
+  }
+
+  /* ---------- 监听身份保存：点保存后立即同步落盘 ---------- */
+  function hookSave() {
+    var btn = document.getElementById('saveIdentity');
+    if (btn && !btn.__v48hook) {
+      btn.__v48hook = 1;
+      btn.addEventListener('click', function () {
+        setTimeout(function () {
+          var p = curP();
+          if (p && p.avatar && String(p.avatar).length > 90000) {
+            shrink(p.avatar, 256, function (small) {
+              p.avatar = small;
+              natSet(K_AV256, small);
+              if (!natGet(K_AV)) natSet(K_AV, small);
+              saveProfiles();
+              writeSummary();
+              flushDb();
+            });
+          } else {
+            if (p && p.avatar) natSet(K_AV256, p.avatar);
+            var nk = (p && p.nick) ? String(p.nick) : '';
+            var el = document.getElementById('idNick');
+            if (!nk && el) nk = String(el.value || '').trim();
+            var rl = (p && p.real) ? String(p.real) : '';
+            var nm = (p && p.name) ? String(p.name) : '';
+            natSet(K_ID, JSON.stringify({ nick: nk, real: rl, name: nm, mask: maskName(), at: Date.now() }));
+            saveProfiles();
+            flushDb();
+          }
+          toast('身份已保存到本机');
+        }, 30);
+      }, false);
+    }
+
+    /* 切换当前人设也是身份变化，立即落盘 */
+    try {
+      if (typeof switchProfile === 'function' && !window.__v48sw) {
+        window.__v48sw = 1;
+        var oldSw = switchProfile;
+        switchProfile = function () {
+          var r = oldSw.apply(this, arguments);
+          setTimeout(function () {
+            var p = curP();
+            if (p && p.avatar) natSet(K_AV256, p.avatar);
+            writeSummary();
+          }, 20);
+          return r;
+        };
+      }
+    } catch (e) { }
+  }
+
+  /* ---------- 切后台 / 退出前，最后再同步压一次 ---------- */
+  function hookUnload() {
+    var fire = function () {
+      var p = curP();
+      if (p && p.avatar) natSet(K_AV256, p.avatar);
+      writeSummary();
+      flushDb();
+    };
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') fire();
+    });
+    window.addEventListener('pagehide', fire);
+    window.addEventListener('beforeunload', fire);
+    document.addEventListener('freeze', fire);
+    /* 任何一次点击保存类按钮后 1s 内也压一次，覆盖旧版没有钩到的入口 */
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      if (!t || !t.id) return;
+      if (t.id === 'saveIdentity' || t.id === 'avatarBtn' || t.id === 'saveMask' || t.id === 'saveMask2') {
+        setTimeout(fire, 80);
+      }
+    }, true);
+  }
+
+  /* ---------- 版本水印：让你一眼确认跑的是不是新版 ---------- */
+  function stamp() {
+    try {
+      if (document.getElementById('v48stamp')) return;
+      var host = document.querySelector('#page-me .me2-cards');
+      if (!host) return;
+      var d = document.createElement('div');
+      d.id = 'v48stamp';
+      d.textContent = 'Uniove v48 · 身份本机固化';
+      d.style.cssText = 'margin:20px auto 10px;text-align:center;font-size:11px;letter-spacing:.08em;color:#b8b8b8;user-select:none';
+      if (host.parentNode) host.parentNode.insertBefore(d, host.nextSibling);
+    } catch (e) { }
+  }
+
+  /* ---------- 调度 ---------- */
+  function isDbReady() {
+    try { return !!(window.__v44db && typeof window.__v44db.idb === 'function' && window.__v44db.idb()); } catch (e) { return false; }
+  }
+  function whenDb(cb) {
+    var fired = false;
+    function go() { if (fired) return; fired = true; try { cb(); } catch (e) { } }
+    try { document.addEventListener('airp:dbready', function () { setTimeout(go, 100); }); } catch (e) { }
+    var t = 0;
+    var iv = setInterval(function () {
+      t += 100;
+      if (isDbReady()) { clearInterval(iv); setTimeout(go, 150); return; }
+      if (t >= 3000) { clearInterval(iv); go(); }
+    }, 100);
+  }
+
+  hookPickers();
+  hookSave();
+  hookUnload();
+  stamp();
+
+  whenDb(function () {
+    boot();
+    setTimeout(boot, 700);
+    setTimeout(boot, 1800);
+    setTimeout(function () { hookPickers(); hookSave(); stamp(); }, 1200);
+  });
+
+  /* 页面再晚出现的元素也要挂上 */
+  setTimeout(function () { hookPickers(); hookSave(); stamp(); }, 2500);
+  document.addEventListener('DOMContentLoaded', function () { hookPickers(); hookSave(); stamp(); });
+  window.addEventListener('load', function () { hookPickers(); hookSave(); stamp(); });
+
+  window.__v48 = {
+    version: 'v48',
+    summary: function () { return readSummary(); },
+    avatarSize: function () { var a = natGet(K_AV); return a ? a.length : 0; },
+    boot: boot,
+    save: function () { writeSummary(); flushDb(); }
+  };
+})();
+
+</script>
+<script id="v48f-js">
+/* ===== v48 功能补丁 =====
+ * 1) 引用缩小：灰底跟文字齐平，文字多长灰底多长（引用块移入气泡内 + inline 收缩）
+ * 2) 图片就是图片：去掉容器/边框/内边距/文字说明，圆角 12px
+ * 3) 加号「语音」→「通话」
+ * 4) 撤回改成 Cyu 式系统提示（你撤回了一条消息 重新编辑 / 对方撤回了一条消息）
+ * 5) 心声 [thoughts voice="..."] 解析隐藏并展示
+ * 6) 对方引用回复 [quote]...[/quote] 解析成引用块
+ * 7) 导出聊天记录增加 HTML
+ * 8) 对方自主换头像 [换头像]
+ */
+(function () {
+  'use strict';
+
+  function el(id) { return document.getElementById(id); }
+  var CACHE = null;
+  function allContacts() {
+    try {
+      if (typeof contacts !== 'undefined' && contacts && contacts.length) return contacts;
+    } catch (e) { }
+    try {
+      var raw = localStorage.getItem('airp_chat_contacts_v33');
+      var a = raw ? JSON.parse(raw) : null;
+      if (a && a.length) { CACHE = a; return a; }
+    } catch (e) { }
+    return null;
+  }
+  function roomId() {
+    try {
+      var r = document.getElementById('v38Room');
+      var id = r ? r.getAttribute('data-id') : null;
+      if (id) return id;
+    } catch (e) { }
+    try { return openId || null; } catch (e) { }
+    return null;
+  }
+  function cc() {
+    var arr = allContacts();
+    var rid = roomId();
+    if (arr && rid) {
+      for (var i = 0; i < arr.length; i++) if (arr[i] && arr[i].id === rid) return arr[i];
+    }
+    try { var c2 = curContact(); if (c2) return c2; } catch (e) { }
+    return arr && arr.length ? arr[0] : null;
+  }
+  function save() {
+    try {
+      if (typeof contacts !== 'undefined' && contacts && contacts.length) {
+        localStorage.setItem('airp_chat_contacts_v33', JSON.stringify(contacts));
+        return;
+      }
+    } catch (e) { }
+    if (CACHE && CACHE.length) {
+      try { localStorage.setItem('airp_chat_contacts_v33', JSON.stringify(CACHE)); return; } catch (e) { }
+    }
+    try { saveAll(); } catch (e) { }
+  }
+  function repaint() {
+    var c = cc();
+    try { if (c && typeof renderMsgs === 'function') renderMsgs(c); } catch (e) { }
+    try { if (typeof renderList === 'function') renderList(); } catch (e) { }
+  }
+  function tip(t) { try { toast(t); } catch (e) { } }
+  function E(s) { try { return esc(s); } catch (e) { return String(s == null ? '' : s); } }
+  function nm(c) { try { return dispName(c); } catch (e) { return (c && c.name) || '对方'; } }
+
+  var R_QUOTE_ID = /\[quote\s+id="([^"]*)"\]([\s\S]*?)\[\/quote\]/i;
+  var R_QUOTE = /\[quote\]([\s\S]*?)\[\/quote\]/i;
+  var R_THOUGHT = /\[thoughts\s+voice="([\s\S]*?)"(?:\s+note="([\s\S]*?)")?\s*\]/i;
+  var R_AVATAR = /\[(?:换头像|avatar)\]/i;
+
+  /* ---------------- 1. 引用块：移入气泡内部，收缩成文字宽度 ---------------- */
+  function fixQuotes() {
+    var rows = document.querySelectorAll('#v38Msgs .message-container');
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      var kids = r.children, qn = null;
+      for (var j = 0; j < kids.length; j++) {
+        if (kids[j].classList && kids[j].classList.contains('v46-quote')) { qn = kids[j]; break; }
+      }
+      if (!qn) continue;
+      if (!qn.classList.contains('v48-quote')) qn.classList.add('v48-quote');
+      var bub = r.querySelector('.message-bubble');
+      if (bub && qn.parentNode !== bub) bub.appendChild(qn);
+    }
+  }
+
+  /* ---------------- 2. 撤回提示 ---------------- */
+  function renderRecalled() {
+    var c = cc();
+    if (!c || !c.msgs) return;
+    var rows = document.querySelectorAll('#v38Msgs .message-container, #v38Msgs .v48-recalled');
+    for (var i = 0; i < c.msgs.length && i < rows.length; i++) {
+      var m = c.msgs[i];
+      if (!m || !m.recalled) continue;
+      var r = rows[i];
+      if (!r || r.__v48rec) continue;
+      r.__v48rec = 1;
+      r.className = 'v48-recalled';
+      var inner;
+      if (m.recalled === 'me') {
+        inner = '你撤回了一条消息<a data-v48="reedit" data-i="' + i + '">重新编辑</a>';
+      } else {
+        inner = '<a data-v48="viewRec" data-i="' + i + '">' + E(m.recalledName || nm(c)) + '撤回了一条消息</a>';
+      }
+      r.innerHTML = '<span>' + inner + '</span>';
+    }
+  }
+
+  function doRecall(i) {
+    var c = cc();
+    if (!c || !c.msgs || !c.msgs[i]) return;
+    var m = c.msgs[i];
+    if (m.recalled) return;
+    m.origText = m.text || '';
+    m.origImg = m.img || '';
+    m.origQuote = m.quote || null;
+    m.recalled = 'me';
+    m.recalledAt = Date.now();
+    m.text = '';
+    m.img = '';
+    m.quote = null;
+    save();
+    repaint();
+    tip('已撤回');
+  }
+
+  /* 拦掉原来的"直接删除"式撤回 */
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('[data-v45="recall"]') : null;
+    if (!t) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+    doRecall(Number(t.getAttribute('data-i')));
+  }, true);
+
+  /* ---------------- 3. 解析 AI 文本里的标记 ---------------- */
+  function findTarget(msgs, idx, snippet) {
+    var s = String(snippet || '').trim();
+    if (!s) return null;
+    var head = s.slice(0, 24);
+    for (var k = idx - 1; k >= 0; k--) {
+      var o = msgs[k];
+      if (!o || o.recalled) continue;
+      var tx = String(o.text || '');
+      if (tx && (tx.indexOf(head) >= 0 || head.indexOf(tx.slice(0, 24)) >= 0)) return { i: k, m: o };
+    }
+    return null;
+  }
+
+  function parseMarks() {
+    var c = cc();
+    if (!c || !c.msgs) return;
+    var dirty = false;
+    for (var i = 0; i < c.msgs.length; i++) {
+      var m = c.msgs[i];
+      if (!m || m.__v48p) continue;
+      var txt = String(m.text || '');
+      if (!txt) { m.__v48p = 1; continue; }
+
+      var changed = false;
+
+      /* 心声 */
+      var th = txt.match(R_THOUGHT);
+      if (th) {
+        var voice = String(th[1] || '').trim();
+        if (voice) {
+          c.thoughts = { voice: voice, note: String(th[2] || '').trim(), at: Date.now() };
+          m.thought = voice;
+        }
+        txt = txt.replace(th[0], '');
+        changed = true;
+      }
+
+      /* 对方引用回复 */
+      var qm = txt.match(R_QUOTE_ID) || txt.match(R_QUOTE);
+      if (qm) {
+        var idv = qm.length === 3 ? qm[1] : '';
+        var body = qm.length === 3 ? qm[2] : qm[1];
+        var hit = idv ? null : findTarget(c.msgs, i, body);
+        var who = 'me';
+        if (idv) {
+          for (var k2 = 0; k2 < c.msgs.length; k2++) {
+            if (c.msgs[k2] && c.msgs[k2].id === idv) { hit = { i: k2, m: c.msgs[k2] }; break; }
+          }
+        }
+        if (hit) who = hit.m.who === 'ta' ? 'ta' : 'me';
+        m.quote = {
+          who: who,
+          name: hit ? (who === 'ta' ? nm(c) : '我') : '我',
+          text: String(hit ? (hit.m.text || '').slice(0, 80) : body).trim()
+        };
+        txt = txt.replace(qm[0], '');
+        changed = true;
+      }
+
+      /* 自主换头像 */
+      if (R_AVATAR.test(txt)) {
+        m.avatarAsk = 1;
+        txt = txt.replace(R_AVATAR, '').replace(R_AVATAR, '');
+        changed = true;
+      }
+
+      if (changed) {
+        m.text = txt.replace(/\n{3,}/g, '\n\n').trim();
+        dirty = true;
+      }
+      m.__v48p = 1;
+    }
+    if (dirty) {
+      save();
+      repaint();
+    }
+  }
+
+  /* ---------------- 4. 心声展示 ---------------- */
+  function renderThought() {
+    var c = cc();
+    var box = el('v38Msgs');
+    if (!box) return;
+    var old = document.querySelector('#v38Room .v48-thought, .v48-thought');
+    if (!c || !c.thoughts || !c.thoughts.voice) {
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      return;
+    }
+    var host = box.parentNode || box;
+    if (old) {
+      old.innerHTML = '<b>TA 的心声</b>' + E(c.thoughts.voice);
+      return;
+    }
+    var d = document.createElement('div');
+    d.className = 'v48-thought';
+    d.innerHTML = '<b>TA 的心声</b>' + E(c.thoughts.voice);
+    d.style.cursor = 'pointer';
+    d.title = '点一下收起';
+    d.addEventListener('click', function () {
+      if (c.thoughts) c.thoughts.voice = '';
+      save();
+      if (d.parentNode) d.parentNode.removeChild(d);
+    });
+    host.insertBefore(d, box);
+  }
+
+  /* ---------------- 5. 加号「语音」→「通话」 ---------------- */
+  function patchPlus() {
+    var box = el('v43Plus');
+    if (!box) return;
+    var items = box.querySelectorAll('.v43-item');
+    for (var i = 0; i < items.length; i++) {
+      var k = items[i].getAttribute('data-k');
+      var label = items[i].querySelector('span:last-child');
+      if ((k === 'voice' || k === 'call') && label && label.textContent !== '通话') {
+        label.textContent = '通话';
+        items[i].setAttribute('data-k', 'call');
+        var ib = items[i].querySelector('.v43-ib');
+        if (ib) {
+          ib.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6.4 3.6h3l1.6 4-2 1.4a11 11 0 0 0 5.6 5.6l1.4-2 4 1.6v3a2 2 0 0 1-2.2 2A16.4 16.4 0 0 1 4.4 5.8a2 2 0 0 1 2-2.2Z"/></svg>';
+        }
+      }
+    }
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('.v43-item') : null;
+    if (!t) return;
+    if (t.getAttribute('data-k') !== 'call') return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+    try { closePlus && closePlus(); } catch (err) { }
+    tip('通话：这里先占位，后面接通话界面');
+  }, true);
+
+  /* ---------------- 6. 换头像确认 ---------------- */
+  function latestImage(c, preferWho) {
+    if (!c || !c.msgs) return null;
+    for (var i = c.msgs.length - 1; i >= 0; i--) {
+      var m = c.msgs[i];
+      if (!m || m.recalled) continue;
+      if (m.img) {
+        if (preferWho && m.who !== preferWho) continue;
+        return m.img;
+      }
+    }
+    return null;
+  }
+
+  function askAvatar(c, src, label) {
+    if (!src) return;
+    var old = el('v48avask');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var box = el('v38Msgs');
+    if (!box) return;
+    var d = document.createElement('div');
+    d.className = 'v48-avask';
+    d.id = 'v48avask';
+    d.innerHTML = '<span class="v48-avask-t">' + E(label || nm(c)) + '想把这张照片换成自己的头像，要换吗？</span>'
+      + '<div class="v48-avask-b"><button data-v48="avNo">先不换</button><button class="primary" data-v48="avYes">换头像</button></div>';
+    d.__src = src;
+    box.appendChild(d);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function renderAvatarAsk() {
+    var c = cc();
+    if (!c || !c.msgs) return;
+    for (var i = c.msgs.length - 1; i >= 0; i--) {
+      var m = c.msgs[i];
+      if (m && m.avatarAsk) {
+        m.__v48ask = 1;
+        var src = latestImage(c, m.who === 'ta' ? 'ta' : null) || latestImage(c, null);
+        if (src && !el('v48avask')) askAvatar(c, src, m.who === 'ta' ? nm(c) : '你');
+        return;
+      }
+    }
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('[data-v48]') : null;
+    if (!t) return;
+    var act = t.getAttribute('data-v48');
+    var c = cc();
+
+    if (act === 'avNo') {
+      e.preventDefault();
+      var b = el('v48avask');
+      if (b && b.parentNode) b.parentNode.removeChild(b);
+      return;
+    }
+    if (act === 'avYes') {
+      e.preventDefault();
+      var box = el('v48avask');
+      if (box && c && box.__src) {
+        c.avatar = box.__src;
+        save();
+        repaint();
+        if (box.parentNode) box.parentNode.removeChild(box);
+        tip('已换成新头像');
+      }
+      return;
+    }
+    if (act === 'reedit') {
+      e.preventDefault();
+      var i = Number(t.getAttribute('data-i'));
+      if (c && c.msgs && c.msgs[i]) {
+        var m = c.msgs[i];
+        var ta = el('chatInput');
+        if (ta) { ta.value = m.origText || ''; ta.focus(); }
+        m.recalled = '';
+        m.text = m.origText || '';
+        m.img = m.origImg || '';
+        m.quote = m.origQuote || null;
+        save();
+        repaint();
+        tip('已恢复到输入框');
+      }
+      return;
+    }
+    if (act === 'viewRec') {
+      e.preventDefault();
+      var j = Number(t.getAttribute('data-i'));
+      if (c && c.msgs && c.msgs[j]) {
+        var mm = c.msgs[j];
+        tip('原文：' + String(mm.origText || '[图片]').slice(0, 40));
+      }
+      return;
+    }
+    if (act === 'expHtml') {
+      e.preventDefault();
+      exportHtml(c);
+      return;
+    }
+  }, true);
+
+  /* ---------------- 7. 导出聊天记录：HTML ---------------- */
+  function chatHtml(c) {
+    var title = nm(c) + ' · 聊天记录';
+    var body = '';
+    (c.msgs || []).forEach(function (m) {
+      if (!m) return;
+      if (m.recalled) {
+        body += '<div class="sys">' + (m.recalled === 'me' ? '我撤回了一条消息' : E(nm(c)) + '撤回了一条消息') + '</div>';
+        return;
+      }
+      var who = m.who === 'me' ? '我' : (m.who === 'narr' ? '旁白' : nm(c));
+      var side = m.who === 'me' ? 'me' : (m.who === 'narr' ? 'narr' : 'ta');
+      var inner = '';
+      if (m.quote && m.quote.text) inner += '<div class="q">' + E(m.quote.name || '') + '：' + E(m.quote.text) + '</div>';
+      if (m.img) inner += '<img src="' + E(m.img) + '">';
+      if (m.text) inner += '<div class="tx">' + E(m.text).replace(/\n/g, '<br>') + '</div>';
+      var at = m.at ? new Date(Number(m.at)) : null;
+      var tm = at ? (('0' + at.getHours()).slice(-2) + ':' + ('0' + at.getMinutes()).slice(-2)) : '';
+      body += '<div class="row ' + side + '"><div class="n">' + E(who) + ' <i>' + tm + '</i></div><div class="b">' + inner + '</div></div>';
+    });
+    return '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">'
+      + '<meta name="viewport" content="width=device-width,initial-scale=1"><title>' + E(title) + '</title>'
+      + '<style>body{margin:0;padding:18px 14px 40px;background:#EDEDED;font:15px/1.6 -apple-system,"PingFang SC",system-ui,sans-serif;color:#222}'
+      + 'h1{font-size:16px;text-align:center;color:#666;font-weight:500;margin:0 0 18px}'
+      + '.row{margin:10px 0;display:flex;flex-direction:column}.row.me{align-items:flex-end}.row.narr{align-items:center}'
+      + '.n{font-size:11.5px;color:#9A9A9A;margin-bottom:3px}.n i{font-style:normal;color:#BEBEBE}'
+      + '.b{max-width:78%;background:#fff;border-radius:10px;padding:9px 12px;word-break:break-word}'
+      + '.row.me .b{background:#95EC69}.row.narr .b{background:transparent;color:#9A9A9A;font-size:13px}'
+      + '.b img{max-width:180px;border-radius:12px;display:block}'
+      + '.b .q{font-size:12px;color:#8C8C8C;background:#EDEDED;border-radius:6px;padding:4px 8px;margin-bottom:5px;display:inline-block;max-width:100%}'
+      + '.b .tx{white-space:normal}.sys{text-align:center;font-size:12px;color:#9A9A9A;background:#F1F1F1;border-radius:10px;padding:4px 10px;margin:10px auto;display:table;font-style:italic}'
+      + '</style></head><body><h1>' + E(title) + '</h1>' + body + '</body></html>';
+  }
+
+  function download(name, text, mime) {
+    try {
+      var blob = new Blob([text], { type: mime || 'text/html;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () {
+        URL.revokeObjectURL(url);
+        if (a.parentNode) a.parentNode.removeChild(a);
+      }, 1500);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function exportHtml(c) {
+    if (!c) { tip('没有可导出的聊天'); return; }
+    var html = chatHtml(c);
+    var ok = download('聊天记录_' + nm(c) + '.html', html);
+    tip(ok ? '已导出 HTML' : '导出失败');
+  }
+
+  /* 在导出面板里补一个「导出 HTML」按钮 */
+  function injectExportBtn() {
+    var btn = document.querySelector('[data-v44="expTxt"]');
+    if (!btn) return;
+    var bar = btn.parentNode;
+    if (!bar || bar.querySelector('[data-v48="expHtml"]')) return;
+    var b = document.createElement('button');
+    b.setAttribute('data-v48', 'expHtml');
+    b.textContent = '导出 HTML';
+    bar.appendChild(b);
+  }
+
+  /* ---------------- 8. 调度 ---------------- */
+  var busy = false;
+  function tick() {
+    if (busy) return;
+    busy = true;
+    try { parseMarks(); } catch (e) { }
+    try { renderRecalled(); } catch (e) { }
+    try { fixQuotes(); } catch (e) { }
+    try { renderThought(); } catch (e) { }
+    try { renderAvatarAsk(); } catch (e) { }
+    try { patchPlus(); } catch (e) { }
+    try { injectExportBtn(); } catch (e) { }
+    busy = false;
+  }
+
+  var mo = null;
+  function attach() {
+    var box = el('v38Msgs');
+    if (!box || !window.MutationObserver) return;
+    if (mo) mo.disconnect();
+    mo = new MutationObserver(function () {
+      if (busy) return;
+      setTimeout(tick, 60);
+    });
+    mo.observe(box, { childList: true });
+  }
+
+  setInterval(tick, 900);
+  document.addEventListener('DOMContentLoaded', function () { tick(); attach(); });
+  window.addEventListener('load', function () { tick(); attach(); });
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t && t.closest && t.closest('[data-v33="room"], [data-v33="roomback"], [data-v44="export"]')) {
+      setTimeout(function () { tick(); attach(); }, 260);
+    }
+  }, true);
+
+  /* ---------------- 9. 给模型补一条能力约定（不改动原提示词，只在末尾追加） ---------------- */
+  var RULE = '\n\n【对话里的额外写法，必须遵守】\n'
+    + '1) 引用回复：想引用对方说过的话时，在回复最前面写 [quote]对方原话里的连续片段[/quote]，片段要照抄，不要改写、不要加标点。\n'
+    + '2) 心声：每次回复前可以写一条 [thoughts voice="你此刻真实的内心想法，第一人称，不超过40字"]，这条不会显示给对方，只记录你自己的心理活动。\n'
+    + '3) 换头像：如果你想把刚收到或刚生成的一张照片设成自己的头像，就在回复里单独写 [换头像]，系统会问用户是否同意。\n'
+    + '除以上三种写法外不要使用任何方括号标记。';
+
+  (function hookFetch() {
+    if (!window.fetch || window.__v48fetch) return;
+    window.__v48fetch = 1;
+    var orig = window.fetch;
+    window.fetch = function (input, init) {
+      try {
+        if (init && typeof init.body === 'string' && init.body.indexOf('"messages"') >= 0) {
+          var payload = JSON.parse(init.body);
+          if (payload && Array.isArray(payload.messages) && payload.messages.length) {
+            var joined = JSON.stringify(payload.messages);
+            if (joined.indexOf('【对话里的额外写法') < 0) {
+              var first = payload.messages[0];
+              if (first && first.role === 'system') {
+                payload.messages[0] = { role: 'system', content: String(first.content || '') + RULE };
+              } else {
+                payload.messages.unshift({ role: 'system', content: RULE });
+              }
+              init = Object.assign({}, init, { body: JSON.stringify(payload) });
+            }
+          }
+        }
+      } catch (e) { }
+      return orig.call(this, input, init);
+    };
+  })();
+
+  window.__v48f = {
+    tick: tick,
+    exportHtml: function () { exportHtml(cc()); },
+    chatHtml: function () { return chatHtml(cc()); },
+    recall: doRecall,
+    thoughts: function () { var c = cc(); return c ? c.thoughts : null; }
+  };
+})();
+
+</script>
 </body>
 </html>
