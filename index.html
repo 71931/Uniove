@@ -1016,6 +1016,37 @@ html.dark-mode #v50xs .v52-again svg{stroke:#0055ff}
 
 /* 数据找回按钮 */
 .v38-menu [data-v52="restore"]{color:#e6a23c}
+
+
+/* ===== v53 对白 · 左右 ===== */
+#v50xs .v52-db{margin-top:14px;padding-top:10px;border-top:1px solid rgba(0,85,255,.18)}
+#v50xs .v52-dbt{font-family:"Songti SC","SimSun","Noto Serif CJK SC",serif;font-size:13.5px;font-weight:bold;
+  color:#000000;letter-spacing:1px;white-space:nowrap}
+html.dark-mode #v50xs .v52-dbt{color:#000000}
+#v50xs .v52-dblist{margin-top:9px;display:flex;flex-direction:column;gap:7px}
+#v50xs .v52-dblist p{margin:0;max-width:88%;box-sizing:border-box;padding:7px 11px;border-radius:13px;
+  font-family:"Songti SC","SimSun","Noto Serif CJK SC",serif;font-size:13.8px;line-height:1.85;color:#2f2f2f;
+  text-align:justify;word-break:break-word}
+#v50xs .v52-dblist p.L{align-self:flex-start;background:#f1f3f7}
+#v50xs .v52-dblist p.R{align-self:flex-end;background:#eaf1ff;text-align:right}
+html.dark-mode #v50xs .v52-dblist p.L{background:#f1f3f7;color:#2f2f2f}
+html.dark-mode #v50xs .v52-dblist p.R{background:#eaf1ff;color:#2f2f2f}
+
+/* ===== v53 引用条独立在气泡外面 ===== */
+.v53-qwrap{display:flex;box-sizing:border-box;width:100%;padding:0 12px;margin:3px 0 1px}
+.v53-qwrap.sent{justify-content:flex-end}
+.v53-qwrap.received{justify-content:flex-start;padding-left:50px}
+.v53-qwrap .v46-quote{max-width:78%;width:auto;display:inline-block;box-sizing:border-box;
+  margin:0 !important;padding:5px 10px !important;border:0 !important;border-radius:10px !important;
+  background:rgba(0,0,0,.065) !important;box-shadow:none !important;
+  font-size:12.5px !important;line-height:1.55 !important;color:#6b6b6b !important;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+html.dark-mode .v53-qwrap .v46-quote{background:rgba(255,255,255,.11) !important;color:#b9b9b9 !important}
+
+/* v53：引用只在气泡外的独立条里出现，气泡内外任何残留引用一律隐藏 */
+#v38Msgs .message-container > .v46-quote,
+#v38Msgs .message-container .message-bubble .v46-quote,
+#v38Msgs .message-container .message-bubble > .v46-quote { display: none !important; }
 </style>
 </head>
 <body><div class="app">
@@ -10572,7 +10603,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
   }, true);
 
   /* ---------------- 给模型的写法约定 ---------------- */
-  var RULE = "【对话里的额外写法，必须遵守】\n1) 引用回复：想引用对方说过的话时，在回复最前面写 [quote]对方原话里的连续片段[/quote]，片段照抄，不超过二十个字。系统会把它放到气泡最上面。\n2) 换头像：想把刚收到或刚生成的照片设成头像时，在回复里单独写 [换头像]。\n3) 发照片：要发照片时，在正文里写 [照片：这照片的画面描述]，描述写清人物、长相、动作、穿着、光线、场景、氛围，30～120字。系统会把这段直接变成一张图片，所以正文里不要保留这段描述文字，也不要解释这段描述。\n4) 外语：如果你这一句不是简体中文，就在这一句末尾紧接着写 [zh]这句话的简体中文翻译[/zh]。你是用简体中文说话时不用写。\n5) 旁白：整条回复最多一段旁白，用 <narr></narr> 包住，放在最前面；不要连写两段旁白。\n6) 除以上写法，回复正文里不要出现任何方括号标记，也不要把下面的 JSON 写进正文。\n\n【每一轮回复的最开头，先给系统一段散记（这段不显示给对方）】\n先单独输出一个 JSON 对象，以 {\"t\":\"xinsheng\", 开头，只有三个键，一个都不能少：\n- sanji：这一轮的散记。用第一人称「我是谁」的「我」的口吻，写「char」此刻灵魂深处的独白——潜意识、触觉、回忆、悸动，像夜里写给自己看的东西。必须有文学质感，细腻、具体，有画面和身体感受。120～220字。只写这一轮：不要回顾或延续上一轮的散记，不要写成对话，不要出现对方的名字（可以用「你」「那个人」），不要解释这段文字是什么。\n- lang：这段散记实际使用的语言代码，例如 zh-CN、zh-HK、zh-TW、en、ja、ko、fr、de、es、it、pt、ru、ar、th、vi、id、ms、tr、hi、nl、pl、uk。必须和正文实际使用的语言一致。\n单独一行输出，形如：{\"t\":\"xinsheng\",\"lang\":\"zh-CN\",\"sanji\":\"…\"}\n写完这一行 JSON 之后另起一行，再正常输出角色对话。这段 JSON 只给系统读，不要出现在对话正文里，不要用代码块或其他文字包裹，不要解释它。";
+  var RULE = "【对话里的额外写法，必须遵守】\n1) 引用回复：想引用对方说过的话时，在回复最前面写 [quote]对方原话里的连续片段[/quote]，片段照抄，不超过二十个字。系统会把它放到气泡最上面。\n2) 换头像：想把刚收到或刚生成的照片设成头像时，在回复里单独写 [换头像]。\n3) 发照片：要发照片时，在正文里写 [照片：这照片的画面描述]，描述写清人物、长相、动作、穿着、光线、场景、氛围，30～120字。系统会把这段直接变成一张图片，所以正文里不要保留这段描述文字，也不要解释这段描述。\n4) 外语：如果你这一句不是简体中文，就在这一句末尾紧接着写 [zh]这句话的简体中文翻译[/zh]。你是用简体中文说话时不用写。\n5) 旁白：整条回复最多一段旁白，用 <narr></narr> 包住，放在最前面；不要连写两段旁白。\n6) 除以上写法，回复正文里不要出现任何方括号标记，也不要把下面的 JSON 写进正文。\n\n【每一轮回复的最开头，先给系统一段散记（这段不显示给对方）】\n先单独输出一个 JSON 对象，以 {\"t\":\"xinsheng\", 开头，只有三个键，一个都不能少：\n- sanji：这一轮的散记。用第一人称「我」的口吻，写「char」此刻灵魂深处的独白。要写得文艺：像给一封不会寄出的信写的开头，像深夜随手记在水汽玻璃上的字。用具体的物、光、声音、身体感受去承载情绪，不要直说「我很难过」「心跳加速」「呼吸一滞」这类陈词，也不要排比堆砌；宁可写一个很小很怪的动作，也不要用漂亮但空的形容词。120～220字。只写这一轮：不回顾或延续上一轮的散记，不写成对话，不出现对方的名字（可以用「你」「那个人」），不解释这段文字是什么。\n- duibai：这一轮的对白。把「char」心里两个声音写成一对一的短句交锋：一个克制、讲道理、替自己找台阶；另一个情绪化、别扭、不肯认输。至少8句，一句一个意思，每句12～40字，直接写说出来的话（不加引号、不加「他说」、不写旁白、不出现「左」「右」字样），不要提对方的名字。只针对这一轮、这一句回复和对方刚说的话，不要回看前几轮。\n- lang：这段散记与对白实际使用的语言代码，例如 zh-CN、zh-HK、zh-TW、en、ja、ko、fr、de、es、it、pt、ru、ar、th、vi、id、ms、tr、hi、nl、pl、uk。必须和正文实际使用的语言一致。\n单独一行输出，形如：{\"t\":\"xinsheng\",\"lang\":\"zh-CN\",\"sanji\":\"…\",\"duibai\":[\"…\",\"…\",\"…\",\"…\",\"…\",\"…\",\"…\",\"…\"]}\nduibai 必须在 JSON 里写成字符串数组，一项一句，至少8项。\n写完这一行 JSON 之后另起一行，再正常输出角色对话。这段 JSON 只给系统读，不要出现在对话正文里，不要用代码块或其他文字包裹，不要解释它。";
 
   (function hookFetch() {
     if (!window.fetch || window.__v49fetch) return;
@@ -10958,9 +10989,16 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     }
     h += '<div class="v52-tit"><span>『 散记 · 独白 』</span><span class="ln"></span>'
       + '<button class="v52-rst" data-v52="resetPop" data-at="' + esc(String(m.at || 0)) + '" aria-label="重新生成">' + RST + '</button></div>'
-      + '<div class="v52-body">' + esc(m.sanji.t) + '</div>'
-      + '<div class="v52-foot"><button class="v52-again" data-v52="resetPop" data-at="' + esc(String(m.at || 0)) + '">'
-      + RST + '<span>重新生成</span></button></div></div>';
+      + '<div class="v52-body">' + esc(m.sanji.t) + '</div>';
+    var db = (m.sanji && m.sanji.db) || [];
+    if (db && db.length) {
+      h += '<div class="v52-db"><div class="v52-dbt">『 对白 · 左右 』</div><div class="v52-dblist">';
+      for (i = 0; i < db.length; i++) {
+        h += '<p class="' + (i % 2 ? 'R' : 'L') + '">' + esc(db[i]) + '</p>';
+      }
+      h += '</div></div>';
+    }
+    h += '</div>';
     return h;
   }
   window.__v52shell = function (c) { return shell(null, c); };
@@ -11251,19 +11289,34 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
 
   /* ---------------- 引用位置：气泡内顶部 ---------------- */
   function moveQuotes() {
+    /* v53：引用条独立在气泡外面，只留一条，只露八九个字 */
     var box = document.getElementById('v38Msgs');
     if (!box) return;
     var rows = box.querySelectorAll('.message-container');
     for (var i = 0; i < rows.length; i++) {
       var row = rows[i];
-      var qd = row.querySelector('.v46-quote');
-      var bub = row.querySelector('.message-bubble');
-      if (!qd || !bub) continue;
-      if (qd.parentNode === bub) {
-        if (bub.firstElementChild !== qd) bub.insertBefore(qd, bub.firstElementChild);
-        continue;
+      var wrap = row.previousElementSibling;
+      var hasWrap = wrap && wrap.classList && wrap.classList.contains('v53-qwrap');
+      var found = row.querySelectorAll('.v46-quote');
+      var keep = hasWrap ? wrap.querySelector('.v46-quote') : null;
+      if (!hasWrap) {
+        if (!found.length) continue;
+        wrap = document.createElement('div');
+        wrap.className = 'v53-qwrap ' + (row.classList.contains('sent') ? 'sent' : 'received');
+        row.parentNode.insertBefore(wrap, row);
       }
-      bub.insertBefore(qd, bub.firstElementChild);
+      for (var j = 0; j < found.length; j++) {
+        if (!keep) { keep = found[j]; wrap.appendChild(keep); }
+        else if (found[j].parentNode) found[j].parentNode.removeChild(found[j]);
+      }
+      if (!keep) continue;
+      var f = keep.getAttribute('data-full') || keep.textContent || '';
+      keep.setAttribute('data-full', f);
+      var ci = f.indexOf('：');
+      var pre = ci > -1 ? f.slice(0, ci + 1) : '';
+      var body = ci > -1 ? f.slice(ci + 1) : f;
+      if (body.length > 8) body = body.slice(0, 8) + '…';
+      keep.textContent = pre + body;
     }
   }
 
@@ -11480,6 +11533,30 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
   /* ---------------- 1) 从回复里取散记 ---------------- */
   var PEND = null;
 
+  function normDb(v) {
+    var a;
+    if (Object.prototype.toString.call(v) === '[object Array]') a = v.slice(0);
+    else if (typeof v === 'string') a = v.split(/\n+/);
+    else return [];
+    var out = [];
+    for (var i = 0; i < a.length; i++) {
+      var s = String(a[i] == null ? '' : a[i])
+        .replace(/^\s*[-•·*\d\.、]+\s*/, '')
+        .replace(/^\s*(左|右|甲|乙|A|B)[：:]\s*/i, '')
+        .trim();
+      if (s) out.push(s);
+    }
+    return out;
+  }
+
+  function dbHTML(sj) {
+    var db = (sj && sj.db) || [];
+    if (!db || !db.length) return '';
+    var h = '<div class="v52-db"><div class="v52-dbt">『 对白 · 左右 』</div><div class="v52-dblist">';
+    for (var i = 0; i < db.length; i++) h += '<p class="' + (i % 2 ? 'R' : 'L') + '">' + esc(db[i]) + '</p>';
+    return h + '</div></div>';
+  }
+
   function hookClean() {
     var f = window.__v51clean;
     if (!f || f.__v52) return;
@@ -11495,7 +11572,8 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
           var sanji = String(xs.sanji || xs.tw_text || '').trim();
           if (sanji) {
             var c = cur();
-            PEND = { t: sanji, lang: String(xs.lang || ''), at: Date.now(), n: c && c.msgs ? c.msgs.length : 0, cid: ridNow() };
+            PEND = { t: sanji, lang: String(xs.lang || ''), db: normDb(xs.duibai), at: Date.now(),
+                     n: c && c.msgs ? c.msgs.length : 0, cid: ridNow() };
           }
         }
       } catch (err) { }
@@ -11521,7 +11599,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
       if (m && m.who === 'ta' && !m.sanji) { hit = m; break; }
     }
     if (!hit) return;
-    hit.sanji = { t: PEND.t, lang: PEND.lang, at: PEND.at };
+    hit.sanji = { t: PEND.t, lang: PEND.lang, db: PEND.db || [], at: PEND.at };
     save(c);
     PEND = null;
     paint();
@@ -11562,8 +11640,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     h += '<div class="v52-tit"><span>『 散记 · 独白 』</span><span class="ln"></span>'
       + '<button class="v52-rst" data-v52="resetPop" data-at="' + esc(String(m.at || 0)) + '" aria-label="重新生成">' + SVGRST + '</button></div>'
       + '<div class="v52-body" data-v52body="1">' + esc(m.sanji.t) + '</div>'
-      + '<div class="v52-foot"><button class="v52-again" data-v52="resetPop" data-at="' + esc(String(m.at || 0)) + '">'
-      + SVGRST + '<span>重新生成</span></button></div></div>';
+      + dbHTML(m.sanji) + '</div>';
     return h;
   }
 
@@ -11652,9 +11729,14 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
       + (c.persona ? ('\n角色设定：' + c.persona) : '')
       + '\n\n这一轮只需要写一段散记（第一人称独白）：用「我」的口吻，剖析此刻的潜意识、触觉、回忆与悸动，像夜里写给自己看的东西。'
       + '\n要求：120～220 字；只写这一轮，不要回顾上一轮的散记；不要出现对方的名字；不要写成对话；不要解释。'
+      + '\n写法：要文艺，但不要空泛。用具体的物、光、声音、气味、身体的小动作承载情绪（半杯凉掉的水、楼道感应灯灭了一下、指甲刮过桌沿的毛边、风把帘子掀起来又落下），不要直接把心情说出来。'
+      + '\n禁用陈词：仿佛、好像有什么击中、五味杂陈、说不出的滋味、心里一颤、泛起涟漪、百感交集、莫名地。不要排比堆砌，句子长短参差，允许三四字的短句和停顿。'
       + '\n' + langLine(c.lang)
       + '\n（这一轮只写散记，不适用对话里的额外写法）'
-      + '\n只输出一行 JSON，不要任何别的文字：{"t":"xinsheng","lang":"语言代码","sanji":"散记正文"}';
+      + '\n只输出一行 JSON，不要任何别的文字：{"t":"xinsheng","lang":"语言代码","sanji":"散记正文","duibai":["…","…","…","…","…","…","…","…"]}'
+      + '\nduibai 是这一轮的对白：把「' + nm + '」心里两个声音写成一问一答的交锋，一个克制讲理、一个情绪别扭不服输。至少8句，每句8～36字。'
+      + '\n必须具体：抓住「我」这一轮说的那句原话、和「' + nm + '」这一轮的回复，两边各挑各的刺，不许泛泛谈感情。一问一答要咬住上一句，不是各说各的。'
+      + '\n直接写说出口的话：不加引号、不写旁白、不写「左」「右」「甲」「乙」、不提对方名字、不加序号。最后一句留一个没解决的悬点收住。';
     var body = {
       model: k.model, temperature: 0.95,
       messages: [{ role: 'system', content: sys },
@@ -11673,7 +11755,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
       var o = null;
       try { o = window.__v50.extract(txt).xs; } catch (e) { o = null; }
       if (!o || !o.sanji) throw '模型没按格式返回散记';
-      return { t: String(o.sanji), lang: String(o.lang || '') };
+      return { t: String(o.sanji), lang: String(o.lang || ''), db: normDb(o.duibai) };
     });
   }
 
@@ -11690,7 +11772,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     if (btn) btn.classList.add('busy');
     toast('正在重新生成这一条散记…');
     askSanji(c).then(function (o) {
-      m.sanji = { t: o.t, lang: o.lang || (m.sanji && m.sanji.lang) || '', at: m.at };
+      m.sanji = { t: o.t, lang: o.lang || (m.sanji && m.sanji.lang) || '', db: o.db || [], at: m.at };
       save(c);
       paint();
       repaintPop(c, m);
