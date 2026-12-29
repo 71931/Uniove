@@ -959,6 +959,61 @@ html.dark-mode .v51-tpop .b button{background:#2c2c2e;color:#e8e8e8}
 .v24-head .v24-save-top{margin-left:auto;border:0;background:transparent;color:#1d9bf0;font-size:14px;font-weight:600;font-family:inherit;padding:6px 4px 6px 10px}
 .v24-head{position:relative}
 </style>
+<style id="v52-css">
+/* ===== v52 散记（取代 v50 的五个折叠区） ===== */
+.message-bubble.v52-prose{background:transparent !important;box-shadow:none !important;border:none !important;padding:0 !important}
+
+.v52-sjwrap{width:100%;box-sizing:border-box;padding:0 2px}
+.v52-sj{width:100%;box-sizing:border-box;background:transparent;padding:2px 0;cursor:pointer;margin:2px 0 6px}
+.v52-sj > summary{display:flex;align-items:center;gap:6px;list-style:none;outline:none;white-space:nowrap;
+  color:#000000;font-family:"Songti SC","SimSun","Noto Serif CJK SC",serif;font-size:14px;font-weight:bold;letter-spacing:1px}
+html.dark-mode .v52-sj > summary{color:#e8e8e8}
+.v52-sj > summary::-webkit-details-marker{display:none}
+.v52-sj > summary .tp{flex:0 0 auto}
+.v52-sj > summary .ln{flex:1;min-width:0;height:1px;background:rgba(0,85,255,.22)}
+html.dark-mode .v52-sj > summary .ln{background:rgba(122,167,255,.26)}
+.v52-sjtxt{margin-top:8px;padding:6px 2px 2px;background:transparent;border-top:1px solid rgba(0,85,255,.18);
+  font-family:"Songti SC","SimSun","Noto Serif CJK SC",serif;font-size:14px;color:#333;line-height:1.9;
+  text-align:justify;text-indent:2em;white-space:pre-wrap;word-break:break-word}
+html.dark-mode .v52-sjtxt{color:#d7d7d7;border-top-color:rgba(122,167,255,.2)}
+
+/* 重置散记：右上角小圆按钮 */
+.v52-rst{flex:0 0 auto;width:20px;height:20px;padding:0;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;
+  opacity:.75;border-radius:50%}
+.v52-rst:active{background:rgba(0,85,255,.12);opacity:1}
+.v52-rst svg{width:14px;height:14px;stroke:#0055ff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html.dark-mode .v52-rst svg{stroke:#7aa7ff}
+.v52-rst.busy svg{animation:v52spin .9s linear infinite}
+@keyframes v52spin{to{transform:rotate(360deg)}}
+
+/* 头像点开的小弹窗 */
+#v50xs .v52-pop{width:100%;box-sizing:border-box;padding:14px 16px 16px}
+#v50xs .v52-head{display:flex;align-items:center;gap:10px;padding-right:30px;position:relative}
+#v50xs .v52-pop .v50-close{position:absolute;top:2px;right:0}
+#v50xs .v52-av{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:0 0 auto;background:#ccc}
+#v50xs .v52-avph{display:grid;place-items:center;font-size:15px;font-weight:600;color:#fff;background:#8a8a8a}
+#v50xs .v52-who b{display:block;font-size:14.5px;font-weight:700;line-height:1.2;color:#111}
+html.dark-mode #v50xs .v52-who b{color:#eee}
+#v50xs .v52-who span{display:block;font-size:11px;color:#8a8a8a;margin-top:2px}
+#v50xs .v52-tit{margin-top:14px;display:flex;align-items:center;gap:6px;white-space:nowrap;
+  color:#000000;font-family:"Songti SC","SimSun","Noto Serif CJK SC",serif;font-size:14px;font-weight:bold;letter-spacing:1px}
+html.dark-mode #v50xs .v52-tit{color:#e8e8e8}
+#v50xs .v52-tit .ln{flex:1;height:1px;background:rgba(0,85,255,.22)}
+#v50xs .v52-body{margin-top:10px;padding-top:8px;border-top:1px solid rgba(0,85,255,.18);
+  font-family:"Songti SC","SimSun","Noto Serif CJK SC",serif;font-size:14.5px;line-height:1.95;color:#333;
+  text-align:justify;text-indent:2em;white-space:pre-wrap;word-break:break-word;max-height:52vh;overflow-y:auto}
+html.dark-mode #v50xs .v52-body{color:#d7d7d7;border-top-color:rgba(122,167,255,.2)}
+#v50xs .v52-empty{font-size:13px;color:#8a8a8a;line-height:1.7;padding:8px 0}
+#v50xs .v52-foot{display:flex;justify-content:flex-end;margin-top:12px}
+#v50xs .v52-again{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid rgba(0,85,255,.3);
+  background:rgba(0,85,255,.07);color:#0055ff;font-size:12.5px;cursor:pointer}
+#v50xs .v52-again svg{width:13px;height:13px;stroke:#0055ff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html.dark-mode #v50xs .v52-again{color:#7aa7ff;border-color:rgba(122,167,255,.3);background:rgba(122,167,255,.08)}
+html.dark-mode #v50xs .v52-again svg{stroke:#7aa7ff}
+
+/* 数据找回按钮 */
+.v38-menu [data-v52="restore"]{color:#e6a23c}
+</style>
 </head>
 <body><div class="app">
 <header class="header"><div class="header-row">
@@ -7929,16 +7984,36 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
   }
   var LANG_TEXT = {
     '普通话': '',
-    '粤语': '用户指定了输出语言：粤语。你必须用粤语（广东话口语）回话，用词、语气、语气词都要像广东/香港本地人发微信（例如用「咩」「嘅」「啦」「唔」「係」「乜」「睇」「倾」），不要写成书面普通话。',
-    '英语': 'User specified output language: English. You must reply in English only, casual texting style, short messages, like a real person texting. Do not use Chinese.',
-    '日语': 'ユーザーは出力言語に日本語を指定しました。必ず日本語で、LINEで送るような自然な口語で短く返信してください。中国語は使わないでください。',
-    '韩语': '사용자가 출력 언어를 한국어로 지정했습니다. 반드시 한국어로만, 카카오톡처럼 짧고 자연스러운 구어체로 답하세요.',
-    '繁体中文': '用户指定了输出语言：繁体中文。请全部用繁体字回话，语气自然口语化。'
+    '粤语': '输出语言：粤语。必须用粤语（广东话口语）回话，用词、语气、语气词都要像广东/香港本地人发微信（例如「咩」「嘅」「啦」「唔」「係」「乜」「睇」「倾」），不要写成书面普通话。',
+    '繁体中文': '輸出語言：繁體中文。請全部用繁體字回話，語氣自然口語化，不可以出現簡體字。',
+    '英语': 'Output language: English. Reply only in English, casual short texting style, like a real person. Do not use any Chinese.',
+    '日语': '出力言語：日本語。必ず日本語だけで、LINEで送るような自然な短い口語で返信してください。中国語は使わないでください。',
+    '韩语': '출력 언어: 한국어. 반드시 한국어로만, 카카오톡처럼 짧고 자연스러운 구어체로 답하세요. 중국어를 쓰지 마세요.',
+    '西班牙语': 'Idioma de salida: español. Responde solo en español natural y coloquial, estilo chat. No uses chino.',
+    '法语': "Langue de sortie : français. Réponds uniquement en français naturel et familier, style SMS. N'utilise pas de chinois.",
+    '德语': 'Ausgabesprache: Deutsch. Antworte ausschließlich auf Deutsch, locker und kurz wie in einem Chat. Verwende kein Chinesisch.',
+    '意大利语': 'Lingua di output: italiano. Rispondi solo in italiano naturale e colloquiale, stile chat. Non usare il cinese.',
+    '葡萄牙语': 'Idioma de saída: português. Responda apenas em português natural e coloquial, estilo de chat. Não use chinês.',
+    '俄语': 'Язык вывода: русский. Отвечай только по-русски, естественно и разговорно, как в мессенджере. Не используй китайский.',
+    '阿拉伯语': 'لغة الإخراج: العربية. أجب بالعربية فقط، بأسلوب محادثة طبيعي وقصير. لا تستخدم اللغة الصينية.',
+    '泰语': 'ภาษาที่ใช้ตอบ: ภาษาไทย ตอบเป็นภาษาไทยเท่านั้น น้ำเสียงเป็นกันเองเหมือนแชทจริง ห้ามใช้ภาษาจีน',
+    '越南语': 'Ngôn ngữ trả lời: tiếng Việt. Chỉ trả lời bằng tiếng Việt tự nhiên, khẩu ngữ như đang nhắn tin. Không dùng tiếng Trung.',
+    '印尼语': 'Bahasa keluaran: Bahasa Indonesia. Jawab hanya dalam Bahasa Indonesia yang natural dan santai seperti chatting. Jangan pakai bahasa Mandarin.',
+    '马来语': 'Bahasa output: Bahasa Melayu. Balas hanya dalam Bahasa Melayu yang natural dan santai seperti bersembang. Jangan guna bahasa Cina.',
+    '土耳其语': 'Çıktı dili: Türkçe. Yalnızca doğal ve günlük Türkçe ile, sohbet eder gibi kısa yanıt ver. Çince kullanma.',
+    '印地语': 'आउटपुट भाषा: हिन्दी। केवल स्वाभाविक, बोलचाल की हिन्दी में चैट की तरह छोटा जवाब दें। चीनी भाषा का प्रयोग न करें।',
+    '荷兰语': 'Uitvoertaal: Nederlands. Antwoord alleen in natuurlijk, informeel Nederlands zoals in een chat. Gebruik geen Chinees.',
+    '波兰语': 'Język odpowiedzi: polski. Odpowiadaj wyłącznie po polsku, naturalnie i potocznie, jak w czacie. Nie używaj chińskiego.',
+    '乌克兰语': 'Мова відповіді: українська. Відповідай лише українською, природно й розмовно, як у месенджері. Не використовуй китайську.',
+    '跟随角色地区': '按「char」人设里的地区、国籍、母语，用当地真正通用的那门语言回话。是什么语言就用什么语言，必须地道准确，不要掺中文，不要在回复中途换语言；如果这个角色的地区设定模糊，就沿用两人此前对话使用的那门语言。'
   };
+
   function langBlock(lang) {
     var t = LANG_TEXT[lang];
-    if (t === undefined) t = (lang ? ('用户指定输出语言：' + lang + '。请始终用这种语言回话。') : '');
-    return t ? ('\n\n' + t) : '';
+    if (t === undefined) t = (lang ? ('输出语言：' + lang + '。请始终只用这一门语言回话，必须地道准确。') : '');
+    if (!t) return '';
+    return '\n\n' + t
+      + '\n（语言硬性要求：整条回复只用上面指定的这一门语言，用词、语法、称谓必须正确，要像这门语言的母语者在发消息；除 [zh] 简体翻译标记里的内容外，正文里不要出现中文；不要因为剧情、情绪、引用或转述而切换语言。）';
   }
 
   function buildMsgs(c, mode) {
@@ -9508,7 +9583,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
   /* ============================================================
      9. 输出语言
      ============================================================ */
-  var LANGS = ['普通话', '粤语', '英语', '日语', '韩语', '繁体中文'];
+  var LANGS = ['普通话', '粤语', '繁体中文', '英语', '日语', '韩语', '西班牙语', '法语', '德语', '意大利语', '葡萄牙语', '俄语', '阿拉伯语', '泰语', '越南语', '印尼语', '马来语', '土耳其语', '印地语', '荷兰语', '波兰语', '乌克兰语', '跟随角色地区'];
   function curProfile() {
     var cid = window.__v40cid;
     if (!cid || !A()) return null;
@@ -10494,7 +10569,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
   }, true);
 
   /* ---------------- 给模型的写法约定 ---------------- */
-  var RULE = "【对话里的额外写法，必须遵守】\n1) 引用回复：想引用对方说过的话时，在回复最前面写 [quote]对方原话里的连续片段[/quote]，片段照抄，不超过二十个字。系统会把它放到气泡最上面。\n2) 换头像：想把刚收到或刚生成的照片设成头像时，在回复里单独写 [换头像]。\n3) 发照片：要发照片时，在正文里写 [照片：这照片的画面描述]，描述写清人物、长相、动作、穿着、光线、场景、氛围，30～120字。系统会把这段直接变成一张图片，所以正文里不要保留这段描述文字，也不要解释这段描述。\n4) 外语：如果你这一句不是简体中文，就在这一句末尾紧接着写 [zh]这句话的简体中文翻译[/zh]。你是用简体中文说话时不用写。\n5) 旁白：整条回复最多一段旁白，用 <narr></narr> 包住，放在最前面；不要连写两段旁白。\n6) 除以上写法，回复正文里不要出现任何方括号标记，也不要把下面的 JSON 写进正文。\n\n【每次回复的最末尾，必须追加一段只给系统读的 JSON】\n单独输出一个 JSON 对象，以 {\"t\":\"xinsheng\", 开头，字段一个都不能少、不能留空。这段 JSON 不会显示给对方，只用来生成 TA 的私人页面；正文里不要提到它，不要解释它，不要用文字包裹它。\n\n写作总则：\n1. 一切从 char 的人设、说话习惯和当前剧情里来，严禁 OOC。\n2. 字段说明里的「方向」「例如」只是给你感觉，禁止照抄原句，也不要套用同一个句式。每轮根据新剧情重写，和前几轮不重复。\n3. 同一轮里，不同字段之间也不要重复同一个意象、同一个词或同一层意思。推文、快拍、告解、小作文、搜索、停用页各写一个不同的侧面。\n4. 心事和 user 有关时，不点名，用时间、物件、细节去暗示。\n5. 剧情里没发生过的重大事件不要编。拿不准的细节宁可写得模糊。\n6. 数字类字段只写阿拉伯数字，不带单位，系统会自动补上单位。\n7. 每个字段都必须输出，不能留空。\n8. 根据 char 人设和当前剧情，带出轻微的哀怨、自嘲或心疼等情绪，点到为止。\n9. 语言：char 的母语不是中文时（按人设判断），char 写下的内容用 char 的母语，后面紧跟中文翻译，格式为 原文（中文翻译）。字段里的其他人（回复者、提问者、路人、神父）按剧情设定使用对应语言，规则相同。以下内容不加翻译：昵称、用户名、代号、备注名、歌名、时间、数字，以及 wx_tip、srch_acc_rel、dc_note、dc_end 这类系统提示字段。wx_essay 篇幅长，原文整段写完后再统一附一段（中文翻译）。srch_now 和 sg1～sg3 用外语时，sg 以 srch_now 的原文开头补全，翻译放在整句末尾。字数限制只算中文翻译部分。char 的母语是中文时，不加翻译。\n\n字段（键：要求）：\n- tw_name：char 锁推小号的昵称。随手起的那种，带着 char 自己的感觉，不用本名，8字以内\n- tw_handle：小号用户名，@开头，只用英文、数字、下划线，15个字符以内，像 char 会起的样子\n- tw_text：char 此刻发在小号上的一条推文，只给极少数人看。像深夜的自言自语，和当前剧情、和对 user 的心事暗暗相连，但不点名。可以是一个问句、一个画面或一段没头没尾的话，必须是 char 自己的口吻。15～70字，不加话题标签\n- tw_time：发推时间，严格按中文版 X 的格式：上午或下午加h:mm · 年月日，例如 上午2:47 · 2026年12月18日\n- tw_views：查看次数，只写数字。锁推小号关注者很少，通常是个位到两位数\n- tw_reply：回复数，只写数字，至少为1\n- tw_rt：转推数。锁推的推文不能被转推，固定写0\n- tw_like：喜欢数，只写数字，不超过查看次数\n- tw_mark：书签数，只写数字，可以是0\n- rp_name：这条推文下唯一一条回复的作者昵称：可以是知道 char 心事的互关好友、认识多年的网友，或别的什么人，也可以只是路人，按剧情决定。不能是 char，也不能是 user，10字以内\n- rp_handle：回复者用户名加发布时长，严格按格式：@用户名 · 时长，例如 @sakit_ · 6分钟\n- rp_to：被回复的用户名，与 tw_handle 完全一致\n- rp_text：回复内容，接那条推文的一句话：可以戳破、反问，也可以只是随口接一句，8～35字\n- rp_like：这条回复的喜欢数，只写数字\n- ig_name：char 发快拍用的 Instagram 大号用户名，所有关注者都看得到的那个。只用英文小写、数字、下划线或点，不带@，16个字符以内，不能和 tw_handle 相同\n- ig_song：char 给第5条快拍配的背景音乐，严格按格式：歌名 · 歌手。必须是真实存在、符合 char 品味和此刻心境的歌，拿不准就选一首确定存在的，24字以内\n- q1：char 快拍提问箱收到的第1条匿名提问，是别人问 char 的。五条来自五个不同的匿名者，话题、句式、长度、语气各不相同，前四条不要都绕回感情。这一条关于 char 的现实生活，像关注者随口一问：作息、口味、爱好、习惯、最近在看或在听的东西、讨厌的东西等都可以，每轮换一个方向，6～24字\n- a1：char 对第1条的回答。回答发在快拍上，所有关注者都看得到，所以按 char 对外展现的性格来，不能脱离人设，4～40字\n- q2：第2条匿名提问，一个奇怪、无厘头的问题：荒诞的假设、一个怪问题、没头没尾的脑洞，越没逻辑越好，但不低俗，6～24字\n- a2_del：char 回答第2条时第一次打出来、又用删除线划掉的话：答得太认真，或者答着答着想到了不该想的人和事，暴露了心思，所以划掉。划掉的字仍然看得见，4～30字\n- a2：char 划掉 a2_del 之后重新写下的回答，更随便、更像 char 平时在人前的样子，和 a2_del 意思上要有落差，要求同 a1\n- q3：第3条匿名提问，一个文艺有深度的问题，6～24字\n- a3：char 对第3条的回答，要求同 a1。可以认真也可以敷衍，但能看出这个问题碰到了 char 心里的某个地方\n- q3_more：第3条的同一个提问者看到 a3 之后的追问，抓住 a3 里躲闪或松动的地方继续问，比 q3 更直接，6～20字\n- a3_more：char 对追问的回答，比 a3 更短，2～20字\n- q4：第4条匿名提问，像是认识 char 的人问的：挖掘 char 不为人知的一面或不轻易展现的地方，6～24字\n- a4_del：char 回答第4条时先写下、又用马克笔整句涂黑的话。这一句最接近真心，涂掉之后才写下 a4，4～30字\n- a4：char 涂掉 a4_del 之后写下的回答，要求同 a1，漏出一点真心\n- q5：第5条匿名提问，最后也最尖锐的一条：暗指当下剧情，像是知道些什么，正好戳到 char 此刻的痛处，6～24字\n- a5：char 对第5条的回答，要求同 a1，五条里最真实的一句，像是只写给那个人看的回答\n- cf_online：此刻在这个匿名告解群里的人数，只写数字，3～40之间\n- cf_time：char 进群的时间，只写 hh:mm\n- cf_code：系统随机分给 char 的匿名代号，2～5字，每轮重新起\n- cf_c1：char 在群里的第一句：犹豫、试探，6～35字\n- cf_g1n：第一位匿名路人的代号，风格同 cf_code，不和其他代号重复\n- cf_g1：第一位路人的回应：像见过太多这种人，6～30字\n- cf_c2：char 开始说：先绕开正题，讲一件看似无关的小事，迷茫、断断续续，用 char 自己的说话方式，15～60字\n- cf_p1：群里的神父第一次开口：平静，不评判也不安慰。一句话或一个问题，把话引回 char 正在回避的地方，8～35字\n- cf_c3：char 承认了：和 user 有关，但只用那个人、他、她之类的词指代。可带有痛苦、迷茫、自相矛盾等情绪，20～70字\n- cf_g2n：第二位匿名路人的代号，风格同上，不和其他代号重复\n- cf_g2：第二位路人的回应：像有过相似经历的人，说一句很轻但扎心的话，8～35字\n- cf_p2：神父第二次开口：再近一步，问一个 char 答不上来的问题，8～35字\n- cf_c4：char 沉默了很久之后，说出最不该说出口的那句真心，关于自己对那个人的感情，15～60字\n- cf_abs：神父最后的话，整段告解的焦点。像赦免，又像宣判。克制、庄重、有余味，不说教，不堆宗教套话，15～50字\n- cf_penance：神父离开前留给 char 的补赎：一件具体、很小、却很难做到的事，和当前剧情有关，6～25字\n- cf_last：神父离开后 char 在群里发的最后一句，没有人回，像自言自语，6～15字\n- wx_name：char 微信里给 user 的备注名，只有自己会看到的那种，10字以内\n- wx_last_time：user 发给 char 的最后一条消息的时间，按微信格式，例如 11月3日 晚上23:12\n- wx_last：user 发给 char 的最后一条消息：很普通，已经过去一段时间了，符合 user 在对话里的说话方式，2～20字\n- wx_time：char 发出这篇小作文的时间，按微信格式，例如 凌晨2:47 或 昨天 凌晨2:47\n- wx_essay：char 发给 user、却因为红色感叹号没被收到的一篇小作文。这是 char 毫无保留的时刻：真挚、带点笨拙，像一口气打完的。禁止敷衍重复或单纯复读，形式上句与句之间多用两个空格隔开，少用标点，感情要深。语感参考，只取语气，严禁照抄其中任何一句：我们也许会吵架  也许会冷战  但是既然走在一起了  我想好好对待这段感情  其实我远比你想象中更需要你。内容必须来自当前剧情和两人之间具体发生过的事，保留 char 自己的用词习惯。两人还没在一起时，就写成没说出口的喜欢。嘴硬的人写到一半也会别扭。150～300字\n- wx_tip：红色感叹号下方的灰色系统提示，按剧情从以下三句中选一句原样输出：消息已发出，但被对方拒收了。／对方开启了朋友验证，你还不是他（她）朋友。请先发送朋友验证请求，对方验证通过后，才能聊天。／当前网络不可用，请检查你的网络设置。\n- wx_draft：发送失败之后，char 又在输入框里打了半句、停在那里没有发出去的话，2～20字\n- srch_now：char 此刻正在推特搜索框里打、还没按搜索的半句话，会暴露心事，2～16字\n- sg1：搜索框根据 srch_now 联想出的第1条搜索建议：以 srch_now 开头补全成一句，像真实的联想词，20字以内\n- sg2：第2条搜索建议，要求同上，不和第1条重复\n- sg3：第3条搜索建议，要求同上，三条里最让人难受的一条\n- srch_acc_name：搜索框联想出的匹配账号，也就是 user 的推特昵称，按 user 的人设来起，10字以内\n- srch_acc_handle：该账号的用户名，@开头，只用英文、数字、下划线，15个字符以内\n- srch_acc_rel：这个账号和 char 小号的关系，按剧情从以下选一个原样输出：关注了你／你关注了TA／互相关注／你已屏蔽此账号／此账号已屏蔽你／你已将此账号静音\n- srch1：char 最近一次搜过的东西，会暴露 char 的心事，18字以内\n- srch2：更早一次的搜索记录，要求同上，不和上一条重复\n- srch3：再早一次的搜索记录，要求同上\n- srch4：最早的一条搜索记录，要求同上。四条从近到远排列，连起来看像一个人私密的搜索记录\n- dc_note：停用页顶部的一行系统小字，冷淡地记下 char 在这个页面留下的痕迹，每轮换一个角度：本月打开此页面的次数、上次打开是什么时候、这次已经停留了多久、上次取消停用的时间等，用系统提示的口吻，例如 这是你本月第 7 次打开此页面，20字以内\n- dc_l1：停用后会一起消失、char 舍不得的第一样东西，从小号里真实会有的东西里选：某条推文、一张图、草稿箱、书签、私信、置顶、喜欢过的内容、关注列表里的某个账号、某段时间的记录等，具体到数字或细节，8～28字\n- dc_l2：第二样，要求同上，和第一样不是同一类东西\n- dc_l3：第三样，要求同上，三样里最舍不得的，和 user 有关但不点名\n- dc_reason：停用原因选了其他之后，char 在原因框里亲手打下的那句话。按 char 的性格来，带有真心，可以问一个一直想问 user 的问题或暴露自己此刻隐藏最深的负面想法等，6～30字\n- dc_end：char 这一次的最终操作，一句冷淡的系统式陈述，写清时间和动作，结果都是没有真的停用。每轮换一种方式：点了返回、在确认弹窗点了取消、停在密码输入页没有继续、切到了别的应用、锁了屏、手机没电关机等，例如 你在 02:58 点了返回。6～22字\n\n输出形如：{\"t\":\"xinsheng\",\"tw_name\":\"…\",\"tw_handle\":\"…\", … ,\"dc_end\":\"…\"}，全部键名照上面的写法，一个不少。";
+  var RULE = "【对话里的额外写法，必须遵守】\n1) 引用回复：想引用对方说过的话时，在回复最前面写 [quote]对方原话里的连续片段[/quote]，片段照抄，不超过二十个字。系统会把它放到气泡最上面。\n2) 换头像：想把刚收到或刚生成的照片设成头像时，在回复里单独写 [换头像]。\n3) 发照片：要发照片时，在正文里写 [照片：这照片的画面描述]，描述写清人物、长相、动作、穿着、光线、场景、氛围，30～120字。系统会把这段直接变成一张图片，所以正文里不要保留这段描述文字，也不要解释这段描述。\n4) 外语：如果你这一句不是简体中文，就在这一句末尾紧接着写 [zh]这句话的简体中文翻译[/zh]。你是用简体中文说话时不用写。\n5) 旁白：整条回复最多一段旁白，用 <narr></narr> 包住，放在最前面；不要连写两段旁白。\n6) 除以上写法，回复正文里不要出现任何方括号标记，也不要把下面的 JSON 写进正文。\n\n【每一轮回复的最开头，先给系统一段散记（这段不显示给对方）】\n先单独输出一个 JSON 对象，以 {\"t\":\"xinsheng\", 开头，只有三个键，一个都不能少：\n- sanji：这一轮的散记。用第一人称「我是谁」的「我」的口吻，写「char」此刻灵魂深处的独白——潜意识、触觉、回忆、悸动，像夜里写给自己看的东西。必须有文学质感，细腻、具体，有画面和身体感受。120～220字。只写这一轮：不要回顾或延续上一轮的散记，不要写成对话，不要出现对方的名字（可以用「你」「那个人」），不要解释这段文字是什么。\n- lang：这段散记实际使用的语言代码，例如 zh-CN、zh-HK、zh-TW、en、ja、ko、fr、de、es、it、pt、ru、ar、th、vi、id、ms、tr、hi、nl、pl、uk。必须和正文实际使用的语言一致。\n单独一行输出，形如：{\"t\":\"xinsheng\",\"lang\":\"zh-CN\",\"sanji\":\"…\"}\n写完这一行 JSON 之后另起一行，再正常输出角色对话。这段 JSON 只给系统读，不要出现在对话正文里，不要用代码块或其他文字包裹，不要解释它。";
 
   (function hookFetch() {
     if (!window.fetch || window.__v49fetch) return;
@@ -10862,30 +10937,30 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
   }
 
   function shell(xs, c) {
+    var RST = '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4.5V10h-5.5"/></svg>';
     var c2 = c || {};
-    var title = d(xs, 'tw_handle') || ('@' + (_dn(c2) || ''));
-    var h = '<div class="v50-bar"><button class="v50-back" data-v50="back" aria-label="返回">' + I.back + '</button>'
-      + '<div class="v50-bartitle">' + esc(d(xs, 'tw_name') || _dn(c2))
-      + '<small>' + esc(title) + ' · 只给几个人看</small></div>'
+    var nm = String(_dn(c2) || '');
+    var av = c2.avatar
+      ? '<img class="v52-av" src="' + esc(c2.avatar) + '" alt="">'
+      : '<div class="v52-av v52-avph">' + esc(nm.slice(0, 1) || '?') + '</div>';
+    var h = '<div class="v52-pop"><div class="v52-head">' + av
+      + '<div class="v52-who"><b>' + esc(nm) + '</b><span>散记 · 只有你能看到</span></div>'
       + '<button class="v50-close" data-v50="close" aria-label="关闭">' + I.close + '</button></div>';
-    h += '<div class="v50-scroll">';
-    if (!xs || !xs.t) {
-      h += '<div class="v50-empty"><b>TA 还没在这里留下什么</b>等 TA 下一次回复之后，这里就会有东西了。</div>';
-      return h + '</div>';
+    var ms = (c2.msgs || []), m = null, i;
+    for (i = ms.length - 1; i >= 0; i--) {
+      if (ms[i] && ms[i].who === 'ta' && ms[i].sanji && ms[i].sanji.t) { m = ms[i]; break; }
     }
-    h += tweetHTML(xs, c2);
-    var inb = inboxHTML(xs, c2);
-    if (inb) h += secHTML('提问箱', '5', inb);
-    var cf = confessHTML(xs);
-    if (cf) h += secHTML('告解室', '', cf);
-    var wx = wechatHTML(xs);
-    if (wx) h += secHTML('微信', '', wx);
-    var sr = searchHTML(xs);
-    if (sr) h += secHTML('搜索', '', sr);
-    var dc = deactHTML(xs, c2);
-    if (dc) h += secHTML('停用账号', '', dc);
-    return h + '</div>';
+    if (!m) {
+      return h + '<div class="v52-empty">还没有散记。让对方回你一句，这一轮的散记就会出现在这里。</div></div>';
+    }
+    h += '<div class="v52-tit"><span>『 散记 · 独白 』</span><span class="ln"></span>'
+      + '<button class="v52-rst" data-v52="resetPop" data-at="' + esc(String(m.at || 0)) + '" aria-label="重新生成">' + RST + '</button></div>'
+      + '<div class="v52-body">' + esc(m.sanji.t) + '</div>'
+      + '<div class="v52-foot"><button class="v52-again" data-v52="resetPop" data-at="' + esc(String(m.at || 0)) + '">'
+      + RST + '<span>重新生成</span></button></div></div>';
+    return h;
   }
+  window.__v52shell = function (c) { return shell(null, c); };
 
   function _dn(c) {
     try { if (typeof dispName === 'function') return dispName(c); } catch (e) { }
@@ -10904,11 +10979,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
       el.id = 'v50xs';
       document.body.appendChild(el);
     }
-    var xs = c.xs || null;
-    if (!xs && c.thoughts && c.thoughts.voice) {
-      xs = { t: 'xinsheng', tw_name: '', tw_text: c.thoughts.voice };
-    }
-    el.innerHTML = shell(xs, c);
+    el.innerHTML = shell(null, c);
     el.onclick = function (e) {
       var t = e.target;
       var btn = t && t.closest ? t.closest('[data-v50]') : null;
@@ -11302,18 +11373,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
   }
 
   /* ---------------- 私人页面：小弹窗 ---------------- */
-  function wrapPanel() {
-    var el = document.getElementById('v50xs');
-    if (!el) return;
-    if (el.querySelector('.v50-shell')) return;
-    var kids = el.children, has = false, i;
-    for (i = 0; i < kids.length; i++) if (kids[i].className === 'v50-shell') has = true;
-    if (has) return;
-    var shell = document.createElement('div');
-    shell.className = 'v50-shell';
-    while (el.firstChild) shell.appendChild(el.firstChild);
-    el.appendChild(shell);
-  }
+  function wrapPanel() { return; }  /* v52：散记弹窗不套 v50-shell */
 
   document.addEventListener('click', function (e) {
     var el = document.getElementById('v50xs');
@@ -11322,18 +11382,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
   }, false);
 
   /* ---------------- 调度 ---------------- */
-  function syncXs() {
-    var cid = ridNow();
-    if (!cid) return;
-    var box = xsGet(cid);
-    if (!box) return;
-    var c = contactById(cid);
-    if (!c) return;
-    var dirty = false;
-    if (box.xs && (!c.xs || (c.xs.__at || 0) < (box.xs.__at || 0))) { c.xs = box.xs; dirty = true; }
-    if (box.thoughts && !c.thoughts) { c.thoughts = box.thoughts; dirty = true; }
-    if (dirty) saveContact(c);
-  }
+  function syncXs() { return; }  /* v52：停用整表回写，避免和发消息抢写把聊天记录盖掉 */
 
   function tick() {
     try { syncXs(); } catch (e) { }
@@ -11348,6 +11397,442 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
   window.addEventListener('load', tick);
 
   window.__v51 = { tick: tick, clean: window.__v51clean, version: 'v51' };
+})();
+</script>
+
+<script id="v52-js">
+/* ===== v52 散记 =====
+ * 1) 心声只保留「散记」：点对方头像的小弹窗里只有一段第一人称独白，没有别的分区。
+ * 2) 散记存在每条消息上，逐轮固定、不串角色、不串轮次。
+ * 3) 散记右上角有重置按钮，点它只重新生成这一条散记，不动聊天正文。
+ * 4) 聊天记录自动快照，可在「更多」里一键找回。
+ */
+(function () {
+  'use strict';
+
+  var KEY = 'airp_chat_contacts_v33';
+  var SNAP = 'airp_chat_snap_v52';
+  var PRESET = 'airp_api_presets_v24';
+  var LANGCODE = { '粤语': 'zh-HK', '繁体中文': 'zh-Hant', '英语': 'en', '日语': 'ja', '韩语': 'ko' };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function toast(t) { try { if (typeof window.toast === 'function') { window.toast(t); return; } } catch (e) { } }
+  function ridNow() {
+    try {
+      if (window.__v33 && typeof window.__v33.roomId === 'function') {
+        var r = window.__v33.roomId();
+        if (r) return r;
+      }
+    } catch (e) { }
+    var sc = document.querySelector('.v38-scroll');
+    var room = sc && sc.closest ? sc.closest('[data-id]') : null;
+    if (room) return room.getAttribute('data-id');
+    try { if (window.__v40cid) return window.__v40cid; } catch (e) { }
+    return null;
+  }
+  function arr() {
+    try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; }
+    catch (e) { return []; }
+  }
+  function put(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) { } }
+  /* 内存里的联系人对象才是权威数据：只写 localStorage 会被下一轮 saveAll 用旧内存覆盖 */
+  function mem(id) {
+    try { if (window.__v33 && typeof window.__v33.get === 'function') return window.__v33.get(id) || null; } catch (e) { }
+    return null;
+  }
+  function cur() {
+    var id = ridNow();
+    if (!id) return null;
+    var m = mem(id);
+    if (m) return m;
+    var a = arr();
+    for (var i = 0; i < a.length; i++) if (a[i] && a[i].id === id) return a[i];
+    return null;
+  }
+  function save(c) {
+    if (!c || !c.id) return false;
+    var live = mem(c.id);
+    if (live && live !== c) { live.msgs = c.msgs; }
+    var tgt = live || c;
+    try {
+      if (window.__v33 && typeof window.__v33.contacts === 'function') {
+        put(window.__v33.contacts());
+        return true;
+      }
+    } catch (e) { }
+    var a = arr();
+    for (var i = 0; i < a.length; i++) if (a[i] && a[i].id === c.id) { a[i] = tgt; put(a); return true; }
+    return false;
+  }
+  function nameOf(c) {
+    try { if (window.__v33 && window.__v33.dispName) return String(window.__v33.dispName(c)); } catch (e) { }
+    return String((c && (c.remark || c.nickname || c.name)) || '');
+  }
+  function myAv() { try { if (typeof avatarData !== 'undefined' && avatarData) return avatarData; } catch (e) { } return ''; }
+
+  var SVGRST = '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4.5V10h-5.5"/></svg>';
+
+  /* ---------------- 1) 从回复里取散记 ---------------- */
+  var PEND = null;
+
+  function hookClean() {
+    var f = window.__v51clean;
+    if (!f || f.__v52) return;
+    var w = function (raw) {
+      var r = f.apply(this, arguments);
+      try {
+        var xs = null;
+        if (window.__v50 && window.__v50.extract) {
+          var e = window.__v50.extract(String(raw == null ? '' : raw));
+          xs = e.xs;
+        }
+        if (xs && xs.t === 'xinsheng') {
+          var sanji = String(xs.sanji || xs.tw_text || '').trim();
+          if (sanji) {
+            var c = cur();
+            PEND = { t: sanji, lang: String(xs.lang || ''), at: Date.now(), n: c && c.msgs ? c.msgs.length : 0, cid: ridNow() };
+          }
+        }
+      } catch (err) { }
+      return r;
+    };
+    w.__51 = 1; w.__52 = 1;
+    window.__v51clean = w;
+  }
+
+  /* 把拿到的散记挂到这一轮新出现的 ta 消息上 */
+  function drainPend() {
+    if (!PEND) return;
+    var c = cur();
+    if (!c || !Array.isArray(c.msgs)) return;
+    if (PEND.cid && c.id !== PEND.cid) { PEND = null; return; }
+    if (Date.now() - PEND.at > 60000) { PEND = null; return; }
+    /* 本轮散记挂到这一轮新增的第一条 ta 消息上；PEND.n 是取散记那一刻的消息数 */
+    var from = Number(PEND.n);
+    if (!(from >= 0) || from > c.msgs.length) from = Math.max(0, c.msgs.length - 6);
+    var hit = null, i;
+    for (i = from; i < c.msgs.length; i++) {
+      var m = c.msgs[i];
+      if (m && m.who === 'ta' && !m.sanji) { hit = m; break; }
+    }
+    if (!hit) return;
+    hit.sanji = { t: PEND.t, lang: PEND.lang, at: PEND.at };
+    save(c);
+    PEND = null;
+    paint();
+  }
+
+  /* ---------------- 2) 渲染散记卡片 ---------------- */
+  function cardHTML(m) {
+    var at = esc(String(m.at || 0));
+    return '<details class="v52-sj" data-v52at="' + at + '">'
+      + '<summary><span class="tp">『 散记 · 独白 』</span><span class="ln"></span>'
+      + '<button class="v52-rst" data-v52="reset" data-at="' + at + '" aria-label="重新生成">' + SVGRST + '</button></summary>'
+      + '<div class="v52-sjtxt">' + esc(m.sanji && m.sanji.t || '') + '</div></details>';
+  }
+
+  function paint() {
+    var box = document.getElementById('v38Msgs');
+    var c = cur();
+    if (!box || !c || !Array.isArray(c.msgs)) return;
+    var rows = box.querySelectorAll('.message-container');
+    var used = [], ms = c.msgs, k, i;
+    for (k = 0; k < ms.length; k++) {
+      var m = ms[k];
+      if (!m || m.who !== 'ta' || !m.sanji || !m.sanji.t) continue;
+      /* 用正文前 10 个字定位这一轮的气泡，避免拆句后索引错位 */
+      var key = String(m.text || '').replace(/\s+/g, '').slice(0, 10);
+      if (!key) continue;
+      var row = null;
+      for (i = 0; i < rows.length; i++) {
+        if (used[i]) continue;
+        var tx = String(rows[i].textContent || '').replace(/\s+/g, '');
+        if (tx.indexOf(key) >= 0) { row = rows[i]; used[i] = 1; break; }
+      }
+      if (!row) continue;
+      var card = row.__v52card;
+      if (!card || !card.parentNode) {
+        card = document.createElement('div');
+        card.className = 'v52-sjwrap';
+        row.parentNode.insertBefore(card, row);
+        row.__v52card = card;
+      }
+      if (card.__t !== m.sanji.t) {
+        card.__t = m.sanji.t;
+        card.innerHTML = cardHTML(m);
+      }
+    }
+  }
+
+  /* ---------------- 3) 点对方头像：散记小弹窗 ---------------- */
+  function latestSanji(c) {
+    if (!c || !Array.isArray(c.msgs)) return null;
+    for (var i = c.msgs.length - 1; i >= 0; i--) {
+      var m = c.msgs[i];
+      if (m && m.who === 'ta' && m.sanji && m.sanji.t) return m;
+    }
+    return null;
+  }
+
+  function popHTML(c, m) {
+    c = c || {};
+    var av = c.avatar ? '<img class="v52-av" src="' + esc(c.avatar) + '" alt="">'
+      : '<div class="v52-av v52-avph">' + esc(nameOf(c).slice(0, 1)) + '</div>';
+    var h = '<div class="v52-pop"><div class="v52-head">' + av
+      + '<div class="v52-who"><b>' + esc(nameOf(c)) + '</b><span>散记 · 只有你能看到</span></div></div>';
+    if (!m) {
+      h += '<div class="v52-empty">还没有散记。让对方回你一句，这一轮的散记就会出现在这里。</div></div>';
+      return h;
+    }
+    h += '<div class="v52-tit"><span>『 散记 · 独白 』</span><span class="ln"></span>'
+      + '<button class="v52-rst" data-v52="resetPop" data-at="' + esc(String(m.at || 0)) + '" aria-label="重新生成">' + SVGRST + '</button></div>'
+      + '<div class="v52-body" data-v52body="1">' + esc(m.sanji.t) + '</div>'
+      + '<div class="v52-foot"><button class="v52-again" data-v52="resetPop" data-at="' + esc(String(m.at || 0)) + '">'
+      + SVGRST + '<span>重新生成</span></button></div></div>';
+    return h;
+  }
+
+  function openPop() {
+    var c = cur();
+    if (!c) return;
+    var el = document.getElementById('v50xs');
+    if (!el) { el = document.createElement('div'); el.id = 'v50xs'; document.body.appendChild(el); }
+    el.innerHTML = popHTML(c, latestSanji(c));
+    el.classList.add('show');
+    el.__v52 = 1;
+    try { if (window.__v51 && window.__v51.tick) window.__v51.tick(); } catch (e) { }
+  }
+  function closePop() {
+    var el = document.getElementById('v50xs');
+    if (!el) return;
+    el.classList.remove('show');
+    setTimeout(function () { if (el && el.parentNode && !el.classList.contains('show')) el.parentNode.removeChild(el); }, 280);
+  }
+  window.__v52open = openPop;
+  window.__v52close = closePop;
+
+  /* 弹窗内、卡片上的重置按钮：只处理数据属性，头像点击仍走 v50 的 openPanel（已在构建时把它的内容换成散记） */
+  window.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var btn = t.closest('[data-v52]');
+    if (!btn) return;
+    var act = btn.getAttribute('data-v52');
+    if (act === 'reset' || act === 'resetPop') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+      resetSanji(btn.getAttribute('data-at'), btn);
+    }
+  }, true);
+
+  /* 构建时把弹窗渲染函数挂进来，重置完用它重绘 */
+  function repaintPop(c, m) {
+    var el = document.getElementById('v50xs');
+    if (!el) return;
+    try {
+      if (window.__v52shell && c) { el.innerHTML = window.__v52shell(c); return; }
+    } catch (err) { }
+    el.innerHTML = popHTML(c, m);
+  }
+
+  /* 点摘要里的重置按钮不要折叠 */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t && t.closest && t.closest('.v52-rst')) { e.preventDefault(); }
+  }, true);
+
+  /* ---------------- 4) 重新生成一条散记 ---------------- */
+  function presetCfg() {
+    try {
+      var d = JSON.parse(localStorage.getItem(PRESET) || '{}') || {};
+      var a = Array.isArray(d.chat) ? d.chat : [];
+      if (!a.length) return null;
+      var want = '';
+      try { want = localStorage.getItem('airp_active_chat_v51') || ''; } catch (e) { }
+      var p = null, i;
+      if (want) for (i = 0; i < a.length; i++) if (a[i] && a[i].id === want) { p = a[i]; break; }
+      if (!p) for (i = 0; i < a.length; i++) if (a[i] && a[i].active) { p = a[i]; break; }
+      if (!p) for (i = 0; i < a.length; i++) if (a[i] && a[i].model && a[i].model.id) { p = a[i]; break; }
+      if (!p) p = a[0];
+      var mid = (p.model && p.model.id) || (Array.isArray(p.models) && p.models[0] && p.models[0].id) || '';
+      if (!p.url || !p.key || !mid) return null;
+      return { base: String(p.url).replace(/\/+$/, ''), key: String(p.key), model: String(mid) };
+    } catch (e) { return null; }
+  }
+
+  function langLine(lang) {
+    if (!lang) return '按这个角色的地区与母语，用最自然的那门语言写。';
+    return '用「' + lang + '」写这段散记（必须地道、正确，不要掺中文）。';
+  }
+
+  function askSanji(c) {
+    var k = presetCfg();
+    if (!k) return Promise.reject('先在 更多 → 聊天 API 里选好一个预设');
+    var nm = nameOf(c);
+    var lines = [];
+    var src = (c.msgs || []).filter(function (m) { return m && m.text && m.who !== 'narr'; }).slice(-10);
+    src.forEach(function (m) { lines.push((m.who === 'ta' ? nm : '我') + '：' + String(m.text).replace(/\s+/g, ' ').slice(0, 120)); });
+    var sys = '你现在就是「' + nm + '」这个人。'
+      + (c.persona ? ('\n角色设定：' + c.persona) : '')
+      + '\n\n这一轮只需要写一段散记（第一人称独白）：用「我」的口吻，剖析此刻的潜意识、触觉、回忆与悸动，像夜里写给自己看的东西。'
+      + '\n要求：120～220 字；只写这一轮，不要回顾上一轮的散记；不要出现对方的名字；不要写成对话；不要解释。'
+      + '\n' + langLine(c.lang)
+      + '\n（这一轮只写散记，不适用对话里的额外写法）'
+      + '\n只输出一行 JSON，不要任何别的文字：{"t":"xinsheng","lang":"语言代码","sanji":"散记正文"}';
+    var body = {
+      model: k.model, temperature: 0.95,
+      messages: [{ role: 'system', content: sys },
+      { role: 'user', content: '最近的对话：\n' + lines.join('\n') + '\n\n现在写这一轮的散记。' }]
+    };
+    return fetch(k.base + '/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + k.key },
+      body: JSON.stringify(body)
+    }).then(function (r) {
+      if (!r.ok) throw ('接口报错 ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      var t = (((j || {}).choices || [])[0] || {}).message || {};
+      var txt = String(t.content || '');
+      var o = null;
+      try { o = window.__v50.extract(txt).xs; } catch (e) { o = null; }
+      if (!o || !o.sanji) throw '模型没按格式返回散记';
+      return { t: String(o.sanji), lang: String(o.lang || '') };
+    });
+  }
+
+  function findMsg(c, at) {
+    if (!c || !Array.isArray(c.msgs)) return null;
+    for (var i = 0; i < c.msgs.length; i++) if (String(c.msgs[i].at || 0) === String(at)) return c.msgs[i];
+    return null;
+  }
+
+  function resetSanji(at, btn) {
+    var c = cur();
+    var m = findMsg(c, at);
+    if (!c || !m) { toast('找不到这条散记'); return; }
+    if (btn) btn.classList.add('busy');
+    toast('正在重新生成这一条散记…');
+    askSanji(c).then(function (o) {
+      m.sanji = { t: o.t, lang: o.lang || (m.sanji && m.sanji.lang) || '', at: m.at };
+      save(c);
+      paint();
+      repaintPop(c, m);
+      toast('这条散记已重写');
+    })['catch'](function (err) {
+      toast('重写失败：' + err);
+    }).then(function () {
+      var b = btn && btn.classList ? btn : null;
+      if (b) b.classList.remove('busy');
+      var again = document.querySelector('#v50xs [data-v52="resetPop"]');
+      if (again) again.classList.remove('busy');
+    });
+  }
+
+  /* ---------------- 5) 聊天记录快照与找回 ---------------- */
+  function countAll(a) {
+    var n = 0;
+    (a || []).forEach(function (c) { n += (c && c.msgs) ? c.msgs.length : 0; });
+    return n;
+  }
+  var lastSnap = 0;
+  function snap() {
+    if (Date.now() - lastSnap < 8000) return;
+    lastSnap = Date.now();
+    var a = arr(), n = countAll(a);
+    var old = null;
+    try { old = JSON.parse(localStorage.getItem(SNAP) || 'null'); } catch (e) { }
+    if (!old || n >= (old.n || 0)) {
+      try { localStorage.setItem(SNAP, JSON.stringify({ at: Date.now(), n: n, data: a })); } catch (e) { }
+    }
+  }
+
+  function injectRestore() {
+    var menu = document.querySelector('.v38-menu');
+    if (!menu || menu.querySelector('[data-v52="restore"]')) return;
+    var b = document.createElement('button');
+    b.setAttribute('data-v52', 'restore');
+    b.textContent = '找回上一次聊天记录';
+    menu.appendChild(b);
+  }
+
+  var armed = 0;
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var b = t.closest('[data-v52="restore"]');
+    if (!b) return;
+    e.preventDefault();
+    e.stopPropagation();
+    var old = null;
+    try { old = JSON.parse(localStorage.getItem(SNAP) || 'null'); } catch (e) { }
+    if (!old || !old.data) { toast('没有可用的备份'); return; }
+    var now = countAll(arr());
+    if ((old.n || 0) <= now) { toast('当前记录比备份还多，不需要找回'); return; }
+    if (Date.now() - armed > 4000) {
+      armed = Date.now();
+      b.textContent = '当前 ' + now + ' 条，备份 ' + old.n + ' 条 → 再点一次确认';
+      setTimeout(function () { b.textContent = '找回上一次聊天记录'; }, 5000);
+      return;
+    }
+    put(old.data);
+    toast('已找回 ' + old.n + ' 条，正在重开');
+    setTimeout(function () { location.reload(); }, 700);
+  }, true);
+
+  /* ---------------- 4.6) 聊天记录骤减自愈 ---------------- */
+  var watch = null;
+  function sampleAll() {
+    var a = arr(), map = {}, total = 0;
+    a.forEach(function (c) {
+      if (!c || !c.id) return;
+      var n = (c.msgs || []).length;
+      map[c.id] = n; total += n;
+    });
+    return { map: map, total: total, data: a };
+  }
+  function guardTick() {
+    var s = sampleAll();
+    if (!watch) { watch = { map: s.map, total: s.total, at: Date.now(), data: s.data }; return; }
+    if (Date.now() - watch.at > 30000) { watch = { map: s.map, total: s.total, at: Date.now(), data: s.data }; return; }
+    var lost = [], old = watch.map, i;
+    for (i in old) {
+      if (!old.hasOwnProperty(i)) continue;
+      var before = old[i] || 0, after = s.map[i] || 0;
+      if (before >= 4 && after < before - 2 && s.map.hasOwnProperty(i)) lost.push(i);
+    }
+    if (lost.length) {
+      var a = arr(), byId = {}, fixed = 0;
+      (watch.data || []).forEach(function (c) { if (c && c.id) byId[c.id] = c; });
+      for (i = 0; i < a.length; i++) {
+        if (a[i] && lost.indexOf(a[i].id) >= 0 && byId[a[i].id]) { a[i] = byId[a[i].id]; fixed++; }
+      }
+      if (fixed) {
+        put(a);
+        toast('刚才的聊天记录差点丢了，已自动找回');
+        s = sampleAll();
+      }
+    }
+    watch = { map: s.map, total: s.total, at: Date.now(), data: s.data };
+  }
+
+  /* ---------------- 调度 ---------------- */
+  function tick() {
+    try { hookClean(); } catch (e) { }
+    try { drainPend(); } catch (e) { }
+    try { paint(); } catch (e) { }
+    try { injectRestore(); } catch (e) { }
+    try { snap(); } catch (e) { }
+    try { guardTick(); } catch (e) { }
+  }
+  setInterval(tick, 600);
+  document.addEventListener('DOMContentLoaded', tick);
+  window.addEventListener('load', tick);
+
+  window.__v52 = { tick: tick, open: openPop, close: closePop, reset: resetSanji, version: 'v52' };
 })();
 </script>
 </body>
