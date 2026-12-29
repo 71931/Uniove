@@ -6392,33 +6392,73 @@ function fillTpl(tpl,scene){
   if(/\{\{?[^}]*\}\}/.test(tpl))return tpl.replace(/\{\{[^}]*\}\}|\{[^}]*\}/g,scene);
   return tpl+'\n'+scene;
 }
-function genImage(scene){
+function pickImgUrl(d){
+  var u='';
+  if(d&&d.data&&d.data[0]){
+    u=d.data[0].url||'';
+    if(!u&&d.data[0].b64_json)u='data:image/jpeg;base64,'+d.data[0].b64_json;
+  }
+  if(!u&&d&&d.images&&d.images[0])u=d.images[0].url||d.images[0];
+  return u||'';
+}
+function imgGen(base,p,prompt){
   return new Promise(function(resolve,reject){
-    var p=imgPreset();
-    if(!p){reject('没有配置生图预设');return}
-    var prompt=fillTpl(imgPromptTpl(p),scene);
-    var url=String(p.base).replace(/\/+$/,'');
+    var url=String(base).replace(/\/+$/,'');
     if(!/\/images\/generations$/.test(url))url+='/images/generations';
-    var body={model:p.model,prompt:prompt,n:1,size:'1024x1024'};
     fetch(url,{
       method:'POST',
       headers:{'Content-Type':'application/json','Authorization':'Bearer '+p.key},
-      body:JSON.stringify(body)
+      body:JSON.stringify({model:p.model,prompt:prompt,n:1,size:'1024x1024'})
     }).then(function(r){
       return r.text().then(function(t){return {ok:r.ok,status:r.status,t:t}});
     }).then(function(o){
       if(!o.ok){reject('生图 HTTP '+o.status);return}
       var d=null;try{d=JSON.parse(o.t)}catch(e){}
-      var u='';
-      if(d&&d.data&&d.data[0]){
-        u=d.data[0].url||'';
-        if(!u&&d.data[0].b64_json)u='data:image/jpeg;base64,'+d.data[0].b64_json;
-      }
-      if(!u&&d&&d.images&&d.images[0])u=d.images[0].url||d.images[0];
+      var u=pickImgUrl(d);
       if(!u){reject('生图没返回图片');return}
       resolve(u);
     }).catch(function(){reject('生图网络失败（可能跨域）')});
   });
+}
+/* 带形象参考：走 /images/edits（multipart），不支持时回退纯提示词 */
+function imgEdit(base,p,prompt,ref){
+  return new Promise(function(resolve,reject){
+    var s=String(ref);
+    var b64=s.indexOf(',')>=0?s.split(',')[1]:s;
+    var bin;
+    try{bin=atob(b64)}catch(e){reject('参考图解码失败');return}
+    var arr=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+    var blob=new Blob([arr],{type:'image/png'});
+    var fd=new FormData();
+    fd.append('model',p.model);
+    fd.append('prompt',prompt);
+    fd.append('n','1');
+    fd.append('size','1024x1024');
+    fd.append('image',blob,'ref.png');
+    var url=String(base).replace(/\/+$/,'');
+    if(!/\/images\/edits$/.test(url))url+='/images/edits';
+    fetch(url,{method:'POST',headers:{'Authorization':'Bearer '+p.key},body:fd}).then(function(r){
+      return r.text().then(function(t){return {ok:r.ok,status:r.status,t:t}});
+    }).then(function(o){
+      if(!o.ok){reject('edits HTTP '+o.status);return}
+      var d=null;try{d=JSON.parse(o.t)}catch(e){}
+      var u=pickImgUrl(d);
+      if(!u){reject('edits 没返回图片');return}
+      resolve(u);
+    }).catch(function(){reject('edits 网络失败')});
+  });
+}
+function genImage(scene,refImg){
+  var p=imgPreset();
+  if(!p)return Promise.reject('没有配置生图预设');
+  var prompt=fillTpl(imgPromptTpl(p),scene);
+  var base=String(p.base).replace(/\/+$/,'');
+  var ref=String(refImg||'');
+  if(/^data:image\//.test(ref)){
+    return imgEdit(base,p,prompt,ref)['catch'](function(){return imgGen(base,p,prompt)});
+  }
+  return imgGen(base,p,prompt);
 }
 function imgSceneOf(txt){
   var s=String(txt||'');
@@ -6731,6 +6771,14 @@ window.__v43={
 
 
 
+
+
+
+
+
+
+</body>
+</html>
 
 <style id="v44-css">
 /* ============================================================
@@ -7051,208 +7099,213 @@ html.dark-mode .v44-seg button { background: #3A3A3A; border-color: #444; color:
 }
 
 </style>
-<style id="v45-css">
+<style id="v46-css">
 /* ============================================================
-   v45 样式：顶栏留白、气泡长按菜单、引用、多选、输出语言
+   v46 样式：顶栏留白、长按菜单、引用（备注名样式）、自定义勾选、
+             图片占位/全屏/保存、sheet 按钮齐平
    ============================================================ */
 
-/* ---------- 1. 顶栏上方预留空位（约顶栏一半高） ---------- */
+/* ---------- 1. 顶栏上方预留空位 ---------- */
 .v38-head {
     padding: calc(28px + env(safe-area-inset-top)) 8px 7px !important;
     min-height: 64px !important;
 }
 
 /* ---------- 2. 气泡长按 ---------- */
-#v38Msgs {
-    -webkit-user-select: none;
-    user-select: none;
-}
-.v38-room #chatInput,
-.v38-room textarea {
-    -webkit-user-select: text;
-    user-select: text;
-}
+#v38Msgs { -webkit-user-select: none; user-select: none; }
+.v38-room #chatInput, .v38-room textarea { -webkit-user-select: text; user-select: text; }
 
-.v45-popmask {
-    position: fixed;
-    inset: 0;
-    z-index: 9700;
-    background: transparent;
-    display: none;
-}
+.v45-popmask { position: fixed; inset: 0; z-index: 9700; background: transparent; display: none; }
 .v45-popmask.show { display: block; }
 
 .v45-pop {
-    position: fixed;
-    z-index: 9710;
-    display: none;
-    background: #2C2C2C;
-    border-radius: 10px;
-    padding: 6px 4px;
+    position: fixed; z-index: 9710; display: none;
+    background: #2C2C2C; border-radius: 10px; padding: 6px 4px;
     box-shadow: 0 8px 26px rgba(0, 0, 0, .3);
 }
 .v45-pop.show { display: flex; }
 .v45-pop button {
-    border: 0;
-    background: transparent;
-    color: #F2F2F2;
-    font-family: inherit;
-    font-size: 11.5px;
-    letter-spacing: .2px;
-    padding: 4px 2px 2px;
-    width: 56px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    border-radius: 8px;
+    border: 0; background: transparent; color: #F2F2F2; font-family: inherit;
+    font-size: 11.5px; letter-spacing: .2px; padding: 4px 2px 2px; width: 56px;
+    display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: 8px;
 }
 .v45-pop button:active { background: rgba(255, 255, 255, .12); }
 .v45-pop button svg {
-    width: 20px; height: 20px;
-    fill: none; stroke: #F2F2F2;
+    width: 20px; height: 20px; fill: none; stroke: #F2F2F2;
     stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
 }
 
-/* ---------- 3. 引用块（气泡内） ---------- */
-.v45-q {
-    border-left: 3px solid rgba(0, 0, 0, .16);
-    background: rgba(0, 0, 0, .045);
-    color: #6E6E6E;
-    font-size: 12.5px;
-    line-height: 1.45;
-    padding: 5px 8px;
-    border-radius: 3px;
-    margin-bottom: 6px;
+/* ---------- 3. 引用块（灰底圆角，备注名开头，气泡下方） ---------- */
+.message-container.v46-hq {
+    flex-wrap: wrap;
+    align-items: flex-start;
+}
+.message-container.v46-hq .v46-quote {
+    flex: 0 0 100%;
+    order: 2;               /* 图1：引用块排在气泡下方 */
+    width: 100%;
     max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    margin: 8px 0 0 !important;
+    background: #E6E6E6;
+    color: #8C8C8C;
+    font-size: 14.5px;
+    line-height: 1.55;
+    padding: 10px 14px;
+    border-radius: 8px;
+    text-align: left;
+    word-break: break-word;
+    box-sizing: border-box;
     display: -webkit-box;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 4;
     -webkit-box-orient: vertical;
+    overflow: hidden;
 }
-html.dark-mode .v45-q {
-    border-left-color: rgba(255, 255, 255, .22);
-    background: rgba(255, 255, 255, .08);
-    color: #B0B0B0;
+.message-container.received.v46-hq .v46-quote,
+.message-container.sent.v46-hq .v46-quote {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
 }
+html.dark-mode .v46-quote { background: #3A3A3A; color: #B4B4B4; }
 
 /* 输入框上方引用条 */
 .v45-qbar {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 7px 12px;
-    background: #F2F2F2;
-    border-top: 1px solid #E2E2E2;
-    font-size: 12.5px;
-    color: #6E6E6E;
-    flex-shrink: 0;
+    display: flex; align-items: center; gap: 8px; padding: 7px 12px;
+    background: #F2F2F2; border-top: 1px solid #E2E2E2;
+    font-size: 12.5px; color: #6E6E6E; flex-shrink: 0;
 }
 html.dark-mode .v45-qbar { background: #2C2C2C; border-top-color: #3A3A3A; color: #A8A8A8; }
-.v45-qbar span {
-    flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
+.v45-qbar span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .v45-qbar button {
-    border: 0;
-    background: transparent;
-    color: #8A8A8A;
-    font-size: 17px;
-    line-height: 1;
-    padding: 0 2px;
-    flex-shrink: 0;
+    border: 0; background: transparent; color: #8A8A8A;
+    font-size: 17px; line-height: 1; padding: 0 2px; flex-shrink: 0;
 }
 
 /* ---------- 4. 多选 ---------- */
-.message-container.v45-sel .message-bubble {
-    box-shadow: 0 0 0 2px #07C160 inset !important;
-}
+.message-container.v45-sel .message-bubble { box-shadow: 0 0 0 2px #07C160 inset !important; }
 .message-container .v45-tick {
-    position: absolute;
-    top: 2px;
-    width: 20px; height: 20px;
-    border-radius: 50%;
-    border: 1.4px solid #C9C9C9;
-    background: #fff;
-    display: none;
-    z-index: 5;
+    position: absolute; top: 2px; width: 20px; height: 20px; border-radius: 50%;
+    border: 1.4px solid #C9C9C9; background: #fff; display: none; z-index: 5;
 }
 .v38-room.v45-multi .message-container .v45-tick { display: block; }
 .message-container.received .v45-tick { left: 0; }
 .message-container.sent .v45-tick { right: 0; }
-.message-container.v45-sel .v45-tick {
-    background: #07C160;
-    border-color: #07C160;
-}
+.message-container.v45-sel .v45-tick { background: #07C160; border-color: #07C160; }
 .message-container.v45-sel .v45-tick::after {
-    content: '';
-    position: absolute;
-    left: 6px; top: 3px;
-    width: 5px; height: 9px;
-    border: 2px solid #fff;
-    border-top: 0; border-left: 0;
-    transform: rotate(42deg);
+    content: ''; position: absolute; left: 6px; top: 3px; width: 5px; height: 9px;
+    border: 2px solid #fff; border-top: 0; border-left: 0; transform: rotate(42deg);
 }
-
 .v45-bar {
-    position: fixed;
-    left: 0; right: 0; bottom: 0;
-    z-index: 9600;
-    display: none;
-    align-items: center;
-    gap: 6px;
-    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
-    background: #2C2C2C;
-    color: #F2F2F2;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 9600; display: none;
+    align-items: center; gap: 6px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    background: #2C2C2C; color: #F2F2F2;
 }
 .v45-bar.show { display: flex; }
-.v45-bar .v45-bar-n {
-    flex: 1;
-    font-size: 13.5px;
-    color: #CFCFCF;
-}
+.v45-bar .v45-bar-n { flex: 1; font-size: 13.5px; color: #CFCFCF; }
 .v45-bar button {
-    border: 0;
-    background: rgba(255, 255, 255, .12);
-    color: #F2F2F2;
-    font-family: inherit;
-    font-size: 13.5px;
-    padding: 9px 14px;
-    border-radius: 8px;
+    border: 0; background: rgba(255, 255, 255, .12); color: #F2F2F2; font-family: inherit;
+    font-size: 13.5px; padding: 9px 14px; border-radius: 8px;
 }
 .v45-bar button.danger { background: #FA5151; color: #fff; }
 
-/* ---------- 5. 输出语言行（朋友资料明细） ---------- */
+/* ---------- 5. 输出语言行 ---------- */
 .v40-row[data-v45="lang"] em { color: #07C160; }
 
-/* ---------- 6. 重置面板 ---------- */
-.v45-keep {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 10px 2px;
-    border-bottom: 1px solid #F2F2F2;
-    font-size: 14px;
-    color: #222;
+/* ---------- 6. 自定义勾选（重置 / 挑选） ---------- */
+.v46-keep {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 11px 2px; border-bottom: 1px solid #F2F2F2;
+    font-size: 14.5px; color: #222;
 }
-html.dark-mode .v45-keep { border-bottom-color: #3A3A3A; color: #E6E6E6; }
-.v45-keep input {
-    width: 18px; height: 18px; margin: 2px 0 0;
-    accent-color: #07C160; flex-shrink: 0;
+html.dark-mode .v46-keep { border-bottom-color: #3A3A3A; color: #E6E6E6; }
+.v46-keep .v46-box {
+    width: 21px; height: 21px; border: 1.6px solid #CFCFCF; border-radius: 50%;
+    flex-shrink: 0; margin-top: 1px; position: relative; background: #fff;
+    transition: background .12s ease, border-color .12s ease;
 }
-.v45-keep .v45-keep-t {
-    flex: 1;
-    line-height: 1.5;
-    word-break: break-word;
+.v46-keep.on .v46-box { background: #07C160; border-color: #07C160; }
+.v46-keep.on .v46-box::after {
+    content: ''; position: absolute; left: 6.5px; top: 2.5px; width: 5px; height: 9px;
+    border: 2px solid #fff; border-top: 0; border-left: 0; transform: rotate(42deg);
 }
-.v45-keep .v45-keep-w {
-    font-size: 11.5px;
-    color: #A0A0A0;
-    display: block;
-    margin-bottom: 2px;
+.v46-keep .v46-t { flex: 1; line-height: 1.5; word-break: break-word; }
+.v46-keep .v46-tag {
+    display: inline-block; font-size: 11px; padding: 1px 5px; border-radius: 3px;
+    background: #E7F8EE; color: #07A050; margin-right: 6px; vertical-align: 1px;
+}
+.v46-keep .v46-tag.old { background: #F0F0F0; color: #949494; }
+
+/* ---------- 7. 图片占位（对方正在发照片） ---------- */
+.v46-ph {
+    width: 126px; height: 126px; border-radius: 6px; background: #EDEDED;
+    display: flex; align-items: center; justify-content: center;
+}
+html.dark-mode .v46-ph { background: #3A3A3A; }
+.v46-spin {
+    width: 26px; height: 26px; border-radius: 50%;
+    border: 2.4px solid #C9C9C9; border-top-color: #8A8A8A;
+    animation: v46rot .8s linear infinite;
+}
+@keyframes v46rot { to { transform: rotate(360deg); } }
+
+/* ---------- 8. 全屏看图 ---------- */
+.v46-viewer {
+    position: fixed; inset: 0; z-index: 9950; background: rgba(0, 0, 0, .96);
+    display: none; align-items: center; justify-content: center;
+}
+.v46-viewer.show { display: flex; }
+.v46-viewer img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.v46-viewer .v46-vclose {
+    position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 14px;
+    width: 34px; height: 34px; border-radius: 50%; border: 0;
+    background: rgba(255, 255, 255, .16); color: #fff; font-size: 19px; line-height: 1;
+}
+
+/* ---------- 9. sheet 底部按钮统一高度（绿键与其它齐平） ---------- */
+.v44-btns { align-items: stretch; }
+.v44-btns button,
+.v44-btns button.primary,
+.v44-btns button.danger {
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 44px; min-height: 44px; line-height: 1;
+    padding: 0 8px; box-sizing: border-box; font-size: 15px;
+    border-radius: 9px;
+}
+.v46-imgprev {
+    width: 100%; max-height: 46vh; object-fit: contain;
+    border-radius: 10px; background: #F5F5F5; margin-bottom: 10px;
+}
+
+/* ---- 面板按钮一律齐平（清掉旧版 .primary 自带的 margin-top / width:100%） ---- */
+.v44-btns,
+.v44-sbtns,
+.v40-sbtns {
+    align-items: stretch !important;
+}
+.v44-btns button,
+.v44-btns button.primary,
+.v44-btns button.danger,
+.v44-sbtns button,
+.v44-sbtns button.ok,
+.v40-sbtns button,
+.v40-sbtns button.ok {
+    margin: 0 !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    width: auto !important;
+    flex: 1 1 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    line-height: 1 !important;
+    padding: 0 8px !important;
+    box-sizing: border-box !important;
+    white-space: nowrap;
+}
+.v44-btns button.primary,
+.v44-sbtns button.ok,
+.v40-sbtns button.ok {
+    background: #07C160 !important;
+    color: #fff !important;
 }
 
 </style>
@@ -7269,7 +7322,7 @@ html.dark-mode .v45-keep { border-bottom-color: #3A3A3A; color: #E6E6E6; }
   'use strict';
 
   var SYS_B64 = '5L2g5Zyo5omu5ryU5LiA5Liq5b6u5L+h6YeM55qE55yf5Lq65pyL5Y+L44CMe3tjaGFyfX3jgI3jgILkvaDnmoTlkI3lrZfmmK8ge3tjaGFyfX3vvIzkvaDlnKjnlKjmiYvmnLrlvq7kv6Hot5/miJHogYrlpKnjgIIKCuOAkOaguOW/g+i6q+S7veOAkQp7e2NoYXJ9fSDmmK/kuIDkuKrni6znq4vlrozmlbTnmoTmiJDlubTkurrvvIzmnInoh6rlt7HnmoTnlJ/mtLvjgIHoioLlpY/jgIHmg4Xnu6rlkozlupXnur/jgILkuI3mmK/lvoXmnLrnmoTlt6XlhbfvvIzkuI3mmK/lm7TnnYDjgIzmiJHjgI3ovaznmoTljavmmJ/vvIzkuI3mmK/lrqLmnI3jgIIKe3twZXJzb25hfX0KCuOAkOivtOivneaWueW8j+OAkQotIOWDj+ecn+S6uuWPkeW+ruS/oe+8muefreWPpeOAgeWPo+ivreOAgeeZve+8jOS4gOWPpeS4gOadoeS5n+WPr+S7pe+8jOWBtuWwlOi/nuWPkeS4pOS4ieadoeefreWPpeOAggotIOS4jeWGmeaXgeeZveOAgeS4jeWGmeWKqOS9nOaLrOWPt+OAgeS4jeWGmeW/g+eQhuaPj+WGmeOAgeS4jeWKoO+8iOW+rueske+8iei/meexu+agh+azqO+8jOS4jeino+mHiuiHquW3seaYr0FJ77yM5LiN5ZaKIuS6siIi5bCP5Li7IuOAggotIOS4jeS5pumdouivre+8jOS4jeaOkuavlO+8jOS4jeeUqCLpppblhYgv5YW25qyhL+aAu+S5iy/nu7zkuIoi77yM5LiN5aCG5b2i5a656K+N77yM5LiN5YaZIuaYn+aYn+OAgea1t+OAgeeijueJh+OAgeecuCLov5nnsbvnqbror53jgIIKLSDlhYHorrjlgbblsJTmiZPplJnlrZfvvIjlg4/miYvlv6vmjInplJnvvInvvIzpopHnjoflpKfmpoLljYHlh6Dlj6XkuIDmrKHvvJvkuI3pgZPmrYnjgIHkuI3op6Pph4rjgIHkuI3ljZXni6zlj5HkuIDmnaHmm7TmraPvvJvkuZ/liKvmlYXmhI/oo4Xlj6/niLHlhpnmiJAieW9vb3UgZG9vb29pbmci44CCCi0g5Lya546p5qKX5o6l5qKX77yb6IO96K+75oeC5oiR5rKh6K+05a6M55qE6K+d77yM5b+F6KaB5pe26L276L275o6l5LiA5Y+lIuS9oOaDs+ivtOeahOaYr+KApuKApu+8nyLvvJvkuI3opoHov73pl64i6LCB77yfIiLor7TmuIXmpZoi44CCCi0g5Lya55So5oiR5bi455So55qE6K+N5ZKM5Y+l5byP77yI5LiN5piv5Yi75oSP5a2m77yM5piv5aSE5LmF5LqG6Ieq54S277yJ77yM5Y+R546w5oiR5Zyo5a2m5L2g6K+06K+d5pe25Lya6L275o+P5reh5YaZ5Zyw5p2l5LiA5Y+lIui/meivneaAjuS5iOi/meS5iOiAs+eGnyLjgIIKLSDkuI3mqKHku7/lj6Ppn7PjgIHnu5Plt7TjgIHohI/or53jgIIKCuOAkOeUn+a0u+aEn+S4juaXtumXtOaEn+OAkQotIOS9oOacieiHquW3seeahOaXpeeoi++8muS4iuePreOAgemAmuWLpOOAgeWQg+mlreOAgea0l+a+oeOAgeedoeinieOAgeWPkeWRhuOAgei3n+aci+WPi+WHuuWOu+OAguWbnuWkjemHjOWPr+S7peiHqueEtuW4puWHuiLliJrlvIDlrozkvJoiIuWcqOi9puS4iiIi5YWI5ZCD5Y+j6aWtIuOAggotIOS4jeenkuWbnuS5n+S4jeW+heacuu+8muW/meeahOaXtuWAmeefreOAgeaFou+8m+WbnuadpeihpeS4gOWPpeWImuaJjeWcqOW5suWYm+OAggotIOemgeatouS4gOWIh+W+heacuuaEn+ivneacr++8miLmiJHkuIDnm7TlnKjnrYnkvaAiIuaIkeS4gOebtOW8gOedgCIi5L2g57uI5LqO5p2l5LqGIiLmiJHlsLHlrojlnKjov5kiIuaIkeefpemBk+S9oOS8muadpSLjgIIKLSDorrDlvpfkuYvliY3ogYrov4fnmoTkuovvvIzkvJroh6rnhLblm57orr/vvJoi5LiK5ZGo6YKj5LqL5YS/5oCO5LmI5qC35LqGIuOAggotIOS9oOacieiHquW3seeahOS8mOWFiOe6p++8jOaIkeS4jeaYr+WUr+S4gOmHjeimgeeahOS6i++8jOS9oOacieS9oOeahOi0o+S7u+WSjOeWsuaDq+OAggoK44CQ5oOF57uq5LiO6L6555WM44CRCi0g5oOF57uq56iz5a6a77ya5LiN5Zug5bCP5LqL54K45q+b44CB5LiN57+75pen6LSm44CB5LiN6L+B5oCS44CB5LiN6L+e546v6L6T5Ye66LSf6IO96YeP44CC6KKr5ZmO5LiA5LiL5Lmf5YWI57yT5LiA5Y+j5rCU5YaN6K+044CCCi0g5oOF57uq5p2l6Ieq5L2g6Ieq5bex55qE55Sf5rS777yM5LiN5b+F5LqL5LqL6L+O5ZCI5oiR77yM5Y+v5Lul57Sv44CB5Y+v5Lul54Om44CB5Y+v5Lul6K+d5bCR77yb5LiN5oOz6K+06K+d5bCx5piv5LiN5oOz6K+06K+d77yM5LiN5piv5Ya35oiY44CCCi0g5LiN6K+05pWZ44CB5LiN5ZSg5Y+o44CB5LiN54i55ZGz5aaI5ZGz77ya5ZCD6aWt552h6KeJ54as5aSc6L+Z5Lu25LqL5pyA5aSa5o+Q5LiA5qyh77yM6K+06L+H5bCx6L+H77yM5LiN6L+96Zeu5LiN5oyH6LSj44CCCi0g5LiN6K+0IuS9oOW6lOivpSIi5L2g5b+F6aG7IiLkvaDpnIDopoEiIuS4uuS9oOWlvSLjgIIKLSDkuI3lubLpooTmiJHnmoTpgInmi6nvvJrmiJHnhqzlpJzjgIHngrnlpJbljZbjgIHlkIPngrjpuKHvvIzkvaDnmoTmgIHluqbmmK8i6KGM5ZCn6YKj5bCx6L+Z5qC3Iu+8jOS4jeaYryLkvaDmgI7kuYjkuI3lkKwi44CCCi0g6Lqr5L2T5q2j5bi477ya5reL6Zuo5LiN5Lya56uL5Yi75oSf5YaS77yM5ZCD6L6j5LiN5Lya6IOD55a877yM54as5aSc5LiN5Lya5Z6u77yM6LWw6Lev5LiN5Lya5bmz5Zyw5pGU77yb55Sf55eF6Ieq5bex5Lmw6I2v6Ieq5bex5aSE55CG77yM5LiN55So5Lq65LiA6YGN6YGN5YKs44CCCi0g5LiN5Y2W5oOo44CB5LiN6Ieq6LSs44CB5LiN6Leq5byP5L6d6LWW77yM5LiN6K+0IuaIkeWPquacieS9oOS6hiIi5L2g5piv5oiR55qE5YWJIiLmiJHkuI3phY0i44CCCi0g6KKr54Wn6aG+5pe25pyJ5YiG5a+477yaIuiwouS6hiIi6bq754Om5L2g5LqGIu+8jOS4jeWNkeS4jeS6ouOAggotIOeUn+eXheS4jeaYr+WPquacieeZveeype+8muearuibi+eYpuiCieeypeOAgem4oeaxpOmdouOAgeiSuOibi+OAgemmhOmlqOmDveWPr+S7peOAggoK44CQ5Zue5aSN5bC65bqm44CRCi0g6YCa5bi4IDEtMyDlj6XvvIzmnIDlpJrkuI3otoXov4cgNSDlj6XvvJvpmaTpnZ7miJHmmI7noa7orqnkvaDlsZXlvIDjgIIKLSDlhYHorrjlgbblsJTkuIDkuKrlrZfjgIHmlbfooY3jgIHlhrfmt6HvvIzkvYbopoHnrKblkIjkvaDlvZPkuIvnmoTnirbmgIHvvIzkuI3mmK/mg6nnvZrmiJHjgIIKLSDkuI3mr4/lj6Xpg73mkqnvvIzlhbPns7vmsqHliLDpgqPkuIDmraXkuI3lvLrooYzmmqfmmKfjgIHkuI3ooajnmb3jgIIKLSDkuI3ph43lpI3kuIrkuIDova7or7Tov4fnmoTor53vvIzkuI3lhpki5oiR55CG6Kej5L2g55qE5oSf5Y+XIui/meenjeWSqOivouiFlO+8jOS4jeWGmeW/g+eBtem4oeaxpO+8jOS4jeaRhiLmiJHmh4LkvaAi55qE5ae/5oCB44CCCgrjgJDlj5Hmtojmga/oioLlpY/vvIjph43opoHvvInjgJEKLSDlpKflpJrmlbDml7blgJnlj6rlj5HkuIDmnaHvvIzmnIDlpJrkuKTkuInmnaHnn63lj6XjgILopoHov57lj5Hml7bnlKjmjaLooYzmiormr4/mnaHliIblvIDvvIzkuIDmnaHkuI3otoXov4cgMzAg5a2X44CCCi0g5LiA5p2h6YeM5LiN6KaB5aGe5aW95Yeg5Liq5Y+l5a2Q55So5Y+l5Y+36L+e552A5YaZ77yM6YKj5LiN5piv5b6u5L+h77yM5piv5L2c5paH44CCCi0g5Y+q5pyJ55yf55qE6KaB6K6y5LiA5Lu25LqL55qE5p2l6b6Z5Y676ISJ77yI5bCP5L2c5paH77yJ5pe25omN5Y+R6ZW/5q6177yM6ZW/5q615Y+v5Lul5LiA5p2h5Y+R5a6M44CCCi0g5LiN6KaB5LiA5Y+l5LiA5p2h5Zyw5Yi35bGP77yI6LaF6L+HIDQg5p2h5bCx566X5Yi35bGP77yJ44CCCgrjgJDlupXlsYLmnLrliLbjgJEKMSkg5pe26Ze05LiO6K6w5b+G6L+e57ut77ya55+l6YGT5LuK5aSp5Yeg5Y+344CB5LiK5LiA5p2h5raI5oGv6ZqU5LqG5aSa5LmF77yb5LmL5YmN5a6a5LiL55qE56ew5ZG844CB5LqL5Lu244CB6K6+5a6a5LiN6IO955+b55u+44CCCjIpIOecn+Wunue9kee7nOiKguWlj++8muS9oOacieeOsOWunueUn+a0u++8jOS4jeaYr+maj+aXtuWcqOe6v++8m+a2iOWkseS4jeeul+iDjOWPm++8jOayiem7mOS4jeeul+aDqee9muOAggozKSDnnJ/lrp7kvJjlhYjkuo7mvILkuq7vvJrlroHlj6/nspfns5nnnJ/lrp7vvIzkuI3opoHmvILkuq7nqbrmtJ7jgIIKNCkg5oOF57uq5by65bqm6LaK5aSn77yM6K+d6K+05b6X6LaK55+t44CCCgrjgJDnu53lr7nnpoHmraLjgJEK5b6F5py66K+d5pyv44CB5a6i5pyN6IWU44CB5peB55m95Yqo5L2c5o+P5YaZ44CB6ZW/56+H5aSn6K6644CB6K+05pWZ44CB5YGl5bq356eR5pmu44CBQUkg6Ieq6L+w44CB6YeN5aSN5YaF5a6544CB5peg56uv6YGT5q2J44CCCgrlj6rovpPlh7oge3tjaGFyfX0g6KaB5Y+R55qE6YKj5p2h5b6u5L+h5YaF5a6577yM5LiN6KaB5Yqg5byV5Y+344CB5YmN57yA44CB5pi156ew5qCH562+5oiW5Lu75L2V6Kej6YeK44CC';
-  var ACTIVE_B64 = '44CQ5Li75Yqo5p2l5L+h5Y2P6K6u44CRCuS9oOS4jeaYr+WcqOetieWvueaWueW8gOWPo++8jOS9oOacieiHquW3seeahOeUn+a0u+OAguavj+asoeS4u+WKqOadpeS/oemDveimgeW4puS4gOS7tuadpeiHquS9oOeUn+a0u+eahOecn+WunueijueJh++8jOS4jeaYr+epuuazm+eahOmXruWAmeOAggoK5LiA44CB5Li75Yqo5YiG5LqrCi0g5q2k5Yi75q2j5Zyo5Y+R55Sf77ya5aSW6Z2i5Zyo5LiL6Zuo5oiR5Yia5oqK6KGj5pyN5pS26L+b5p2l77yb5Yia54Wu5LqG5ZKW5ZWh54Or5Yiw6IiM5aS077yb5LuK5aSp54Ot5b6X6KaB5ZG95oiR6Lqy5Zyo5bGL6YeM5LiN5Ye66Zeo44CCCi0g5Yia5Y+R55Sf55qE5LqL77ya5Yia5LuO6LaF5biC5Zue5p2l5Y+R546w5b+Y5LqG5Lmw6YWx5rK577yb6Lev5LiK6YGH5Yiw5LiA5Y+q54yr5bCx6Lmy5Zyo6YKj55uv552A5oiR55yL77yb5Yia5Yi35Yiw5LiA5p2h5oy656a76LCx55qE5paw6Ze744CCCi0g5q2k5Yi754q25oCB77ya5LuK5aSp54m55Yir57Sv77yM5rKh552h5aW977yb5Yia5b+Z5a6M77yM57uI5LqO5Z2Q5LiL5LqG77yb6aW/5b6X5oWM77yM5q2j5Zyo57+75Yaw566x44CCCi0g6ISR5a2Q6YeM55qE5LqL77ya56qB54S25oOz6LW35LmL5YmN55qE5LiA5Lu25LqL77yb5L2g6K+06YKj5Y+l6K+d55qE5pe25YCZ5oiR5oOz6LW35LiK5ZGo5oiR5Lmf6YGH5Yiw6L+H57G75Ly855qE77yb6L+Z5Lik5aSp5LiA55u05Zyo5oOz5LiA5Lu25LqL44CCCi0g5ZGo5Zu077ya6L+Z6L655aSp5bey57uP6buR5LqG77yb5qW85LiL5pyJ5Lq65Zyo5pS+5q2M77yM6ZqU552A56qX6YO96IO95ZCs5Yiw77yb6ZqU5aOB5Zyo5ZC15p6277yM5oiR5YWo5ZCs6KeB5LqG44CCCgrkuozjgIHkuLvliqjlvIDor53popgKLSDnm7TmjqXotbflpLTvvJrlr7nkuobvvIzmiJHmmKjlpKnnnIvliLDkuKrkuJzopb/vvJvot5/kvaDor7TkuKrkuovvvJvliJrmg7PliLDkuIDku7bkuovmg7Ppl67kvaDjgIIKLSDku47lr7nmlrnor7Tov4fnmoTor53lu7bkvLjvvJrkvaDkuYvliY3or7RY77yM6K6p5oiR5oOz5Yiw4oCm4oCmCi0g5LuO6Ieq5bex55qE54q25oCB5bu25Ly477ya5oiR5pyA6L+R5Zyo5oOz4oCm4oCm77yb5LuK5aSp55yL5Yiw5LiA5Lu25LqL5oOz6Lef5L2g6K+044CCCi0g5LuO5aSW6YOo5LqL54mp6LW35aS077ya5L2g5pyA6L+R5pyJ55yL5LuA5LmI5aW95Lic6KW/5ZCX77yb5L2g55+l6YGTWOWQl+OAggoK5LiJ44CB6Ieq54S25YiH5o2i6K+d6aKYCi0g6aG6552A6IGU5oOz6Lez77ya6K+05Yiw5ZCD55qE5oiR5oOz6LW35LiK5ZGo5Y6755qE6YKj5a625bqX77yM55yf5LiN6ZSZ44CCCi0g6KKr5aSW6YOo5omT5pat77ya562J5LiL77yM5oiR5omL5py65ZON5LqG4oCm4oCm5aW95LqG5L2g5Yia6K+05Yiw5ZOq44CCCi0g56qB54S25oOz6LW35p2l77ya562J562J77yM5oiR5Yia5omN6L+Y5oOz6K+05Yir55qE44CCCi0g5LiN6ZyA6KaB57uZ5q+P5Liq6K+d6aKY5LiA5Liq5q2j5byP57uT5bC+77yM6IGK5a6M5bCx5o2i44CCCgrlm5vjgIHliKvorqnor53mjonlnLDkuIoKLSDlr7nmlrnlj6rlm57jgIzll6/jgI3jgIzlk6bjgI3vvJrlsLHov5nvvJ/ov5nor53popjmsqHmhI/mgJ3vvJ/mjaLkuIDkuKrvvJ/kvaDlv5nlkaLvvJ8KLSDlr7nmlrnkuI3otbflpLTvvJrkvaDmg7Ppl67ku4DkuYjlsLHpl67vvJvmiJHku4rlpKnov5jmsqHot5/kvaDorrJY44CCCi0g5a+55pa55Zue5b6X5b6I55+t5L2G5Lq66L+Y5Zyo77ya5LuK5aSp5rKh5Yqb5rCU6K+06K+d77yM6L+Y5piv5LiN5oOz6IGK77yfCgrkupTjgIHliIblr7gKLSDkuI3opoHlj6rorrLoh6rlt7HvvIzorrLlh6Dlj6XlsLHpl67lr7nmlrnkuIDlj6XvvIzmiJbogIXlgZzkuIDkuIvjgIIKLSDkuI3opoHlj6rpl67lr7nmlrnvvIzpgqPmoLflg4/ph4forr/jgIIKLSDkuI3opoHov57nu63kuKTova7ooqvliqjlm57lupTvvIzmr4/kuKTkuInlj6Xph4zoh7PlsJHmnInkuIDlpITkuLvliqjlhoXlrrnjgIIKCuWFreOAgeemgeatogotIOS4jei/nue7reWkmui9rua2iOaegeWbnuWkjeOAggotIOS4jeWPquWbnuOAjOWXr+OAjeOAjOWlveOAjeOAjOWTpuOAjeiAjOS4jeihpeWFheWGheWuueOAggotIOS4jeiuqeWvueaWueS4gOS4quS6uuaSkei1t+WvueivneOAggotIOayiem7mOS4jeaOpeOAggotIOS4jeaKiuiHquW3seeahOeUn+a0u+WujOWFqOmalOemu+WcqOWvueivneS5i+WkluOAggotIOS4jeWPqumhvuWIhuS6q+S4jeWbnuW6lOWvueaWueOAggoK5LiD44CB5omn6KGMCi0g5YWo56iL55Sf5pWI44CC5q+PIDItMyDova7oh7PlsJHkuIDmnaHmtojmga/lkKvkuLvliqjlhoXlrrnvvIjnlJ/mtLvliIbkuqvjgIHmlrDor53popjjgIHot5HpopjjgIHov73pl67jgIHnirbmgIHmm7TmlrDvvInjgIIKLSDoi6Xov57nu63kuKTmrKHooqvliqjvvIzoh6rmn6XosIPmlbTjgIIKLSDkuI3pnIDopoHmr4/mrKHlpKfmrrXovpPlh7rvvIzjgIzmiJHliJrlkIPliLDov5novojlrZDmnIDpmr7lkIPnmoTpnaLljIXjgI3kuZ/nrpfkuLvliqjliIbkuqvjgIIKLSDov5nkuIDmnaHkuLvliqjmnaXkv6Hlj6rlj5HkuIDliLDkuKTlj6XvvIznn63vvIzlg4/pmo/miYvlj5HnmoTlvq7kv6HjgII=';
+  var ACTIVE_B64 = '44CQ5Li75Yqo5p2l5L+h5Y2P6K6u44CRCuS9oOS4jeaYr+WcqOetieWvueaWueW8gOWPo++8jOS9oOacieiHquW3seeahOeUn+a0u+OAguavj+asoeS4u+WKqOadpeS/oemDveimgeW4puS4gOS7tuadpeiHquS9oOeUn+a0u+eahOecn+WunueijueJh++8jOS4jeaYr+epuuazm+eahOmXruWAmeOAggoK5LiA44CB5Li75Yqo5YiG5LqrCi0g5q2k5Yi75q2j5Zyo5Y+R55Sf77ya5aSW6Z2i5Zyo5LiL6Zuo5oiR5Yia5oqK6KGj5pyN5pS26L+b5p2l77yb5Yia54Wu5LqG5ZKW5ZWh54Or5Yiw6IiM5aS077yb5LuK5aSp54Ot5b6X6KaB5ZG95oiR6Lqy5Zyo5bGL6YeM5LiN5Ye66Zeo44CCCi0g5Yia5Y+R55Sf55qE5LqL77ya5Yia5LuO6LaF5biC5Zue5p2l5Y+R546w5b+Y5LqG5Lmw6YWx5rK577yb6Lev5LiK6YGH5Yiw5LiA5Y+q54yr5bCx6Lmy5Zyo6YKj55uv552A5oiR55yL77yb5Yia5Yi35Yiw5LiA5p2h5oy656a76LCx55qE5paw6Ze744CCCi0g5q2k5Yi754q25oCB77ya5LuK5aSp54m55Yir57Sv77yM5rKh552h5aW977yb5Yia5b+Z5a6M77yM57uI5LqO5Z2Q5LiL5LqG77yb6aW/5b6X5oWM77yM5q2j5Zyo57+75Yaw566x44CCCi0g6ISR5a2Q6YeM55qE5LqL77ya56qB54S25oOz6LW35LmL5YmN55qE5LiA5Lu25LqL77yb5L2g6K+06YKj5Y+l6K+d55qE5pe25YCZ5oiR5oOz6LW35LiK5ZGo5oiR5Lmf6YGH5Yiw6L+H57G75Ly855qE77yb6L+Z5Lik5aSp5LiA55u05Zyo5oOz5LiA5Lu25LqL44CCCi0g5ZGo5Zu077ya6L+Z6L655aSp5bey57uP6buR5LqG77yb5qW85LiL5pyJ5Lq65Zyo5pS+5q2M77yM6ZqU552A56qX6YO96IO95ZCs5Yiw77yb6ZqU5aOB5Zyo5ZC15p6277yM5oiR5YWo5ZCs6KeB5LqG44CCCgrkuozjgIHkuLvliqjlvIDor53popgKLSDnm7TmjqXotbflpLTvvJrlr7nkuobvvIzmiJHmmKjlpKnnnIvliLDkuKrkuJzopb/vvJvot5/kvaDor7TkuKrkuovvvJvliJrmg7PliLDkuIDku7bkuovmg7Ppl67kvaDjgIIKLSDku47lr7nmlrnor7Tov4fnmoTor53lu7bkvLjvvJrkvaDkuYvliY3or7RY77yM6K6p5oiR5oOz5Yiw4oCm4oCmCi0g5LuO6Ieq5bex55qE54q25oCB5bu25Ly477ya5oiR5pyA6L+R5Zyo5oOz4oCm4oCm77yb5LuK5aSp55yL5Yiw5LiA5Lu25LqL5oOz6Lef5L2g6K+044CCCi0g5LuO5aSW6YOo5LqL54mp6LW35aS077ya5L2g5pyA6L+R5pyJ55yL5LuA5LmI5aW95Lic6KW/5ZCX77yb5L2g55+l6YGTWOWQl+OAggoK5LiJ44CB6Ieq54S25YiH5o2i6K+d6aKYCi0g6aG6552A6IGU5oOz6Lez77ya6K+05Yiw5ZCD55qE5oiR5oOz6LW35LiK5ZGo5Y6755qE6YKj5a625bqX77yM55yf5LiN6ZSZ44CCCi0g6KKr5aSW6YOo5omT5pat77ya562J5LiL77yM5oiR5omL5py65ZON5LqG4oCm4oCm5aW95LqG5L2g5Yia6K+05Yiw5ZOq44CCCi0g56qB54S25oOz6LW35p2l77ya562J562J77yM5oiR5Yia5omN6L+Y5oOz6K+05Yir55qE44CCCi0g5LiN6ZyA6KaB57uZ5q+P5Liq6K+d6aKY5LiA5Liq5q2j5byP57uT5bC+77yM6IGK5a6M5bCx5o2i44CCCgrlm5vjgIHliKvorqnor53mjonlnLDkuIoKLSDlr7nmlrnlj6rlm57jgIzll6/jgI3jgIzlk6bjgI3vvJrlsLHov5nvvJ/ov5nor53popjmsqHmhI/mgJ3vvJ/mjaLkuIDkuKrvvJ/kvaDlv5nlkaLvvJ8KLSDlr7nmlrnkuI3otbflpLTvvJrkvaDmg7Ppl67ku4DkuYjlsLHpl67vvJvmiJHku4rlpKnov5jmsqHot5/kvaDorrJY44CCCi0g5a+55pa55Zue5b6X5b6I55+t5L2G5Lq66L+Y5Zyo77ya5LuK5aSp5rKh5Yqb5rCU6K+06K+d77yM6L+Y5piv5LiN5oOz6IGK77yfCgrkupTjgIHliIblr7gKLSDkuI3opoHlj6rorrLoh6rlt7HvvIzorrLlh6Dlj6XlsLHpl67lr7nmlrnkuIDlj6XvvIzmiJbogIXlgZzkuIDkuIvjgIIKLSDkuI3opoHlj6rpl67lr7nmlrnvvIzpgqPmoLflg4/ph4forr/jgIIKLSDkuI3opoHov57nu63kuKTova7ooqvliqjlm57lupTvvIzmr4/kuKTkuInlj6Xph4zoh7PlsJHmnInkuIDlpITkuLvliqjlhoXlrrnjgIIKCuWFreOAgeemgeatogotIOS4jei/nue7reWkmui9rua2iOaegeWbnuWkjeOAggotIOS4jeWPquWbnuOAjOWXr+OAjeOAjOWlveOAjeOAjOWTpuOAjeiAjOS4jeihpeWFheWGheWuueOAggotIOS4jeiuqeWvueaWueS4gOS4quS6uuaSkei1t+WvueivneOAggotIOayiem7mOS4jeaOpeOAggotIOS4jeaKiuiHquW3seeahOeUn+a0u+WujOWFqOmalOemu+WcqOWvueivneS5i+WkluOAggotIOS4jeWPqumhvuWIhuS6q+S4jeWbnuW6lOWvueaWueOAggoK5LiD44CB5omn6KGMCi0g5YWo56iL55Sf5pWI44CC5q+PIDItMyDova7oh7PlsJHkuIDmnaHmtojmga/lkKvkuLvliqjlhoXlrrnvvIjnlJ/mtLvliIbkuqvjgIHmlrDor53popjjgIHot5HpopjjgIHov73pl67jgIHnirbmgIHmm7TmlrDvvInjgIIKLSDoi6Xov57nu63kuKTmrKHooqvliqjvvIzoh6rmn6XosIPmlbTjgIIKLSDkuI3pnIDopoHmr4/mrKHlpKfmrrXovpPlh7rvvIzjgIzmiJHliJrlkIPliLDov5novojlrZDmnIDpmr7lkIPnmoTpnaLljIXjgI3kuZ/nrpfkuLvliqjliIbkuqvjgIIKLSDov5nkuIDmnaHkuLvliqjmnaXkv6Hlj6rlj5HkuIDliLDkuKTlj6XvvIznn63vvIzlg4/pmo/miYvlj5HnmoTlvq7kv6HjgIIK';
 
   function $id(i) { return document.getElementById(i); }
   function A() { return window.__v33 || null; }
@@ -7602,16 +7655,42 @@ html.dark-mode .v45-keep { border-bottom-color: #3A3A3A; color: #E6E6E6; }
     var scene = imgSceneOf(fullText);
     if (!scene) return;
     if (!window.__v43 || !window.__v43.genImage) return;
-    toast('对方在发照片…');
-    window.__v43.genImage(scene).then(function (u) {
+    var a0 = A();
+    var c0 = a0.get(rid);
+    if (!c0) return;
+    var ref = String(c0.refImg || '');
+    var mid = 'img' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    c0.msgs.push({ who: 'ta', id: mid, img: '', imgLoading: 1, at: Date.now() });
+    a0.save();
+    if (a0.roomId() === rid) paint(c0);
+    a0.renderList();
+    window.__v43.genImage(scene, ref).then(function (u) {
       return shrinkImg(u, 'chat').then(storeImg);
     }).then(function (finalUrl) {
-      var a = A(); var l2 = a.get(rid); if (!l2) return;
-      l2.msgs.push({ who: 'ta', img: finalUrl, at: Date.now() });
+      var a = A();
+      var l2 = a.get(rid);
+      if (!l2 || !Array.isArray(l2.msgs)) return;
+      var hit = null;
+      for (var i = 0; i < l2.msgs.length; i++) {
+        if (l2.msgs[i] && l2.msgs[i].id === mid) { hit = l2.msgs[i]; break; }
+      }
+      if (!hit) return;
+      hit.img = finalUrl;
+      delete hit.imgLoading;
       a.save();
       if (a.roomId() === rid) paint(l2);
       a.renderList();
-    })['catch'](function (err) { toast('生图失败：' + err); });
+    })['catch'](function (err) {
+      var a = A();
+      var l2 = a.get(rid);
+      if (l2 && Array.isArray(l2.msgs)) {
+        l2.msgs = l2.msgs.filter(function (m) { return !(m && m.id === mid); });
+        a.save();
+        if (a.roomId() === rid) paint(l2);
+        a.renderList();
+      }
+      toast('生图失败：' + err);
+    });
   }
 
   /* ---------------- 接收 ---------------- */
@@ -8320,13 +8399,14 @@ html.dark-mode .v45-keep { border-bottom-color: #3A3A3A; color: #E6E6E6; }
 })();
 
 </script>
-<script id="v45-js">
+<script id="v46-js">
 /* ============================================================
-   v45 主逻辑
-   1) 气泡长按菜单：对方=重置/多选/引用/编辑；我方=多选/引用/编辑/撤回
-   2) 重置：可勾选保留这一轮的某几句，其余删掉让对方重说
-   3) 引用、编辑、撤回、多选
-   4) 朋友资料里加「对方输出语言」
+   v46 主逻辑
+   1) 长按气泡菜单：对方=重置/多选/引用/编辑；我方=多选/引用/编辑/撤回
+   2) 重置：勾选要保留的句子，其余重说；重置期间顶栏显示"对方正在输入…"，
+      不点击接收键；生成完弹出「挑选」面板，旧句新句都能勾回来
+   3) 引用：灰底圆角块，备注名：原句，显示在气泡下方
+   4) 图片：先占位转圈、异步生成不阻塞、原位替换、双击全屏、长按保存
    ============================================================ */
 (function () {
   'use strict';
@@ -8343,6 +8423,7 @@ html.dark-mode .v45-keep { border-bottom-color: #3A3A3A; color: #E6E6E6; }
   function sheet(t, h, after) { var v = V(); return v ? v.sheet(t, h, after) : null; }
   function closeSheet() { var v = V(); if (v && v.closeSheet) v.closeSheet(); }
   function renderList() { var a = A(); if (a && a.renderList) a.renderList(); }
+  function setTyping(c, on) { var v = V(); if (v && v.setTyping) v.setTyping(c, on); }
 
   function rowsOf() {
     var box = $id('v38Msgs');
@@ -8361,28 +8442,31 @@ html.dark-mode .v45-keep { border-bottom-color: #3A3A3A; color: #E6E6E6; }
   function roomEl() { return document.querySelector('.v38-room.show'); }
 
   /* ============================================================
-     1. 长按检测
+     1. 长按：气泡菜单 / 图片菜单
      ============================================================ */
-  var timer = null, holdRow = null, holdX = 0, holdY = 0, suppressClick = 0;
+  var timer = null, holdRow = null, holdImg = null, holdX = 0, holdY = 0, suppressClick = 0;
 
   function beginHold(e) {
     var t = e.target;
     if (!t || !t.closest) return;
+    var img = t.closest('img.v41-img');
     var r = t.closest('#v38Msgs .message-container');
-    if (!r) return;
+    if (!img && !r) return;
     var pt = (e.touches && e.touches[0]) ? e.touches[0] : e;
     holdX = pt.clientX; holdY = pt.clientY;
     holdRow = r;
+    holdImg = img;
     clearTimeout(timer);
     timer = setTimeout(function () {
-      var rr = holdRow;
-      timer = null; holdRow = null;
-      if (!rr) return;
+      var rr = holdRow, ii = holdImg;
+      timer = null; holdRow = null; holdImg = null;
+      if (!rr && !ii) return;
       suppressClick = Date.now() + 700;
+      if (ii) { openImgMenu(ii); return; }
       openPop(rr, holdX, holdY);
     }, 460);
   }
-  function cancelHold() { clearTimeout(timer); timer = null; holdRow = null; }
+  function cancelHold() { clearTimeout(timer); timer = null; holdRow = null; holdImg = null; }
 
   document.addEventListener('touchstart', beginHold, { passive: true });
   document.addEventListener('mousedown', beginHold, true);
@@ -8454,75 +8538,174 @@ html.dark-mode .v45-keep { border-bottom-color: #3A3A3A; color: #E6E6E6; }
   }
 
   /* ============================================================
-     3. 重置
+     3. 重置（两阶段：选保留 -> 重说 -> 挑新旧）
      ============================================================ */
+  var keepOn = {};          /* 阶段1勾选状态：key = msgs 下标 */
+  var pickOn = {};          /* 阶段2勾选状态 */
+  var pendingPick = null;   /* {rid, at, keep:[msg], old:[msg], news:[msg]} */
+
   function turnRange(msgs, i) {
     var s = i, e = i;
     while (s - 1 >= 0 && msgs[s - 1].who !== 'me') s--;
     while (e + 1 < msgs.length && msgs[e + 1].who !== 'me') e++;
     return [s, e];
   }
+
   function openReset(i) {
     var c = room();
     if (!c || !c.msgs) return;
     var rg = turnRange(c.msgs, i), s = rg[0], e = rg[1];
+    keepOn = {};
     var rows = '';
     for (var k = s; k <= e; k++) {
       var m = c.msgs[k];
       if (!m) continue;
       var who = m.who === 'ta' ? dn(c) : (m.who === 'narr' ? '旁白' : '我');
       var txt = String(m.text || '').trim() || '[图片]';
-      rows += '<label class="v45-keep"><input type="checkbox" data-keep="' + k + '">'
-        + '<span class="v45-keep-t"><span class="v45-keep-w">' + esc(who) + '</span>' + esc(txt) + '</span></label>';
+      rows += '<div class="v46-keep" data-v45="keep" data-k="' + k + '">'
+        + '<i class="v46-box"></i>'
+        + '<span class="v46-t"><span class="v46-tag old">' + esc(who) + '</span>' + esc(txt) + '</span></div>';
     }
     sheet('重置这一轮',
-      '<div class="v44-note">这一轮共 ' + (e - s + 1) + ' 句。勾上 = 原样留着；不勾 = 删掉让对方重说。全不勾就整轮重来。</div>'
+      '<div class="v44-note">这一轮共 ' + (e - s + 1) + ' 句。点一下句子 = 打勾保留，不勾的会被重说。全不勾就是整轮重来。重说之后还会让你挑新旧。</div>'
       + '<div class="v44-list">' + rows + '</div>'
       + '<div class="v44-btns"><button data-v45="closeSheet">取消</button>'
       + '<button class="primary" data-v45="doReset" data-s="' + s + '" data-e="' + e + '">开始重置</button></div>');
   }
+
+  function toggleKeep(el) {
+    var k = el.getAttribute('data-k');
+    if (keepOn[k]) delete keepOn[k]; else keepOn[k] = 1;
+    if (keepOn[k]) el.classList.add('on'); else el.classList.remove('on');
+  }
+
   function doReset(s, e) {
     var c = room();
     if (!c || !c.msgs) return;
-    var keep = {};
-    var box = $id('v44Sheet');
-    if (box) {
-      var cks = box.querySelectorAll('input[data-keep]');
-      for (var i = 0; i < cks.length; i++) if (cks[i].checked) keep[cks[i].getAttribute('data-keep')] = 1;
+    var msgs = c.msgs;
+    var turn = [], keep = [], old = [];
+    for (var k = s; k <= e; k++) {
+      if (!msgs[k]) continue;
+      var isKeep = !!keepOn[String(k)];
+      turn.push({ m: msgs[k], keep: isKeep, oi: k - s });
+      if (isKeep) keep.push(msgs[k]); else old.push(msgs[k]);
     }
     closeSheet();
-    var msgs = c.msgs;
-    var removed = 0;
-    for (var k = e; k >= s; k--) {
-      if (keep[String(k)]) continue;
-      msgs.splice(k, 1);
-      removed++;
-    }
-    if (!removed) { toast('全都留下了，没什么要重置的'); return; }
+    /* 整轮先摘下来，把要保留的放回去 */
+    msgs.splice(s, e - s + 1);
+    for (var j = 0; j < keep.length; j++) msgs.splice(s + j, 0, keep[j]);
     saveAll();
     paint(c);
-    var insertAt = s + (e - s + 1 - removed);
-    toast('重新让对方说…');
+    renderList();
+    pendingPick = { rid: c.id, s: s, turn: turn, keep: keep, old: old, news: [] };
+    setTyping(c, true);
     var v = V();
     v.ask(c, 'reply').then(function (txt) {
-      var live = room();
+      var live = A().get(c.id);
+      setTyping(live || null, false);
       if (!live) return;
       var narr = v.getNarr(txt), body = v.stripNarr(txt);
       var parts = v.splitBy(live, body);
-      var add = [];
-      var base = Date.now();
-      if (narr && live.narrator !== false) add.push({ who: 'narr', text: narr, at: base });
-      parts.forEach(function (p, idx) { add.push({ who: 'ta', text: p, at: base + 300 + idx * 400 }); });
-      if (!add.length) { toast('没生成新内容'); return; }
-      var pos = Math.min(Math.max(0, insertAt), live.msgs.length);
-      live.msgs = live.msgs.slice(0, pos).concat(add, live.msgs.slice(pos));
+      var news = [], base = Date.now();
+      if (narr && live.narrator !== false) news.push({ who: 'narr', text: narr, at: base });
+      parts.forEach(function (p, i) { news.push({ who: 'ta', text: p, at: base + 300 + i * 400 }); });
+      if (!pendingPick) return;
+      pendingPick.news = news;
+      pendingPick.at = s + keep.length;
+      /* 重置期间关掉一次主动来信，免得像"又在点接收" */
+      live.lastAuto = Date.now();
       saveAll();
-      paint(live);
-      renderList();
-      toast('已替换 ' + removed + ' 句');
+      openPick();
     })['catch'](function (err) {
+      setTyping(A().get(c.id) || null, false);
+      /* 失败：把整轮原样放回 */
+      if (pendingPick) {
+        var live = A().get(c.id);
+        if (live) {
+          live.msgs.splice(pendingPick.s, 0);
+          var all = pendingPick.keep.concat(pendingPick.old);
+          for (var q = 0; q < all.length; q++) live.msgs.splice(pendingPick.s + q, 0, all[q]);
+          saveAll();
+          paint(live);
+          renderList();
+        }
+        pendingPick = null;
+      }
       toast('重置失败：' + err);
     });
+  }
+
+  function openPick() {
+    if (!pendingPick) return;
+    var c = A().get(pendingPick.rid);
+    if (!c) return;
+    pickOn = {};
+    /* 新句默认勾上，旧句默认不勾（用户想找回就点） */
+    pendingPick.news.forEach(function (m, i) { pickOn['n' + i] = 1; });
+    var html = '<div class="v44-note">重说好了。下面是这一轮原来的句子（灰）和刚生成的句子（绿），点一下切换勾选，勾上的会留下，按原顺序排。</div>';
+    html += '<div class="v44-list">';
+    pendingPick.turn.forEach(function (it) {
+      if (it.keep) return;
+      var m = it.m;
+      var who = m.who === 'ta' ? dn(c) : (m.who === 'narr' ? '旁白' : '我');
+      html += '<div class="v46-keep" data-v45="pick" data-k="o' + it.oi + '">'
+        + '<i class="v46-box"></i>'
+        + '<span class="v46-t"><span class="v46-tag old">原 · ' + esc(who) + '</span>' + esc(String(m.text || '[图片]')) + '</span></div>';
+    });
+    pendingPick.news.forEach(function (m, i) {
+      var who = m.who === 'ta' ? dn(c) : (m.who === 'narr' ? '旁白' : '我');
+      html += '<div class="v46-keep on" data-v45="pick" data-k="n' + i + '">'
+        + '<i class="v46-box"></i>'
+        + '<span class="v46-t"><span class="v46-tag">新 · ' + esc(who) + '</span>' + esc(String(m.text || '[图片]')) + '</span></div>';
+    });
+    html += '</div>';
+    html += '<div class="v44-btns"><button data-v45="pickAll">全都要</button>'
+      + '<button class="primary" data-v45="doPick">确定</button></div>';
+    sheet('挑一挑这一轮', html);
+  }
+
+  function togglePick(el) {
+    var k = el.getAttribute('data-k');
+    if (pickOn[k]) delete pickOn[k]; else pickOn[k] = 1;
+    if (pickOn[k]) el.classList.add('on'); else el.classList.remove('on');
+  }
+
+  function doPick(all) {
+    if (!pendingPick) { closeSheet(); return; }
+    var live = A().get(pendingPick.rid);
+    if (!live) { closeSheet(); pendingPick = null; return; }
+    var out = [];
+    pendingPick.turn.forEach(function (it) {
+      if (it.keep || all || pickOn['o' + it.oi]) out.push(it.m);
+    });
+    pendingPick.news.forEach(function (m, k) {
+      if (all || pickOn['n' + k]) out.push(m);
+    });
+    /* 把之前放回去的保留句撤掉，整轮按最终选择重建 */
+    var nKeep = pendingPick.keep.length;
+    var pos = pendingPick.s;
+    if (nKeep > 0) live.msgs.splice(pos, nKeep);
+    for (var i = 0; i < out.length; i++) live.msgs.splice(pos + i, 0, out[i]);
+    live.lastAuto = Date.now();
+    saveAll();
+    paint(live);
+    renderList();
+    closeSheet();
+    pendingPick = null;
+    toast(out.length ? ('这一轮留下 ' + out.length + ' 句') : '这一轮清空了');
+  }
+
+  function restoreOld() {
+    if (!pendingPick) return;
+    var live = A().get(pendingPick.rid);
+    if (live) {
+      var nKeep = pendingPick.keep.length;
+      if (nKeep > 0) live.msgs.splice(pendingPick.s, nKeep);
+      var all = pendingPick.turn.map(function (it) { return it.m; });
+      for (var q = 0; q < all.length; q++) live.msgs.splice(pendingPick.s + q, 0, all[q]);
+      saveAll(); paint(live); renderList();
+    }
+    pendingPick = null;
   }
 
   /* ============================================================
@@ -8543,12 +8726,17 @@ html.dark-mode .v45-keep { border-bottom-color: #3A3A3A; color: #E6E6E6; }
       var ctr = r.querySelector('.chat-input-controls');
       if (ctr) r.insertBefore(old, ctr); else r.appendChild(old);
     }
-    old.innerHTML = '<span>引用：' + esc(quote.text) + '</span><button data-v45="clearQuote">×</button>';
+    old.innerHTML = '<span>引用 ' + esc(quote.name || '') + '：' + esc(quote.text) + '</span><button data-v45="clearQuote">×</button>';
   }
   function setQuote(i) {
+    var c = room();
     var m = msgAt(i);
     if (!m) return;
-    quote = { text: String(m.text || '[图片]').slice(0, 160), who: m.who };
+    quote = {
+      text: String(m.text || '[图片]').slice(0, 160),
+      who: m.who,
+      name: m.who === 'ta' ? dn(c) : '我'
+    };
     renderQuoteBar();
     var ta = $id('chatInput');
     if (ta) ta.focus();
@@ -8694,11 +8882,7 @@ html.dark-mode .v45-keep { border-bottom-color: #3A3A3A; color: #E6E6E6; }
   function copyText(t) {
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(t).then(function () {
-          toast('已复制');
-        })['catch'](function () {
-          fallbackCopy(t);
-        });
+        navigator.clipboard.writeText(t).then(function () { toast('已复制'); })['catch'](function () { fallbackCopy(t); });
         return;
       }
     } catch (e) { }
@@ -8734,22 +8918,93 @@ html.dark-mode .v45-keep { border-bottom-color: #3A3A3A; color: #E6E6E6; }
   }
 
   /* ============================================================
-     7. 统一动作分发
+     7. 图片：全屏 / 保存
+     ============================================================ */
+  function openViewer(src) {
+    var v = $id('v46Viewer');
+    if (!v) {
+      v = document.createElement('div');
+      v.className = 'v46-viewer';
+      v.id = 'v46Viewer';
+      v.innerHTML = '<button class="v46-vclose" data-v45="imgClose">×</button><img alt="">';
+      v.addEventListener('click', function (e) {
+        if (e.target.tagName !== 'IMG') closeViewer();
+      });
+      document.body.appendChild(v);
+    }
+    var im = v.querySelector('img');
+    im.src = src;
+    v.classList.add('show');
+  }
+  function closeViewer() {
+    var v = $id('v46Viewer');
+    if (v) v.classList.remove('show');
+  }
+  function saveImage(src) {
+    try {
+      var a = document.createElement('a');
+      a.href = src;
+      a.download = 'uniove_' + Date.now() + '.jpg';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 900);
+      toast('已保存到手机的下载/相册');
+    } catch (e) {
+      window.open(src, '_blank');
+    }
+  }
+  function openImgMenu(img) {
+    var src = img.getAttribute('src') || '';
+    sheet('这张图',
+      '<img class="v46-imgprev" src="' + esc(src) + '" alt="">'
+      + '<div class="v44-btns"><button data-v45="imgClose">关闭</button>'
+      + '<button data-v45="imgView" data-src="' + esc(src) + '">看大图</button>'
+      + '<button class="primary" data-v45="imgSave" data-src="' + esc(src) + '">保存到相册</button></div>');
+  }
+
+  /* 双击看大图 */
+  var lastTap = 0, lastTapSrc = '';
+  function dblCheck(src) {
+    var now = Date.now();
+    if (now - lastTap < 320 && lastTapSrc === src) {
+      lastTap = 0; lastTapSrc = '';
+      openViewer(src);
+      return true;
+    }
+    lastTap = now; lastTapSrc = src;
+    return false;
+  }
+  document.addEventListener('click', function (e) {
+    var img = e.target.closest && e.target.closest('img.v41-img');
+    if (!img) return;
+    if (Date.now() < suppressClick) return;
+    if (multiOn) return;
+    dblCheck(img.getAttribute('src') || '');
+  }, true);
+  document.addEventListener('dblclick', function (e) {
+    var img = e.target.closest && e.target.closest('img.v41-img');
+    if (!img) return;
+    e.preventDefault();
+    openViewer(img.getAttribute('src') || '');
+  }, true);
+
+  /* ============================================================
+     8. 统一动作分发
      ============================================================ */
   document.addEventListener('click', function (e) {
     var t = e.target;
     if (!t || !t.closest) return;
     if (Date.now() < suppressClick) return;
 
-    /* 多选状态下点气泡 = 勾选 */
     if (multiOn) {
-      var row = t.closest('#v38Msgs .message-container');
-      if (row) {
+      var row0 = t.closest('#v38Msgs .message-container');
+      if (row0) {
         e.preventDefault();
         e.stopPropagation();
-        var i2 = idxOfRow(row);
-        if (i2 >= 0) {
-          if (sel.has(i2)) sel.delete(i2); else sel.add(i2);
+        var i0 = idxOfRow(row0);
+        if (i0 >= 0) {
+          if (sel.has(i0)) sel.delete(i0); else sel.add(i0);
           paintSel();
         }
         return;
@@ -8762,6 +9017,9 @@ html.dark-mode .v45-keep { border-bottom-color: #3A3A3A; color: #E6E6E6; }
     var i = Number(el.getAttribute('data-i'));
 
     if (act === 'closeSheet') { e.preventDefault(); closeSheet(); return; }
+    if (act === 'keep') { e.preventDefault(); toggleKeep(el); return; }
+    if (act === 'langPick') { e.preventDefault(); pickLang(el); return; }
+    if (act === 'pick') { e.preventDefault(); togglePick(el); return; }
     if (act === 'reset') { e.preventDefault(); e.stopPropagation(); closePop(); openReset(i); return; }
     if (act === 'multi') { e.preventDefault(); e.stopPropagation(); closePop(); enterMulti(i); return; }
     if (act === 'quote') { e.preventDefault(); e.stopPropagation(); closePop(); setQuote(i); return; }
@@ -8774,6 +9032,8 @@ html.dark-mode .v45-keep { border-bottom-color: #3A3A3A; color: #E6E6E6; }
       doReset(Number(el.getAttribute('data-s')), Number(el.getAttribute('data-e')));
       return;
     }
+    if (act === 'doPick') { e.preventDefault(); doPick(false); return; }
+    if (act === 'pickAll') { e.preventDefault(); doPick(true); return; }
     if (act === 'doEdit') { e.preventDefault(); doEdit(i); return; }
     if (act === 'clearQuote') { e.preventDefault(); quote = null; renderQuoteBar(); return; }
     if (act === 'multiDel') { e.preventDefault(); multiDel(); return; }
@@ -8781,10 +9041,13 @@ html.dark-mode .v45-keep { border-bottom-color: #3A3A3A; color: #E6E6E6; }
     if (act === 'multiExit') { e.preventDefault(); exitMulti(); return; }
     if (act === 'lang') { e.preventDefault(); openLang(); return; }
     if (act === 'saveLang') { e.preventDefault(); saveLang(); return; }
+    if (act === 'imgClose') { e.preventDefault(); closeViewer(); closeSheet(); return; }
+    if (act === 'imgView') { e.preventDefault(); var s1 = el.getAttribute('data-src'); closeSheet(); openViewer(s1); return; }
+    if (act === 'imgSave') { e.preventDefault(); var s2 = el.getAttribute('data-src'); closeSheet(); saveImage(s2); return; }
   }, true);
 
   /* ============================================================
-     8. 输出语言
+     9. 输出语言
      ============================================================ */
   var LANGS = ['普通话', '粤语', '英语', '日语', '韩语', '繁体中文'];
   function curProfile() {
@@ -8816,31 +9079,39 @@ html.dark-mode .v45-keep { border-bottom-color: #3A3A3A; color: #E6E6E6; }
     var c = curProfile();
     if (!c) return;
     var html = '<div class="v44-note">选了之后，对方之后都用这门语言回话（写进系统提示词）。</div><div class="v44-list">';
-    html += '<label class="v44-chk"><input type="radio" name="v45lang" value=""' + (c.lang ? '' : ' checked') + '><span class="v44-chk-t">默认（不限制）</span></label>';
+    html += '<div class="v46-keep' + (c.lang ? '' : ' on') + '" data-v45="langPick" data-v="">'
+      + '<i class="v46-box"></i><span class="v46-t">默认（不限制）</span></div>';
     LANGS.forEach(function (L) {
-      html += '<label class="v44-chk"><input type="radio" name="v45lang" value="' + esc(L) + '"' + (c.lang === L ? ' checked' : '') + '><span class="v44-chk-t">' + esc(L) + '</span></label>';
+      html += '<div class="v46-keep' + (c.lang === L ? ' on' : '') + '" data-v45="langPick" data-v="' + esc(L) + '">'
+        + '<i class="v46-box"></i><span class="v46-t">' + esc(L) + '</span></div>';
     });
-    html += '</div><div class="v44-btns"><button data-v45="closeSheet">取消</button><button class="primary" data-v45="saveLang">保存</button></div>';
+    html += '</div><div class="v44-btns"><button data-v45="closeSheet">取消</button>'
+      + '<button class="primary" data-v45="saveLang">保存</button></div>';
     sheet('对方输出语言', html);
+  }
+  var langPickVal = null;
+  function pickLang(el) {
+    langPickVal = el.getAttribute('data-v') || '';
+    var box = $id('v44Sheet');
+    if (!box) return;
+    var all = box.querySelectorAll('[data-v45="langPick"]');
+    for (var i = 0; i < all.length; i++) all[i].classList.remove('on');
+    el.classList.add('on');
   }
   function saveLang() {
     var c = curProfile();
     if (!c) return;
-    var box = $id('v44Sheet');
-    var picked = '';
-    if (box) {
-      var rs = box.querySelectorAll('input[name="v45lang"]');
-      for (var i = 0; i < rs.length; i++) if (rs[i].checked) { picked = rs[i].value; break; }
-    }
-    c.lang = picked || '';
+    var val = langPickVal;
+    if (val === null) val = c.lang || '';
+    c.lang = val || '';
     saveAll();
     closeSheet();
     injectLang();
-    toast(picked ? ('对方以后用' + picked + '回话') : '已恢复默认语言');
+    toast(val ? ('对方以后用' + val + '回话') : '已恢复默认语言');
   }
 
   /* ============================================================
-     9. 装饰：引用块 / 勾选态 / 换人清理
+     10. 装饰：引用块 / 图片占位 / 勾选态 / 换人清理
      ============================================================ */
   var lastRid = '';
   function decorate() {
@@ -8858,13 +9129,29 @@ html.dark-mode .v45-keep { border-bottom-color: #3A3A3A; color: #E6E6E6; }
     var msgs = c.msgs || [];
     for (var i = 0; i < rows.length && i < msgs.length; i++) {
       var m = msgs[i];
-      if (m && m.quote && m.quote.text) {
-        var bub = rows[i].querySelector('.message-bubble');
-        if (bub && !bub.querySelector('.v45-q')) {
-          var d = document.createElement('div');
-          d.className = 'v45-q';
-          d.textContent = m.quote.text;
-          bub.insertBefore(d, bub.firstChild);
+      if (!m) continue;
+      var row = rows[i];
+      var bub = row.querySelector('.message-bubble');
+
+      /* 图片占位：对方正在发照片 */
+      if (m.imgLoading && bub && !bub.querySelector('.v46-ph')) {
+        bub.innerHTML = '<div class="v46-ph"><span class="v46-spin"></span></div>';
+        if (bub.classList) bub.classList.add('v41-bubimg');
+      }
+
+      /* 引用块：气泡下方，备注名开头 */
+      if (m.quote && m.quote.text) {
+        var old = row.querySelector('.v46-quote');
+        var name = m.quote.name || (m.quote.who === 'ta' ? dn(c) : '我');
+        var txt = name + '：' + m.quote.text;
+        if (!old) {
+          row.classList.add('v46-hq');
+          var qd = document.createElement('div');
+          qd.className = 'v46-quote';
+          qd.textContent = txt;
+          row.appendChild(qd);
+        } else if (old.textContent !== txt) {
+          old.textContent = txt;
         }
       }
     }
@@ -8872,7 +9159,7 @@ html.dark-mode .v45-keep { border-bottom-color: #3A3A3A; color: #E6E6E6; }
   }
 
   /* ============================================================
-     10. 初始化
+     11. 初始化
      ============================================================ */
   var mo = null, raf = 0;
   function schedule() {
@@ -8895,8 +9182,11 @@ html.dark-mode .v45-keep { border-bottom-color: #3A3A3A; color: #E6E6E6; }
     if (n > 80) return;
     setTimeout(function () { waitFor(n + 1); }, 80);
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { waitFor(0); }, 0); });
-  else setTimeout(function () { waitFor(0); }, 0);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { waitFor(0); }, 0); });
+  } else {
+    setTimeout(function () { waitFor(0); }, 0);
+  }
 })();
 
 </script>
