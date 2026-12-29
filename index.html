@@ -9193,5 +9193,204 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
 
 </body>
 </html>
+<script id="v47-js">
+/* ===== v47: 我的身份 / 头像 / 备注 持久化修复 =====
+ * 根因：v44 存储层把数据放在 IndexedDB，页面启动瞬间 IndexedDB 尚未加载完，
+ * 页面按"没有数据"状态初始化；同时身份/头像模块本身不落盘（只改内存变量），
+ * 导致退出重进后我的头像、备注、身份全部回到空白。
+ * 修复：1) 身份/头像/面具全部落盘；2) 所有身份写入等存储层就绪后再执行，
+ *       避免启动早期的空值把真实数据覆盖。
+ */
+(function(){
+  'use strict';
+  var ME='airp_me_v47', MK='airp_masks_v47';
+  var readyFlag=false, queue=[];
+
+  function g(k){try{return localStorage.getItem(k)}catch(e){return null}}
+  function st(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  function jp(v){try{return JSON.parse(v)}catch(e){return null}}
+  function curP(){try{return (typeof curProfile==='function')?curProfile():null}catch(e){return null}}
+  function saveProfiles(){try{if(typeof pSave==='function')pSave()}catch(e){}}
+
+  function afterReady(fn){
+    if(readyFlag){ try{fn()}catch(e){} } else { queue.push(fn); }
+  }
+
+  function maskName(){
+    try{ if(typeof masks!=='undefined'&&typeof activeMask==='number'&&activeMask>=0&&masks[activeMask]&&masks[activeMask].name)return masks[activeMask].name; }catch(e){}
+    return '';
+  }
+
+  function snap(){
+    if(!readyFlag)return;
+    var p=curP(); if(!p)return;
+    st(ME, JSON.stringify({avatar:p.avatar||'',nick:p.nick||'',name:p.name||'',real:p.real||'',mask:maskName(),at:Date.now()}));
+  }
+
+  function saveMasks(){
+    if(!readyFlag)return;
+    try{
+      if(typeof masks==='undefined')return;
+      var am=0; try{if(typeof activeMask==='number')am=activeMask}catch(e){}
+      var arr=[];
+      for(var i=0;i<masks.length;i++){
+        var m=masks[i]||{};
+        arr.push({name:m.name||'我的面具',image:m.image||''});
+      }
+      if(!arr.length)return;
+      st(MK, JSON.stringify({masks:arr,active:am}));
+    }catch(e){}
+  }
+
+  function restoreMasks(){
+    try{
+      if(typeof masks==='undefined')return;
+      if(masks.length)return;
+      var d=jp(g(MK));
+      if(!d||!d.masks||!d.masks.length)return;
+      for(var i=0;i<d.masks.length;i++)masks.push({name:d.masks[i].name||'我的面具',image:d.masks[i].image||''});
+      try{activeMask=(typeof d.active==='number'&&d.active>=0&&d.active<masks.length)?d.active:0}catch(e){}
+    }catch(e){}
+  }
+
+  function ensureProfile(){
+    var p=curP(); if(p)return p;
+    try{
+      if(typeof profiles==='undefined'||typeof blankProfile!=='function')return null;
+      var me=jp(g(ME));
+      var np=blankProfile();
+      if(me){
+        if(me.avatar)np.avatar=me.avatar;
+        if(me.nick)np.nick=me.nick;
+        if(me.name)np.name=me.name;
+        if(me.real)np.real=me.real;
+      }
+      profiles.push(np);
+      try{currentPid=np.id}catch(e){}
+      saveProfiles();
+      return np;
+    }catch(e){return null}
+  }
+
+  function applyAvatarToProfile(u){
+    var p=ensureProfile();
+    if(p){p.avatar=u;saveProfiles();}
+    snap();saveMasks();
+  }
+
+  function setAvatar(u){
+    if(!u)return;
+    try{avatarData=u}catch(e){}
+    try{
+      if(typeof masks!=='undefined'){
+        var idx=(typeof activeMask==='number')?activeMask:-1;
+        if(idx<0){masks.push({name:'我的面具',image:u});activeMask=masks.length-1;}
+        else{
+          if(!masks[idx])masks[idx]={name:'我的面具',image:u};
+          masks[idx].image=u;
+        }
+      }
+    }catch(e){}
+    try{if(typeof applyAvatar==='function')applyAvatar()}catch(e){}
+    try{if(typeof renderAvatar==='function')renderAvatar()}catch(e){}
+    try{if(typeof syncMaskRow==='function')syncMaskRow()}catch(e){}
+    afterReady(function(){ applyAvatarToProfile(u); });
+  }
+  window.__v47SetAvatar=setAvatar;
+
+  function hookInputs(){
+    var ids=['avatarPick','avatarUpload'];
+    for(var i=0;i<ids.length;i++){
+      var el=document.getElementById(ids[i]);
+      if(!el||el.__v47hook)continue;
+      el.__v47hook=1;
+      el.onchange=function(e){
+        var f=e.target.files&&e.target.files[0];
+        if(!f)return;
+        var r=new FileReader();
+        r.onload=function(){
+          setAvatar(r.result);
+          try{if(typeof toast==='function')toast('头像已保存')}catch(x){}
+          try{e.target.value=''}catch(x){}
+        };
+        r.readAsDataURL(f);
+      };
+    }
+  }
+
+  function restoreName(){
+    try{
+      var d=jp(g(MK));
+      if(!d||!d.masks||!d.masks.length)return;
+      var idx=(typeof d.active==='number'&&d.active>=0&&d.active<d.masks.length)?d.active:0;
+      var nm=d.masks[idx]&&d.masks[idx].name;
+      if(!nm)return;
+      var el=document.getElementById('profileName');
+      if(nm!=='我的面具'&&el&&(!el.textContent||el.textContent==='user'||el.textContent==='')) el.textContent=nm;
+      var p=curP();
+      if(p&&(!p.nick||!String(p.nick).trim())&&nm&&nm!=='我的面具'){p.nick=nm;saveProfiles();}
+    }catch(e){}
+  }
+
+  /* 存储层就绪：IndexedDB 加载完成后再谈数据，避免启动早期空值覆盖真实数据 */
+  function isReady(){
+    try{ return !!(window.__v44db && typeof window.__v44db.idb==='function' && window.__v44db.idb()); }catch(e){ return false; }
+  }
+  function whenReady(cb){
+    var fired=false;
+    function go(){
+      if(fired)return; fired=true; readyFlag=true;
+      try{cb()}catch(e){}
+      var q=queue; queue=[];
+      for(var i=0;i<q.length;i++){ try{q[i]()}catch(e){} }
+    }
+    try{ document.addEventListener('airp:dbready', function(){ setTimeout(go,60); }); }catch(e){}
+    var t=0;
+    var iv=setInterval(function(){
+      t+=100;
+      if(isReady()){ clearInterval(iv); setTimeout(go,120); return; }
+      if(t>=2500){ clearInterval(iv); go(); }
+    },100);
+  }
+
+  function bootData(){
+    try{ if(typeof pLoad==='function')pLoad(); }catch(e){}
+    ensureProfile();
+    var p=curP(), me=jp(g(ME));
+    if(p&&me){
+      var ch=false, ks=['avatar','nick','name','real'];
+      for(var i=0;i<ks.length;i++){
+        var k=ks[i];
+        if((!p[k]||!String(p[k]).trim())&&me[k]){p[k]=me[k];ch=true;}
+      }
+      if(ch)saveProfiles();
+    }
+    restoreMasks();
+    try{if(typeof syncMe==='function')syncMe()}catch(e){}
+    restoreName();
+    snap();
+    saveMasks();
+    try{
+      var pn=document.getElementById('profileName');
+      if(pn&&window.MutationObserver&&!pn.__v47obs){
+        pn.__v47obs=1;
+        new MutationObserver(function(){saveMasks();snap();}).observe(pn,{childList:true,characterData:true,subtree:true});
+      }
+    }catch(e){}
+  }
+
+  var _syncMe=window.syncMe;
+  if(typeof _syncMe==='function'){
+    window.syncMe=function(){var r=_syncMe.apply(this,arguments);try{snap()}catch(e){}return r;};
+  }
+
+  hookInputs();
+  whenReady(bootData);
+})();
+
+</script>
+
+</body>
+</html>
 </body>
 </html>
