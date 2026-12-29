@@ -33,7 +33,7 @@
     'uniove_id_v48': 1,
     'uniove_id_av_v48': 1,
     'uniove_id_av256_v48': 1,
-    'airp_chat_contacts_v33': 1
+    'airp_chat_contacts_v33': 1, 'airp_active_chat_v51': 1, 'airp_active_img_v51': 1, 'airp_xs_v51': 1
   };
 
   var P = null;
@@ -918,6 +918,46 @@ html.dark-mode .v50-srbox{background:#1e2226}
 /* 空态 */
 .v50-empty{padding:56px 22px;text-align:center;color:var(--x-sub);font-size:13.5px;line-height:1.8}
 .v50-empty b{display:block;font-size:15px;color:var(--x-text);margin-bottom:8px;font-weight:600}
+</style>
+<style id="v51-css">
+/* ===== v51 ===== */
+
+/* 1) 私人页面：改成小弹窗（不再全屏） */
+#v50xs{background:rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;transform:none;opacity:0;pointer-events:none;transition:opacity .18s ease}
+#v50xs.show{opacity:1;pointer-events:auto}
+#v50xs .v50-shell{position:relative;width:100%;max-width:386px;max-height:74vh;background:var(--x-bg);color:var(--x-text);border-radius:22px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.34);transform:scale(.94);transition:transform .22s cubic-bezier(.2,.7,.2,1)}
+#v50xs.show .v50-shell{transform:scale(1)}
+#v50xs .v50-shell .v50-bar{border-radius:0}
+#v50xs .v50-shell .v50-scroll{max-height:none}
+.v51-psub{font-size:11px;color:var(--x-sub);padding:0 14px 8px}
+
+/* 2) 引用条：在回复文字上面（气泡内顶部），宽度随文字 */
+.message-bubble > .v46-quote,
+.message-bubble > .v48-quote{display:block;margin:0 0 6px !important;background:rgba(0,0,0,.06) !important;color:#5c5c5c !important;border-radius:8px;padding:5px 8px;font-size:12.5px;line-height:1.4;max-width:100%;width:auto;align-self:flex-start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.dark-mode .message-bubble > .v46-quote,
+html.dark-mode .message-bubble > .v48-quote{background:rgba(255,255,255,.1) !important;color:#b9b9b9 !important}
+.message-container.sent .message-bubble > .v46-quote{background:rgba(0,0,0,.08) !important}
+
+/* 3) 简体译文（默认收起，点句子展开） */
+.v51-zh{display:none;margin-top:7px;padding-top:7px;border-top:1px dashed rgba(0,0,0,.14);font-size:13px;line-height:1.5;color:#7a7a7a}
+html.dark-mode .v51-zh{border-top-color:rgba(255,255,255,.18);color:#9c9c9c}
+.message-container.showzh .v51-zh{display:block}
+
+/* 4) 生图失败的文字卡：SVG 铺满，点开看描述 */
+.v51-tcard{display:block;width:170px;height:170px;max-width:60vw;max-height:60vw;border-radius:14px;overflow:hidden;cursor:pointer;position:relative;background:#111}
+.v51-tcard svg{display:block;width:100%;height:100%}
+.v51-tpop{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
+.v51-tpop .in{width:100%;max-width:340px;max-height:70vh;overflow:auto;background:#fff;color:#1a1a1a;border-radius:18px;padding:18px 18px 14px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+html.dark-mode .v51-tpop .in{background:#1c1c1e;color:#e8e8e8}
+.v51-tpop .t{font-size:11px;letter-spacing:.6px;color:#8a8a8a;margin-bottom:8px}
+.v51-tpop .c{font-size:14.5px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+.v51-tpop .b{margin-top:14px;text-align:right}
+.v51-tpop .b button{border:0;background:#f0f0f0;color:#333;border-radius:999px;padding:8px 18px;font-size:13.5px;font-family:inherit}
+html.dark-mode .v51-tpop .b button{background:#2c2c2e;color:#e8e8e8}
+
+/* 5) API 编辑页右上「保存」 */
+.v24-head .v24-save-top{margin-left:auto;border:0;background:transparent;color:#1d9bf0;font-size:14px;font-weight:600;font-family:inherit;padding:6px 4px 6px 10px}
+.v24-head{position:relative}
 </style>
 </head>
 <body><div class="app">
@@ -2124,7 +2164,10 @@ function switchPreset(kind,id){
   for(var i=0;i<arr.length;i++)if(arr[i].id===id)hit=arr[i];
   if(!hit)return;
   for(var j=0;j<arr.length;j++)arr[j].active=(arr[j].id===id);
-  saveAll();renderList(kind);
+  saveAll();
+  try{localStorage.setItem(kind==='image'?'airp_active_img_v51':'airp_active_chat_v51',id)}catch(e){}
+  renderList(kind);
+  tmsg(kind==='image'?'生图已切到这个预设，已保存':'聊天已切到这个预设，已保存');
 }
 function renderList(kind){
   var box=$id(kind==='chat'?'v24ChatList':'v24ImgList');
@@ -2335,7 +2378,7 @@ function renderEd(){
   if(!box||!ed)return;
   var isImg=ed.kind==='image';
   var h='<div class="v24-paper">';
-  h+='<div class="v24-head"><button class="v24-back" data-v24="eback">'+backSvg()+'<span>'+(isImg?'生图API预设':'聊天预设API')+'</span></button></div>';
+  h+='<div class="v24-head"><button class="v24-back" data-v24="eback">'+backSvg()+'<span>'+(isImg?'生图API预设':'聊天预设API')+'</span></button><button class="v24-save-top" data-v24="esave">保存</button></div>';
   h+='<div class="v24-sec">编辑预设</div>';
   h+='<label class="v24-lb">命名</label><input class="v24-in" id="v24EName" placeholder="例如 主力聊天模型" value="'+esc(ed.name)+'">';
   h+='<label class="v24-lb">URL</label><input class="v24-in" id="v24EUrl" placeholder="https://api.example.com/v1" value="'+esc(ed.url)+'">';
@@ -2368,6 +2411,25 @@ function doUpdate(){
   var kind=ed.kind;
   backToList(kind);
   tmsg('预设已更新');
+}
+function doSaveAndUse(){
+  snap('ed');
+  if(!ed)return;
+  if(!ed.name.trim())return tmsg('请先填写命名');
+  if(!ed.url.trim())return tmsg('请先填写 URL');
+  if(!ed.modelId)return tmsg('请先选择一个模型');
+  var kind=ed.kind;
+  var it=findPreset(kind,ed.id);
+  if(!it)return tmsg('原预设已不存在');
+  it.name=ed.name.trim();it.url=ed.url.trim();it.key=ed.key;
+  it.model=modelObj(ed.modelId,ed.models);it.models=(ed.models||[]).slice(0);
+  it.promptId=(kind==='image'?ed.promptId:'');
+  var arr=store[kind]||[];
+  for(var i=0;i<arr.length;i++)arr[i].active=(arr[i].id===it.id);
+  saveAll();
+  try{localStorage.setItem(kind==='image'?'airp_active_img_v51':'airp_active_chat_v51',it.id)}catch(e){}
+  backToList(kind);
+  tmsg(kind==='image'?'已保存，生图就用它':'已保存，聊天就用它');
 }
 function doSaveAs(){
   snap('ed');
@@ -2691,6 +2753,7 @@ function handle(act,el){
     case 'card': openEditor(el.getAttribute('data-kind')==='image'?'image':'chat',el.getAttribute('data-id')); break;
     case 'edit': openEditor(el.getAttribute('data-kind')==='image'?'image':'chat',el.getAttribute('data-id')); break;
     case 'switch': switchPreset(el.getAttribute('data-kind')==='image'?'image':'chat',el.getAttribute('data-id')); break;
+    case 'esave': doSaveAndUse(); break;
     case 'wbscope':
       wbState.scope=(el.getAttribute('data-scope')==='local')?'local':'global';
       wbState.tab='ind';
@@ -6258,8 +6321,10 @@ function presetCfg(){
     var d=JSON.parse(localStorage.getItem(PRESET_KEY)||'{}')||{};
     var arr=Array.isArray(d.chat)?d.chat:[];
     if(!arr.length)return null;
+    var want='';try{want=localStorage.getItem('airp_active_chat_v51')||''}catch(e){}
     var p=null,i;
-    for(i=0;i<arr.length;i++){if(arr[i]&&arr[i].active){p=arr[i];break}}
+    if(want){for(i=0;i<arr.length;i++){if(arr[i]&&arr[i].id===want){p=arr[i];break}}}
+    if(!p){for(i=0;i<arr.length;i++){if(arr[i]&&arr[i].active){p=arr[i];break}}}
     if(!p){for(i=0;i<arr.length;i++){if(arr[i]&&arr[i].model&&arr[i].model.id){p=arr[i];break}}}
     if(!p)p=arr[0];
     if(!p)return null;
@@ -6737,8 +6802,10 @@ function imgPreset(){
     var d=JSON.parse(localStorage.getItem(PRESET_KEY)||'{}')||{};
     var arr=Array.isArray(d.image)?d.image:[];
     if(!arr.length)return null;
+    var want='';try{want=localStorage.getItem('airp_active_img_v51')||''}catch(e){}
     var p=null,i;
-    for(i=0;i<arr.length;i++){if(arr[i]&&arr[i].active){p=arr[i];break}}
+    if(want){for(i=0;i<arr.length;i++){if(arr[i]&&arr[i].id===want){p=arr[i];break}}}
+    if(!p){for(i=0;i<arr.length;i++){if(arr[i]&&arr[i].active){p=arr[i];break}}}
     if(!p)p=arr[0];
     if(!p)return null;
     var mid=(p.model&&p.model.id)||'';
@@ -8041,10 +8108,10 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     if (m && m[1]) return m[1].trim();
     return '';
   }
-  function maybeImg(rid, fullText) {
-    var scene = imgSceneOf(fullText);
+  /* ---------------- 生成图片 ---------------- */
+  function maybeImg(rid, fullText, sceneReady) {
+    var scene = sceneReady || (window.__v51imgScene ? window.__v51imgScene(fullText) : '');
     if (!scene) return;
-    if (!window.__v43 || !window.__v43.genImage) return;
     var a0 = A();
     var c0 = a0.get(rid);
     if (!c0) return;
@@ -8054,32 +8121,44 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     a0.save();
     if (a0.roomId() === rid) paint(c0);
     a0.renderList();
-    window.__v43.genImage(scene, ref).then(function (u) {
-      return shrinkImg(u, 'chat').then(storeImg);
-    }).then(function (finalUrl) {
-      var a = A();
-      var l2 = a.get(rid);
-      if (!l2 || !Array.isArray(l2.msgs)) return;
-      var hit = null;
-      for (var i = 0; i < l2.msgs.length; i++) {
-        if (l2.msgs[i] && l2.msgs[i].id === mid) { hit = l2.msgs[i]; break; }
+
+    var done = false, tm = null;
+    function fail(sc) {
+      var a = A(), l = a.get(rid);
+      if (!l || !Array.isArray(l.msgs)) return;
+      for (var i = 0; i < l.msgs.length; i++) {
+        var m = l.msgs[i];
+        if (m && m.id === mid) { delete m.imgLoading; delete m.img; m.textImg = { d: sc || '' }; break; }
       }
-      if (!hit) return;
-      hit.img = finalUrl;
-      delete hit.imgLoading;
       a.save();
-      if (a.roomId() === rid) paint(l2);
+      if (a.roomId() === rid) paint(l);
       a.renderList();
-    })['catch'](function (err) {
-      var a = A();
-      var l2 = a.get(rid);
-      if (l2 && Array.isArray(l2.msgs)) {
-        l2.msgs = l2.msgs.filter(function (m) { return !(m && m.id === mid); });
+    }
+    function finish() { if (done) return false; done = true; if (tm) clearTimeout(tm); return true; }
+    tm = setTimeout(function () { if (finish()) fail(scene); }, 80000);
+
+    var gen;
+    try {
+      gen = (window.__v43 && window.__v43.genImage) ? window.__v43.genImage(scene, ref) : Promise.reject('没有配置生图预设');
+    } catch (e) { gen = Promise.reject(String(e || '生图失败')); }
+    gen.then(function (u) {
+      if (!finish()) return;
+      return shrinkImg(u, 'chat').then(storeImg).then(function (finalUrl) {
+        var a = A(), l2 = a.get(rid);
+        if (!l2 || !Array.isArray(l2.msgs)) return;
+        for (var i = 0; i < l2.msgs.length; i++) {
+          var m = l2.msgs[i];
+          if (m && m.id === mid) { m.img = finalUrl; delete m.imgLoading; break; }
+        }
         a.save();
         if (a.roomId() === rid) paint(l2);
         a.renderList();
-      }
-      toast('生图失败：' + err);
+      });
+    })['catch'](function (err) {
+      if (!finish()) return;
+      fail(scene);
+      var s = String(err || '');
+      if (s.indexOf('没有配置') >= 0) toast('生图没配置：更多 → 生图 API');
     });
   }
 
@@ -8095,37 +8174,51 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     setTyping(c, true);
     var btn = $id('v44ReceiveBtn'); if (btn) btn.classList.add('busy');
     var rid = c.id;
-    ask(c, 'reply').then(function (txt) {
+    ask(c, 'reply').then(function (raw) {
       busy = false; if (btn) btn.classList.remove('busy');
       var live = A().get(rid); if (!live) { setTyping(null, false); return; }
+      var r = window.__v51clean ? window.__v51clean(raw) : { text: String(raw || ''), quote: null, scene: '' };
+      var txt = r.text;
       var narr = getNarr(txt);
       var body = stripNarr(txt);
       var parts = splitBy(live, body);
       if (narr && live.narrator === false) narr = '';
       if (!parts.length && !narr) { setTyping(live, false); return; }
       if (narr) {
-        live.msgs.push({ who: 'narr', text: narr, at: Date.now() });
+        var last = live.msgs[live.msgs.length - 1];
+        if (!(last && last.who === 'narr' && (Date.now() - Number(last.at || 0)) < 4000)) {
+          live.msgs.push({ who: 'narr', text: narr, at: Date.now() });
+        }
         saveAll();
         setTyping(live, false);
         paint(live);
-        setTimeout(function () { appendParts(rid, parts); }, 950);
+        setTimeout(function () {
+          appendParts(rid, parts, r);
+          maybeImg(rid, body, r.scene);
+        }, 950);
       } else {
         setTyping(live, false);
-        appendParts(rid, parts);
+        appendParts(rid, parts, r);
+        maybeImg(rid, body, r.scene);
       }
-      maybeImg(rid, body);
     })['catch'](function (err) {
       busy = false; if (btn) btn.classList.remove('busy');
       setTyping(room(), false);
       if (String(err) !== '未配置 API') toast('接收失败：' + err);
     });
   }
-  function appendParts(rid, parts) {
+  function appendParts(rid, parts, r) {
     var a = A();
     var live = a.get(rid); if (!live) return;
     if (!parts.length) return;
     var base = Date.now();
-    parts.forEach(function (s, i) { live.msgs.push({ who: 'ta', text: s, at: base + i * 400 }); });
+    parts.forEach(function (s, i) {
+      var z = window.__v51zhsplit ? window.__v51zhsplit(s) : { text: s, zh: '' };
+      var m = { who: 'ta', text: z.text || s, at: base + i * 400 };
+      if (z.zh) m.zh = z.zh;
+      if (i === 0 && r && r.quote) m.quote = r.quote;
+      live.msgs.push(m);
+    });
     a.save();
     if (a.roomId() === rid) paint(live);
     a.renderList();
@@ -9353,31 +9446,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
       + '<button class="primary" data-v45="imgSave" data-src="' + esc(src) + '">保存到相册</button></div>');
   }
 
-  /* 双击看大图 */
-  var lastTap = 0, lastTapSrc = '';
-  function dblCheck(src) {
-    var now = Date.now();
-    if (now - lastTap < 320 && lastTapSrc === src) {
-      lastTap = 0; lastTapSrc = '';
-      openViewer(src);
-      return true;
-    }
-    lastTap = now; lastTapSrc = src;
-    return false;
-  }
-  document.addEventListener('click', function (e) {
-    var img = e.target.closest && e.target.closest('img.v41-img');
-    if (!img) return;
-    if (Date.now() < suppressClick) return;
-    if (multiOn) return;
-    dblCheck(img.getAttribute('src') || '');
-  }, true);
-  document.addEventListener('dblclick', function (e) {
-    var img = e.target.closest && e.target.closest('img.v41-img');
-    if (!img) return;
-    e.preventDefault();
-    openViewer(img.getAttribute('src') || '');
-  }, true);
+  /* 图片的单击/双击/长按全部取消：不再放大、不再保存 */
 
   /* ============================================================
      8. 统一动作分发
@@ -10425,7 +10494,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
   }, true);
 
   /* ---------------- 给模型的写法约定 ---------------- */
-  var RULE = "【对话里的额外写法，必须遵守】\n1) 引用回复：想引用对方说过的话时，在回复最前面写 [quote]对方原话里的连续片段[/quote]，片段照抄，不超过二十个字。\n2) 换头像：想把刚收到或刚生成的照片设成头像时，在回复里单独写 [换头像]。\n3) 除以上两种写法，回复正文里不要出现任何方括号标记，也不要把下面的 JSON 写进正文。\n\n【每次回复的最末尾，必须追加一段只给系统读的 JSON】\n单独输出一个 JSON 对象，以 {\"t\":\"xinsheng\", 开头，字段一个都不能少、不能留空。这段 JSON 不会显示给对方，只用来生成 TA 的私人页面；正文里不要提到它，不要解释它，不要用文字包裹它。\n\n写作总则：\n1. 一切从 char 的人设、说话习惯和当前剧情里来，严禁 OOC。\n2. 字段说明里的「方向」「例如」只是给你感觉，禁止照抄原句，也不要套用同一个句式。每轮根据新剧情重写，和前几轮不重复。\n3. 同一轮里，不同字段之间也不要重复同一个意象、同一个词或同一层意思。推文、快拍、告解、小作文、搜索、停用页各写一个不同的侧面。\n4. 心事和 user 有关时，不点名，用时间、物件、细节去暗示。\n5. 剧情里没发生过的重大事件不要编。拿不准的细节宁可写得模糊。\n6. 数字类字段只写阿拉伯数字，不带单位，系统会自动补上单位。\n7. 每个字段都必须输出，不能留空。\n8. 根据 char 人设和当前剧情，带出轻微的哀怨、自嘲或心疼等情绪，点到为止。\n9. 语言：char 的母语不是中文时（按人设判断），char 写下的内容用 char 的母语，后面紧跟中文翻译，格式为 原文（中文翻译）。字段里的其他人（回复者、提问者、路人、神父）按剧情设定使用对应语言，规则相同。以下内容不加翻译：昵称、用户名、代号、备注名、歌名、时间、数字，以及 wx_tip、srch_acc_rel、dc_note、dc_end 这类系统提示字段。wx_essay 篇幅长，原文整段写完后再统一附一段（中文翻译）。srch_now 和 sg1～sg3 用外语时，sg 以 srch_now 的原文开头补全，翻译放在整句末尾。字数限制只算中文翻译部分。char 的母语是中文时，不加翻译。\n\n字段（键：要求）：\n- tw_name：char 锁推小号的昵称。随手起的那种，带着 char 自己的感觉，不用本名，8字以内\n- tw_handle：小号用户名，@开头，只用英文、数字、下划线，15个字符以内，像 char 会起的样子\n- tw_text：char 此刻发在小号上的一条推文，只给极少数人看。像深夜的自言自语，和当前剧情、和对 user 的心事暗暗相连，但不点名。可以是一个问句、一个画面或一段没头没尾的话，必须是 char 自己的口吻。15～70字，不加话题标签\n- tw_time：发推时间，严格按中文版 X 的格式：上午或下午加h:mm · 年月日，例如 上午2:47 · 2026年12月18日\n- tw_views：查看次数，只写数字。锁推小号关注者很少，通常是个位到两位数\n- tw_reply：回复数，只写数字，至少为1\n- tw_rt：转推数。锁推的推文不能被转推，固定写0\n- tw_like：喜欢数，只写数字，不超过查看次数\n- tw_mark：书签数，只写数字，可以是0\n- rp_name：这条推文下唯一一条回复的作者昵称：可以是知道 char 心事的互关好友、认识多年的网友，或别的什么人，也可以只是路人，按剧情决定。不能是 char，也不能是 user，10字以内\n- rp_handle：回复者用户名加发布时长，严格按格式：@用户名 · 时长，例如 @sakit_ · 6分钟\n- rp_to：被回复的用户名，与 tw_handle 完全一致\n- rp_text：回复内容，接那条推文的一句话：可以戳破、反问，也可以只是随口接一句，8～35字\n- rp_like：这条回复的喜欢数，只写数字\n- ig_name：char 发快拍用的 Instagram 大号用户名，所有关注者都看得到的那个。只用英文小写、数字、下划线或点，不带@，16个字符以内，不能和 tw_handle 相同\n- ig_song：char 给第5条快拍配的背景音乐，严格按格式：歌名 · 歌手。必须是真实存在、符合 char 品味和此刻心境的歌，拿不准就选一首确定存在的，24字以内\n- q1：char 快拍提问箱收到的第1条匿名提问，是别人问 char 的。五条来自五个不同的匿名者，话题、句式、长度、语气各不相同，前四条不要都绕回感情。这一条关于 char 的现实生活，像关注者随口一问：作息、口味、爱好、习惯、最近在看或在听的东西、讨厌的东西等都可以，每轮换一个方向，6～24字\n- a1：char 对第1条的回答。回答发在快拍上，所有关注者都看得到，所以按 char 对外展现的性格来，不能脱离人设，4～40字\n- q2：第2条匿名提问，一个奇怪、无厘头的问题：荒诞的假设、一个怪问题、没头没尾的脑洞，越没逻辑越好，但不低俗，6～24字\n- a2_del：char 回答第2条时第一次打出来、又用删除线划掉的话：答得太认真，或者答着答着想到了不该想的人和事，暴露了心思，所以划掉。划掉的字仍然看得见，4～30字\n- a2：char 划掉 a2_del 之后重新写下的回答，更随便、更像 char 平时在人前的样子，和 a2_del 意思上要有落差，要求同 a1\n- q3：第3条匿名提问，一个文艺有深度的问题，6～24字\n- a3：char 对第3条的回答，要求同 a1。可以认真也可以敷衍，但能看出这个问题碰到了 char 心里的某个地方\n- q3_more：第3条的同一个提问者看到 a3 之后的追问，抓住 a3 里躲闪或松动的地方继续问，比 q3 更直接，6～20字\n- a3_more：char 对追问的回答，比 a3 更短，2～20字\n- q4：第4条匿名提问，像是认识 char 的人问的：挖掘 char 不为人知的一面或不轻易展现的地方，6～24字\n- a4_del：char 回答第4条时先写下、又用马克笔整句涂黑的话。这一句最接近真心，涂掉之后才写下 a4，4～30字\n- a4：char 涂掉 a4_del 之后写下的回答，要求同 a1，漏出一点真心\n- q5：第5条匿名提问，最后也最尖锐的一条：暗指当下剧情，像是知道些什么，正好戳到 char 此刻的痛处，6～24字\n- a5：char 对第5条的回答，要求同 a1，五条里最真实的一句，像是只写给那个人看的回答\n- cf_online：此刻在这个匿名告解群里的人数，只写数字，3～40之间\n- cf_time：char 进群的时间，只写 hh:mm\n- cf_code：系统随机分给 char 的匿名代号，2～5字，每轮重新起\n- cf_c1：char 在群里的第一句：犹豫、试探，6～35字\n- cf_g1n：第一位匿名路人的代号，风格同 cf_code，不和其他代号重复\n- cf_g1：第一位路人的回应：像见过太多这种人，6～30字\n- cf_c2：char 开始说：先绕开正题，讲一件看似无关的小事，迷茫、断断续续，用 char 自己的说话方式，15～60字\n- cf_p1：群里的神父第一次开口：平静，不评判也不安慰。一句话或一个问题，把话引回 char 正在回避的地方，8～35字\n- cf_c3：char 承认了：和 user 有关，但只用那个人、他、她之类的词指代。可带有痛苦、迷茫、自相矛盾等情绪，20～70字\n- cf_g2n：第二位匿名路人的代号，风格同上，不和其他代号重复\n- cf_g2：第二位路人的回应：像有过相似经历的人，说一句很轻但扎心的话，8～35字\n- cf_p2：神父第二次开口：再近一步，问一个 char 答不上来的问题，8～35字\n- cf_c4：char 沉默了很久之后，说出最不该说出口的那句真心，关于自己对那个人的感情，15～60字\n- cf_abs：神父最后的话，整段告解的焦点。像赦免，又像宣判。克制、庄重、有余味，不说教，不堆宗教套话，15～50字\n- cf_penance：神父离开前留给 char 的补赎：一件具体、很小、却很难做到的事，和当前剧情有关，6～25字\n- cf_last：神父离开后 char 在群里发的最后一句，没有人回，像自言自语，6～15字\n- wx_name：char 微信里给 user 的备注名，只有自己会看到的那种，10字以内\n- wx_last_time：user 发给 char 的最后一条消息的时间，按微信格式，例如 11月3日 晚上23:12\n- wx_last：user 发给 char 的最后一条消息：很普通，已经过去一段时间了，符合 user 在对话里的说话方式，2～20字\n- wx_time：char 发出这篇小作文的时间，按微信格式，例如 凌晨2:47 或 昨天 凌晨2:47\n- wx_essay：char 发给 user、却因为红色感叹号没被收到的一篇小作文。这是 char 毫无保留的时刻：真挚、带点笨拙，像一口气打完的。禁止敷衍重复或单纯复读，形式上句与句之间多用两个空格隔开，少用标点，感情要深。语感参考，只取语气，严禁照抄其中任何一句：我们也许会吵架  也许会冷战  但是既然走在一起了  我想好好对待这段感情  其实我远比你想象中更需要你。内容必须来自当前剧情和两人之间具体发生过的事，保留 char 自己的用词习惯。两人还没在一起时，就写成没说出口的喜欢。嘴硬的人写到一半也会别扭。150～300字\n- wx_tip：红色感叹号下方的灰色系统提示，按剧情从以下三句中选一句原样输出：消息已发出，但被对方拒收了。／对方开启了朋友验证，你还不是他（她）朋友。请先发送朋友验证请求，对方验证通过后，才能聊天。／当前网络不可用，请检查你的网络设置。\n- wx_draft：发送失败之后，char 又在输入框里打了半句、停在那里没有发出去的话，2～20字\n- srch_now：char 此刻正在推特搜索框里打、还没按搜索的半句话，会暴露心事，2～16字\n- sg1：搜索框根据 srch_now 联想出的第1条搜索建议：以 srch_now 开头补全成一句，像真实的联想词，20字以内\n- sg2：第2条搜索建议，要求同上，不和第1条重复\n- sg3：第3条搜索建议，要求同上，三条里最让人难受的一条\n- srch_acc_name：搜索框联想出的匹配账号，也就是 user 的推特昵称，按 user 的人设来起，10字以内\n- srch_acc_handle：该账号的用户名，@开头，只用英文、数字、下划线，15个字符以内\n- srch_acc_rel：这个账号和 char 小号的关系，按剧情从以下选一个原样输出：关注了你／你关注了TA／互相关注／你已屏蔽此账号／此账号已屏蔽你／你已将此账号静音\n- srch1：char 最近一次搜过的东西，会暴露 char 的心事，18字以内\n- srch2：更早一次的搜索记录，要求同上，不和上一条重复\n- srch3：再早一次的搜索记录，要求同上\n- srch4：最早的一条搜索记录，要求同上。四条从近到远排列，连起来看像一个人私密的搜索记录\n- dc_note：停用页顶部的一行系统小字，冷淡地记下 char 在这个页面留下的痕迹，每轮换一个角度：本月打开此页面的次数、上次打开是什么时候、这次已经停留了多久、上次取消停用的时间等，用系统提示的口吻，例如 这是你本月第 7 次打开此页面，20字以内\n- dc_l1：停用后会一起消失、char 舍不得的第一样东西，从小号里真实会有的东西里选：某条推文、一张图、草稿箱、书签、私信、置顶、喜欢过的内容、关注列表里的某个账号、某段时间的记录等，具体到数字或细节，8～28字\n- dc_l2：第二样，要求同上，和第一样不是同一类东西\n- dc_l3：第三样，要求同上，三样里最舍不得的，和 user 有关但不点名\n- dc_reason：停用原因选了其他之后，char 在原因框里亲手打下的那句话。按 char 的性格来，带有真心，可以问一个一直想问 user 的问题或暴露自己此刻隐藏最深的负面想法等，6～30字\n- dc_end：char 这一次的最终操作，一句冷淡的系统式陈述，写清时间和动作，结果都是没有真的停用。每轮换一种方式：点了返回、在确认弹窗点了取消、停在密码输入页没有继续、切到了别的应用、锁了屏、手机没电关机等，例如 你在 02:58 点了返回。6～22字\n\n输出形如：{\"t\":\"xinsheng\",\"tw_name\":\"…\",\"tw_handle\":\"…\", … ,\"dc_end\":\"…\"}，全部键名照上面的写法，一个不少。";
+  var RULE = "【对话里的额外写法，必须遵守】\n1) 引用回复：想引用对方说过的话时，在回复最前面写 [quote]对方原话里的连续片段[/quote]，片段照抄，不超过二十个字。系统会把它放到气泡最上面。\n2) 换头像：想把刚收到或刚生成的照片设成头像时，在回复里单独写 [换头像]。\n3) 发照片：要发照片时，在正文里写 [照片：这照片的画面描述]，描述写清人物、长相、动作、穿着、光线、场景、氛围，30～120字。系统会把这段直接变成一张图片，所以正文里不要保留这段描述文字，也不要解释这段描述。\n4) 外语：如果你这一句不是简体中文，就在这一句末尾紧接着写 [zh]这句话的简体中文翻译[/zh]。你是用简体中文说话时不用写。\n5) 旁白：整条回复最多一段旁白，用 <narr></narr> 包住，放在最前面；不要连写两段旁白。\n6) 除以上写法，回复正文里不要出现任何方括号标记，也不要把下面的 JSON 写进正文。\n\n【每次回复的最末尾，必须追加一段只给系统读的 JSON】\n单独输出一个 JSON 对象，以 {\"t\":\"xinsheng\", 开头，字段一个都不能少、不能留空。这段 JSON 不会显示给对方，只用来生成 TA 的私人页面；正文里不要提到它，不要解释它，不要用文字包裹它。\n\n写作总则：\n1. 一切从 char 的人设、说话习惯和当前剧情里来，严禁 OOC。\n2. 字段说明里的「方向」「例如」只是给你感觉，禁止照抄原句，也不要套用同一个句式。每轮根据新剧情重写，和前几轮不重复。\n3. 同一轮里，不同字段之间也不要重复同一个意象、同一个词或同一层意思。推文、快拍、告解、小作文、搜索、停用页各写一个不同的侧面。\n4. 心事和 user 有关时，不点名，用时间、物件、细节去暗示。\n5. 剧情里没发生过的重大事件不要编。拿不准的细节宁可写得模糊。\n6. 数字类字段只写阿拉伯数字，不带单位，系统会自动补上单位。\n7. 每个字段都必须输出，不能留空。\n8. 根据 char 人设和当前剧情，带出轻微的哀怨、自嘲或心疼等情绪，点到为止。\n9. 语言：char 的母语不是中文时（按人设判断），char 写下的内容用 char 的母语，后面紧跟中文翻译，格式为 原文（中文翻译）。字段里的其他人（回复者、提问者、路人、神父）按剧情设定使用对应语言，规则相同。以下内容不加翻译：昵称、用户名、代号、备注名、歌名、时间、数字，以及 wx_tip、srch_acc_rel、dc_note、dc_end 这类系统提示字段。wx_essay 篇幅长，原文整段写完后再统一附一段（中文翻译）。srch_now 和 sg1～sg3 用外语时，sg 以 srch_now 的原文开头补全，翻译放在整句末尾。字数限制只算中文翻译部分。char 的母语是中文时，不加翻译。\n\n字段（键：要求）：\n- tw_name：char 锁推小号的昵称。随手起的那种，带着 char 自己的感觉，不用本名，8字以内\n- tw_handle：小号用户名，@开头，只用英文、数字、下划线，15个字符以内，像 char 会起的样子\n- tw_text：char 此刻发在小号上的一条推文，只给极少数人看。像深夜的自言自语，和当前剧情、和对 user 的心事暗暗相连，但不点名。可以是一个问句、一个画面或一段没头没尾的话，必须是 char 自己的口吻。15～70字，不加话题标签\n- tw_time：发推时间，严格按中文版 X 的格式：上午或下午加h:mm · 年月日，例如 上午2:47 · 2026年12月18日\n- tw_views：查看次数，只写数字。锁推小号关注者很少，通常是个位到两位数\n- tw_reply：回复数，只写数字，至少为1\n- tw_rt：转推数。锁推的推文不能被转推，固定写0\n- tw_like：喜欢数，只写数字，不超过查看次数\n- tw_mark：书签数，只写数字，可以是0\n- rp_name：这条推文下唯一一条回复的作者昵称：可以是知道 char 心事的互关好友、认识多年的网友，或别的什么人，也可以只是路人，按剧情决定。不能是 char，也不能是 user，10字以内\n- rp_handle：回复者用户名加发布时长，严格按格式：@用户名 · 时长，例如 @sakit_ · 6分钟\n- rp_to：被回复的用户名，与 tw_handle 完全一致\n- rp_text：回复内容，接那条推文的一句话：可以戳破、反问，也可以只是随口接一句，8～35字\n- rp_like：这条回复的喜欢数，只写数字\n- ig_name：char 发快拍用的 Instagram 大号用户名，所有关注者都看得到的那个。只用英文小写、数字、下划线或点，不带@，16个字符以内，不能和 tw_handle 相同\n- ig_song：char 给第5条快拍配的背景音乐，严格按格式：歌名 · 歌手。必须是真实存在、符合 char 品味和此刻心境的歌，拿不准就选一首确定存在的，24字以内\n- q1：char 快拍提问箱收到的第1条匿名提问，是别人问 char 的。五条来自五个不同的匿名者，话题、句式、长度、语气各不相同，前四条不要都绕回感情。这一条关于 char 的现实生活，像关注者随口一问：作息、口味、爱好、习惯、最近在看或在听的东西、讨厌的东西等都可以，每轮换一个方向，6～24字\n- a1：char 对第1条的回答。回答发在快拍上，所有关注者都看得到，所以按 char 对外展现的性格来，不能脱离人设，4～40字\n- q2：第2条匿名提问，一个奇怪、无厘头的问题：荒诞的假设、一个怪问题、没头没尾的脑洞，越没逻辑越好，但不低俗，6～24字\n- a2_del：char 回答第2条时第一次打出来、又用删除线划掉的话：答得太认真，或者答着答着想到了不该想的人和事，暴露了心思，所以划掉。划掉的字仍然看得见，4～30字\n- a2：char 划掉 a2_del 之后重新写下的回答，更随便、更像 char 平时在人前的样子，和 a2_del 意思上要有落差，要求同 a1\n- q3：第3条匿名提问，一个文艺有深度的问题，6～24字\n- a3：char 对第3条的回答，要求同 a1。可以认真也可以敷衍，但能看出这个问题碰到了 char 心里的某个地方\n- q3_more：第3条的同一个提问者看到 a3 之后的追问，抓住 a3 里躲闪或松动的地方继续问，比 q3 更直接，6～20字\n- a3_more：char 对追问的回答，比 a3 更短，2～20字\n- q4：第4条匿名提问，像是认识 char 的人问的：挖掘 char 不为人知的一面或不轻易展现的地方，6～24字\n- a4_del：char 回答第4条时先写下、又用马克笔整句涂黑的话。这一句最接近真心，涂掉之后才写下 a4，4～30字\n- a4：char 涂掉 a4_del 之后写下的回答，要求同 a1，漏出一点真心\n- q5：第5条匿名提问，最后也最尖锐的一条：暗指当下剧情，像是知道些什么，正好戳到 char 此刻的痛处，6～24字\n- a5：char 对第5条的回答，要求同 a1，五条里最真实的一句，像是只写给那个人看的回答\n- cf_online：此刻在这个匿名告解群里的人数，只写数字，3～40之间\n- cf_time：char 进群的时间，只写 hh:mm\n- cf_code：系统随机分给 char 的匿名代号，2～5字，每轮重新起\n- cf_c1：char 在群里的第一句：犹豫、试探，6～35字\n- cf_g1n：第一位匿名路人的代号，风格同 cf_code，不和其他代号重复\n- cf_g1：第一位路人的回应：像见过太多这种人，6～30字\n- cf_c2：char 开始说：先绕开正题，讲一件看似无关的小事，迷茫、断断续续，用 char 自己的说话方式，15～60字\n- cf_p1：群里的神父第一次开口：平静，不评判也不安慰。一句话或一个问题，把话引回 char 正在回避的地方，8～35字\n- cf_c3：char 承认了：和 user 有关，但只用那个人、他、她之类的词指代。可带有痛苦、迷茫、自相矛盾等情绪，20～70字\n- cf_g2n：第二位匿名路人的代号，风格同上，不和其他代号重复\n- cf_g2：第二位路人的回应：像有过相似经历的人，说一句很轻但扎心的话，8～35字\n- cf_p2：神父第二次开口：再近一步，问一个 char 答不上来的问题，8～35字\n- cf_c4：char 沉默了很久之后，说出最不该说出口的那句真心，关于自己对那个人的感情，15～60字\n- cf_abs：神父最后的话，整段告解的焦点。像赦免，又像宣判。克制、庄重、有余味，不说教，不堆宗教套话，15～50字\n- cf_penance：神父离开前留给 char 的补赎：一件具体、很小、却很难做到的事，和当前剧情有关，6～25字\n- cf_last：神父离开后 char 在群里发的最后一句，没有人回，像自言自语，6～15字\n- wx_name：char 微信里给 user 的备注名，只有自己会看到的那种，10字以内\n- wx_last_time：user 发给 char 的最后一条消息的时间，按微信格式，例如 11月3日 晚上23:12\n- wx_last：user 发给 char 的最后一条消息：很普通，已经过去一段时间了，符合 user 在对话里的说话方式，2～20字\n- wx_time：char 发出这篇小作文的时间，按微信格式，例如 凌晨2:47 或 昨天 凌晨2:47\n- wx_essay：char 发给 user、却因为红色感叹号没被收到的一篇小作文。这是 char 毫无保留的时刻：真挚、带点笨拙，像一口气打完的。禁止敷衍重复或单纯复读，形式上句与句之间多用两个空格隔开，少用标点，感情要深。语感参考，只取语气，严禁照抄其中任何一句：我们也许会吵架  也许会冷战  但是既然走在一起了  我想好好对待这段感情  其实我远比你想象中更需要你。内容必须来自当前剧情和两人之间具体发生过的事，保留 char 自己的用词习惯。两人还没在一起时，就写成没说出口的喜欢。嘴硬的人写到一半也会别扭。150～300字\n- wx_tip：红色感叹号下方的灰色系统提示，按剧情从以下三句中选一句原样输出：消息已发出，但被对方拒收了。／对方开启了朋友验证，你还不是他（她）朋友。请先发送朋友验证请求，对方验证通过后，才能聊天。／当前网络不可用，请检查你的网络设置。\n- wx_draft：发送失败之后，char 又在输入框里打了半句、停在那里没有发出去的话，2～20字\n- srch_now：char 此刻正在推特搜索框里打、还没按搜索的半句话，会暴露心事，2～16字\n- sg1：搜索框根据 srch_now 联想出的第1条搜索建议：以 srch_now 开头补全成一句，像真实的联想词，20字以内\n- sg2：第2条搜索建议，要求同上，不和第1条重复\n- sg3：第3条搜索建议，要求同上，三条里最让人难受的一条\n- srch_acc_name：搜索框联想出的匹配账号，也就是 user 的推特昵称，按 user 的人设来起，10字以内\n- srch_acc_handle：该账号的用户名，@开头，只用英文、数字、下划线，15个字符以内\n- srch_acc_rel：这个账号和 char 小号的关系，按剧情从以下选一个原样输出：关注了你／你关注了TA／互相关注／你已屏蔽此账号／此账号已屏蔽你／你已将此账号静音\n- srch1：char 最近一次搜过的东西，会暴露 char 的心事，18字以内\n- srch2：更早一次的搜索记录，要求同上，不和上一条重复\n- srch3：再早一次的搜索记录，要求同上\n- srch4：最早的一条搜索记录，要求同上。四条从近到远排列，连起来看像一个人私密的搜索记录\n- dc_note：停用页顶部的一行系统小字，冷淡地记下 char 在这个页面留下的痕迹，每轮换一个角度：本月打开此页面的次数、上次打开是什么时候、这次已经停留了多久、上次取消停用的时间等，用系统提示的口吻，例如 这是你本月第 7 次打开此页面，20字以内\n- dc_l1：停用后会一起消失、char 舍不得的第一样东西，从小号里真实会有的东西里选：某条推文、一张图、草稿箱、书签、私信、置顶、喜欢过的内容、关注列表里的某个账号、某段时间的记录等，具体到数字或细节，8～28字\n- dc_l2：第二样，要求同上，和第一样不是同一类东西\n- dc_l3：第三样，要求同上，三样里最舍不得的，和 user 有关但不点名\n- dc_reason：停用原因选了其他之后，char 在原因框里亲手打下的那句话。按 char 的性格来，带有真心，可以问一个一直想问 user 的问题或暴露自己此刻隐藏最深的负面想法等，6～30字\n- dc_end：char 这一次的最终操作，一句冷淡的系统式陈述，写清时间和动作，结果都是没有真的停用。每轮换一种方式：点了返回、在确认弹窗点了取消、停在密码输入页没有继续、切到了别的应用、锁了屏、手机没电关机等，例如 你在 02:58 点了返回。6～22字\n\n输出形如：{\"t\":\"xinsheng\",\"tw_name\":\"…\",\"tw_handle\":\"…\", … ,\"dc_end\":\"…\"}，全部键名照上面的写法，一个不少。";
 
   (function hookFetch() {
     if (!window.fetch || window.__v49fetch) return;
@@ -10935,6 +11004,350 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     extract: extract,
     version: 'v50'
   };
+})();
+</script>
+
+<script id="v51-js">
+/* ===== v51 行为补丁 =====
+ * 1) 引用条移到回复文字上面（气泡内顶部）
+ * 2) 非简体中文的句子：点句子在下面展开简体译文，再点收起
+ * 3) 私人页面（点对方头像）改成小弹窗
+ * 4) 生图失败 → SVG 文字卡，点开看描述；图片双击/长按保存全部去掉
+ * 5) 回复正文里的 [照片：…]、[zh]…[/zh]、[thoughts…]、[quote]…[/quote]、尾声 JSON 全部剥离
+ */
+(function () {
+  'use strict';
+
+  var KEY = 'airp_chat_contacts_v33';
+  var XSKEY = 'airp_xs_v51';
+
+  function xsMap() {
+    try { var o = JSON.parse(localStorage.getItem(XSKEY) || '{}'); return o && typeof o === 'object' ? o : {}; }
+    catch (e) { return {}; }
+  }
+  function xsPut(cid, obj) {
+    if (!cid) return;
+    var m = xsMap();
+    m[cid] = obj;
+    try { localStorage.setItem(XSKEY, JSON.stringify(m)); } catch (e) { }
+  }
+  function xsGet(cid) { return cid ? (xsMap()[cid] || null) : null; }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function roomEl() { return document.querySelector('.v38-room'); }
+  function ridNow() {
+    var r = roomEl();
+    var id = r ? r.getAttribute('data-id') : null;
+    if (id) return id;
+    try { if (typeof window.__v40cid !== 'undefined' && window.__v40cid) return window.__v40cid; } catch (e) { }
+    return null;
+  }
+  function arr() {
+    try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; }
+    catch (e) { return []; }
+  }
+  function contactById(id) {
+    if (!id) return null;
+    var a = arr();
+    for (var i = 0; i < a.length; i++) if (a[i] && a[i].id === id) return a[i];
+    return null;
+  }
+  function saveContact(c) {
+    var a = arr();
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] && a[i].id === c.id) { a[i] = c; try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) { } return true; }
+    }
+    return false;
+  }
+
+  /* ---------------- 剥标记 ---------------- */
+  var ZH_LIST = [];
+  window.__v51zhList = ZH_LIST;
+
+  function findEnd(s, start) {
+    var depth = 0, inStr = false, escd = false, i, ch;
+    for (i = start; i < s.length; i++) {
+      ch = s.charAt(i);
+      if (inStr) {
+        if (escd) { escd = false; continue; }
+        if (ch === '\\') { escd = true; continue; }
+        if (ch === '"') inStr = false;
+        continue;
+      }
+      if (ch === '"') { inStr = true; continue; }
+      if (ch === '{') depth++;
+      else if (ch === '}') { depth--; if (depth === 0) return i; }
+    }
+    return -1;
+  }
+
+  function cutJson(s) {
+    var i = s.search(/\{\s*"t"\s*:\s*"xinsheng"/);
+    if (i < 0) {
+      var j = s.search(/"t"\s*:\s*"xinsheng"/);
+      if (j >= 0) { var k = s.lastIndexOf('{', j); if (k >= 0) i = k; }
+    }
+    if (i < 0) return { text: s, xs: null };
+    var end = findEnd(s, i);
+    if (end < 0) return { text: s, xs: null };
+    var obj = null;
+    try { obj = JSON.parse(s.slice(i, end + 1)); } catch (e) { obj = null; }
+    if (!obj || !obj.t) return { text: s, xs: null };
+    var before = s.slice(0, i).replace(/```[a-zA-Z]*\s*$/, '').replace(/[ \t]+$/, '');
+    var after = s.slice(end + 1).replace(/^\s*```/, '');
+    return { text: (before + after).trim(), xs: obj };
+  }
+
+  /* 图片场景描述 */
+  function sceneOf(s) {
+    var m;
+    m = /\[\s*(?:照片|图片|自拍)\s*[：:]\s*([^\]\n]{2,200})\]/.exec(s);
+    if (m) return { scene: m[1].trim(), hit: m[0] };
+    m = /[（(]\s*(?:照片|图片|自拍)\s*[：:]\s*([^）)\n]{2,200})[）)]/.exec(s);
+    if (m) return { scene: m[1].trim(), hit: m[0] };
+    m = /(?:发来|发了|附上|送上|给你看|拍到|传来)[^（(]{0,10}(?:照片|图片|自拍)[：:]\s*([^）)\]\n]+)/.exec(s);
+    if (m) return { scene: m[1].trim(), hit: m[0] };
+    m = /(?:发来|发了|附上|送上|给你看|拍到|传来)[^（(]{0,10}(?:照片|图片|自拍)[，,]\s*([^。\n]{2,200})/.exec(s);
+    if (m) return { scene: m[1].trim(), hit: m[0] };
+    return { scene: '', hit: '' };
+  }
+
+  window.__v51imgScene = function (txt) { return sceneOf(String(txt || '')).scene; };
+
+  window.__v51clean = function (raw) {
+    var s = String(raw == null ? '' : raw);
+    var th = '', q = '', scene = '';
+    var m;
+
+    m = /\[thoughts\s+voice="([\s\S]*?)"[^\]]*\]/i.exec(s);
+    if (m) { th = m[1].trim(); s = s.replace(m[0], ''); }
+
+    m = /\[quote[^\]]*\]([\s\S]*?)\[\/quote\]/i.exec(s);
+    if (m) { q = m[1].trim(); s = s.replace(m[0], ''); }
+    s = s.replace(/\[\/?\s*(?:quote|thoughts)[^\]]*\]/gi, '');
+
+    var sc = sceneOf(s);
+    if (sc.scene) { scene = sc.scene; s = s.replace(sc.hit, ''); }
+
+    ZH_LIST.length = 0;
+    s = s.replace(/[ \t]*\n?[ \t]*\[zh\]([\s\S]*?)\[\/zh\]/gi, function (_, z) {
+      ZH_LIST.push(String(z == null ? '' : z).trim());
+      return '\u0001' + (ZH_LIST.length - 1) + '\u0001';
+    });
+
+    var jr = cutJson(s);
+    s = jr.text;
+    var cid = ridNow();
+    var box = xsGet(cid) || {};
+    if (jr.xs) {
+      jr.xs.__at = Date.now();
+      box.xs = jr.xs;
+      var c = contactById(cid);
+      if (c) { c.xs = jr.xs; saveContact(c); }
+    }
+    if (th) {
+      box.thoughts = { voice: th, at: Date.now() };
+      var c2 = contactById(cid);
+      if (c2) { c2.thoughts = box.thoughts; saveContact(c2); }
+    }
+    if (cid && (jr.xs || th)) xsPut(cid, box);
+
+    s = s.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    return {
+      text: s,
+      quote: q ? { who: 'me', name: '我', text: q } : null,
+      thoughts: th,
+      scene: scene
+    };
+  };
+
+  /* 一句里取出译文 */
+  window.__v51zhsplit = function (s) {
+    var txt = String(s == null ? '' : s);
+    var zh = '';
+    txt = txt.replace(/\u0001(\d+)\u0001/g, function (_, n) {
+      var v = ZH_LIST[Number(n)];
+      if (v) zh = zh ? (zh + ' ' + v) : v;
+      return '';
+    });
+    return { text: txt.replace(/\s{2,}/g, ' ').trim(), zh: zh.trim() };
+  };
+
+  /* ---------------- 引用位置：气泡内顶部 ---------------- */
+  function moveQuotes() {
+    var box = document.getElementById('v38Msgs');
+    if (!box) return;
+    var rows = box.querySelectorAll('.message-container');
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i];
+      var qd = row.querySelector('.v46-quote');
+      var bub = row.querySelector('.message-bubble');
+      if (!qd || !bub) continue;
+      if (qd.parentNode === bub) {
+        if (bub.firstElementChild !== qd) bub.insertBefore(qd, bub.firstElementChild);
+        continue;
+      }
+      bub.insertBefore(qd, bub.firstElementChild);
+    }
+  }
+
+  /* ---------------- 译文块 ---------------- */
+  function paintZh() {
+    var box = document.getElementById('v38Msgs');
+    var c = contactById(ridNow());
+    if (!box || !c || !Array.isArray(c.msgs)) return;
+    var rows = box.querySelectorAll('.message-container');
+    for (var i = 0; i < rows.length && i < c.msgs.length; i++) {
+      var m = c.msgs[i];
+      if (!m || m.who !== 'ta' || !m.zh) continue;
+      var bub = rows[i].querySelector('.message-bubble');
+      if (!bub) continue;
+      var el = bub.querySelector('.v51-zh');
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'v51-zh';
+        bub.appendChild(el);
+      }
+      if (el.textContent !== m.zh) el.textContent = m.zh;
+      rows[i].setAttribute('data-v51zh', '1');
+    }
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (document.querySelector('#v38Msgs .message-container.multi')) return;
+    var row = t.closest('#v38Msgs .message-container');
+    if (!row || !row.getAttribute('data-v51zh')) return;
+    if (t.closest('.v46-quote') || t.closest('img') || t.closest('.v51-tcard')) return;
+    row.classList.toggle('showzh');
+  }, false);
+
+  /* ---------------- 生图失败的文字卡 ---------------- */
+  function tcardSVG() {
+    return '<svg viewBox="0 0 170 170" xmlns="http://www.w3.org/2000/svg">'
+      + '<defs><linearGradient id="v51g" x1="0" y1="0" x2="1" y2="1">'
+      + '<stop offset="0" stop-color="#1b1b1d"/><stop offset="1" stop-color="#0a0a0b"/></linearGradient></defs>'
+      + '<rect width="170" height="170" fill="url(#v51g)"/>'
+      + '<rect x="46" y="44" width="78" height="66" rx="7" fill="none" stroke="#5a5a5e" stroke-width="1.6"/>'
+      + '<circle cx="66" cy="64" r="4.4" fill="none" stroke="#5a5a5e" stroke-width="1.6"/>'
+      + '<path d="M50 100l18-18 13 13 10-9 29 26" fill="none" stroke="#5a5a5e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'
+      + '<text x="85" y="132" text-anchor="middle" font-size="11" fill="#6c6c70" font-family="-apple-system,PingFang SC,sans-serif">图片没有生成</text>'
+      + '</svg>';
+  }
+
+  function paintTCards() {
+    var box = document.getElementById('v38Msgs');
+    var c = contactById(ridNow());
+    if (!box || !c || !Array.isArray(c.msgs)) return;
+    var rows = box.querySelectorAll('.message-container');
+    for (var i = 0; i < rows.length && i < c.msgs.length; i++) {
+      var m = c.msgs[i];
+      if (!m || !m.textImg) continue;
+      var bub = rows[i].querySelector('.message-bubble');
+      if (!bub || bub.querySelector('.v51-tcard')) continue;
+      try { bub.classList.add('v41-bubimg'); } catch (e) { }
+      bub.innerHTML = '<div class="v51-tcard" data-v51t="' + encodeURIComponent(m.textImg.d || '') + '">' + tcardSVG() + '</div>';
+    }
+  }
+
+  function openTPop(desc) {
+    var old = document.getElementById('v51tpop');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var m = document.createElement('div');
+    m.id = 'v51tpop';
+    m.className = 'v51-tpop';
+    m.innerHTML = '<div class="in"><div class="t">这张图本来要画的东西</div><div class="c">'
+      + esc(desc || '（没有描述）') + '</div><div class="b"><button data-v51t="close">知道了</button></div></div>';
+    m.addEventListener('click', function (e) {
+      if (e.target === m || (e.target.getAttribute && e.target.getAttribute('data-v51t') === 'close')) {
+        if (m.parentNode) m.parentNode.removeChild(m);
+      }
+    });
+    document.body.appendChild(m);
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var card = t.closest('.v51-tcard');
+    if (!card) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+    var d = card.getAttribute('data-v51t') || '';
+    try { d = decodeURIComponent(d); } catch (err) { }
+    openTPop(d);
+  }, true);
+
+  /* ---------------- 旁白只留一条 ---------------- */
+  function oneNarr() {
+    var box = document.getElementById('v38Msgs');
+    if (!box) return;
+    var rows = box.querySelectorAll('.message-container.v44-narr, .message-container');
+    var lastNarr = null;
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (!r.classList.contains('v44-narr')) continue;
+      var txt = (r.querySelector('.v44-narr-in span') || {}).textContent || '';
+      if (lastNarr && txt && txt === lastNarr.__txt && r.previousElementSibling === lastNarr) {
+        r.parentNode.removeChild(r);
+        continue;
+      }
+      lastNarr = r;
+      lastNarr.__txt = txt;
+    }
+  }
+
+  /* ---------------- 私人页面：小弹窗 ---------------- */
+  function wrapPanel() {
+    var el = document.getElementById('v50xs');
+    if (!el) return;
+    if (el.querySelector('.v50-shell')) return;
+    var kids = el.children, has = false, i;
+    for (i = 0; i < kids.length; i++) if (kids[i].className === 'v50-shell') has = true;
+    if (has) return;
+    var shell = document.createElement('div');
+    shell.className = 'v50-shell';
+    while (el.firstChild) shell.appendChild(el.firstChild);
+    el.appendChild(shell);
+  }
+
+  document.addEventListener('click', function (e) {
+    var el = document.getElementById('v50xs');
+    if (!el || e.target !== el) return;
+    try { window.__v50.close(); } catch (err) { }
+  }, false);
+
+  /* ---------------- 调度 ---------------- */
+  function syncXs() {
+    var cid = ridNow();
+    if (!cid) return;
+    var box = xsGet(cid);
+    if (!box) return;
+    var c = contactById(cid);
+    if (!c) return;
+    var dirty = false;
+    if (box.xs && (!c.xs || (c.xs.__at || 0) < (box.xs.__at || 0))) { c.xs = box.xs; dirty = true; }
+    if (box.thoughts && !c.thoughts) { c.thoughts = box.thoughts; dirty = true; }
+    if (dirty) saveContact(c);
+  }
+
+  function tick() {
+    try { syncXs(); } catch (e) { }
+    try { wrapPanel(); } catch (e) { }
+    try { moveQuotes(); } catch (e) { }
+    try { paintZh(); } catch (e) { }
+    try { paintTCards(); } catch (e) { }
+    try { oneNarr(); } catch (e) { }
+  }
+  setInterval(tick, 600);
+  document.addEventListener('DOMContentLoaded', tick);
+  window.addEventListener('load', tick);
+
+  window.__v51 = { tick: tick, clean: window.__v51clean, version: 'v51' };
 })();
 </script>
 </body>
