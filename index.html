@@ -33,7 +33,7 @@
     'uniove_id_v48': 1,
     'uniove_id_av_v48': 1,
     'uniove_id_av256_v48': 1,
-    'airp_chat_contacts_v33': 1, 'airp_active_chat_v51': 1, 'airp_active_img_v51': 1, 'airp_xs_v51': 1
+    'airp_chat_contacts_v33': 1, 'airp_wb28_items': 1, 'airp_api_presets_v24': 1, 'airp_api_lock_v59': 1, 'airp_active_chat_v51': 1, 'airp_active_img_v51': 1, 'airp_xs_v51': 1
   };
 
   var P = null;
@@ -1048,7 +1048,7 @@ html.dark-mode .v53-qwrap .v46-quote{background:rgba(255,255,255,.11) !important
 #v38Msgs .message-container .message-bubble .v46-quote,
 #v38Msgs .message-container .message-bubble > .v46-quote { display: none !important; }
 </style>
-<meta name="uniove-version" content="v58">
+<meta name="uniove-version" content="v59">
 <style id="v55-css">
 /* ===== v55 样式 ===== */
 
@@ -1219,7 +1219,7 @@ html.dark-mode #v50xs .v52-pop .v52-dblist p{color:#2f2f2f}
 <section class="page" id="page-features"><div class="tiles">
 <button class="tile" data-open="工作台"><span class="tile-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M3.5 9.6h17M9.4 9.6v10.4"/></svg></span><span class="tile-t">工作台</span></button>
 <button class="tile" data-open="论坛"><span class="tile-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M20.6 7.2a2.1 2.1 0 0 0-2.1-2.1H5.5a2.1 2.1 0 0 0-2.1 2.1v7.6a2.1 2.1 0 0 0 2.1 2.1h1.9v3.3l4-3.3h7.1a2.1 2.1 0 0 0 2.1-2.1z"/><path d="M8.2 9.2h7.6M8.2 12.4h4.8"/></svg></span><span class="tile-t">论坛</span></button>
-<button class="tile" data-open="朋友圈"><span class="tile-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 3.6v5.2m0 6.4v5.2M3.6 12h5.2m6.4 0h5.2M6.1 6.1l3.7 3.7m4.4 4.4 3.7 3.7M17.9 6.1l-3.7 3.7m-4.4 4.4-3.7 3.7"/></svg></span><span class="tile-t">朋友圈</span></button>
+<button class="tile" data-open="朋友圈"><span class="tile-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 3.6v5.2m0 6.4v5.2M3.6 12h5.2m6.4 0h5.2M6.1 6.1l3.7 3.7m4.4 4.4 3.7 3.7M17.9 6.1l-3.7 3.7m-4.4 4.4-3.7 3.7"/></svg></span><span class="tile-t">日记</span></button>
 <button class="tile" data-open="小剧场"><span class="tile-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="m10.2 8.6 5.6 3.4-5.6 3.4z"/></svg></span><span class="tile-t">小剧场</span></button>
 <button class="tile" data-open="线下"><span class="tile-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M19 10.2c0 4.9-7 10.8-7 10.8S5 15.1 5 10.2a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10.2" r="2.2"/></svg></span><span class="tile-t">线下</span></button>
 </div></section>
@@ -2294,6 +2294,13 @@ function loadAll(){
 }
 function saveAll(){try{localStorage.setItem(STORE_API,JSON.stringify(store))}catch(e){}}
 function ensureActive(kind){
+  var arr0=store[kind]||[];
+  try{
+    var lk0=JSON.parse(localStorage.getItem('airp_api_lock_v59')||'{}')||{};
+    var lid=lk0[kind];
+    if(lid){var h0=false,q;for(q=0;q<arr0.length;q++)if(arr0[q].id===lid)h0=true;
+      if(h0){for(q=0;q<arr0.length;q++)arr0[q].active=(arr0[q].id===lid);return}}
+  }catch(e){}
   var arr=store[kind]||[],found=-1;
   for(var i=0;i<arr.length;i++){if(arr[i].active){if(found<0)found=i;else arr[i].active=false}}
   if(found<0&&arr.length)arr[0].active=true;
@@ -2376,13 +2383,14 @@ function hookTiles(){
 function cardHTML(p,kind){
   var on=!!p.active;
   var h='<div class="v24-card" data-kind="'+kind+'" data-id="'+esc(p.id)+'">';
-  h+='<span class="v24-card-name"><span class="v24-nm">'+esc(p.name||'未命名预设')+'</span></span>';
+  var _lk='';try{_lk=(JSON.parse(localStorage.getItem('airp_api_lock_v59')||'{}')||{})[kind]||''}catch(e){}
+  h+='<span class="v24-card-name"><span class="v24-nm">'+esc(p.name||'未命名预设')+'</span>'+(_lk===p.id?'<span class="v59-lock">已锁定</span>':'')+'</span>';
   h+='<span class="v24-line"><b>URL</b><span>'+esc(hostOf(p.url))+'</span></span>';
   h+='<span class="v24-line"><b>模型</b><span>'+esc(p.model?p.model.id:'未选择模型')+'</span></span>';
   h+='<span class="v24-use'+(on?'':' is-off')+'">'+esc(on?'使用情况：当前使用中':'使用情况：未使用')+'</span>';
   if(kind==='image'){h+='<span class="v24-line"><b>提示词</b><span>'+esc(promptName(p.promptId))+'</span></span>'}
   h+='<span class="v24-acts"><button class="v24-act" data-v24="edit" data-kind="'+kind+'" data-id="'+esc(p.id)+'">编辑</button>'
-    +'<button class="v24-act solid'+(on?' is-cur':'')+'" data-v24="switch" data-kind="'+kind+'" data-id="'+esc(p.id)+'">'+(on?'使用中':'切换')+'</button></span>';
+    +'<button class="v24-act solid'+(on?' is-cur':'')+'" data-v24="switch" data-kind="'+kind+'" data-id="'+esc(p.id)+'">'+(on?(_lk===p.id?'已锁定':'使用中'):'切换并锁定')+'</button></span>';
   return h+'</div>';
 }
 function switchPreset(kind,id){
@@ -2392,8 +2400,9 @@ function switchPreset(kind,id){
   for(var j=0;j<arr.length;j++)arr[j].active=(arr[j].id===id);
   saveAll();
   try{localStorage.setItem(kind==='image'?'airp_active_img_v51':'airp_active_chat_v51',id)}catch(e){}
+  try{var _lk=JSON.parse(localStorage.getItem('airp_api_lock_v59')||'{}')||{};_lk[kind]=id;localStorage.setItem('airp_api_lock_v59',JSON.stringify(_lk))}catch(e){}
   renderList(kind);
-  tmsg(kind==='image'?'生图已切到这个预设，已保存':'聊天已切到这个预设，已保存');
+  tmsg(kind==='image'?'生图已切到这个预设并锁定，不会自动切走':'聊天已切到这个预设并锁定，不会自动切走');
 }
 function renderList(kind){
   var box=$id(kind==='chat'?'v24ChatList':'v24ImgList');
@@ -2654,8 +2663,9 @@ function doSaveAndUse(){
   for(var i=0;i<arr.length;i++)arr[i].active=(arr[i].id===it.id);
   saveAll();
   try{localStorage.setItem(kind==='image'?'airp_active_img_v51':'airp_active_chat_v51',it.id)}catch(e){}
+  try{var _lk2=JSON.parse(localStorage.getItem('airp_api_lock_v59')||'{}')||{};_lk2[kind]=it.id;localStorage.setItem('airp_api_lock_v59',JSON.stringify(_lk2))}catch(e){}
   backToList(kind);
-  tmsg(kind==='image'?'已保存，生图就用它':'已保存，聊天就用它');
+  tmsg(kind==='image'?'已保存并锁定，生图就用它':'已保存并锁定，聊天就用它');
 }
 function doSaveAs(){
   snap('ed');
@@ -4741,6 +4751,7 @@ function pageHTML(){
 }
 function paint(){
   var p=$id('page-wb');if(!p)return;
+  if(!items.length){try{var _r=lsGet(KEY);var _a=JSON.parse(_r||'[]');if(Array.isArray(_a)&&_a.length){items=norm(_a)}}catch(e){}}
   lock++;
   p.innerHTML=pageHTML();
   setTimeout(function(){lock--},0);
@@ -4915,8 +4926,12 @@ function start(){
     collections:function(){return {local:collectionsOf('local'),global:collectionsOf('global')}},
     migrated:function(){return 0},
     purged:function(){return window.__v31Purged||0},
-    key:KEY
+    key:KEY,
+    reload:function(){try{load()}catch(e){}try{paint()}catch(e){}return items.length}
   };
+  try{
+    document.addEventListener('airp:dbready',function(){setTimeout(function(){try{load();paint()}catch(e){}},50)});
+  }catch(e){}
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
@@ -6260,7 +6275,7 @@ function renderProfile(){
           +'<i class="v40-arrow">›</i></div></div>'
       +'</div>'
       +'<div class="v40-sec">'
-        +'<div class="v40-row" data-v40="moments"><span>朋友圈</span><div class="v40-right">'
+        +'<div class="v40-row" data-v40="moments"><span>日记</span><div class="v40-right">'
           +(thumb?'<span class="v40-thumb"><img src="'+esc(thumb)+'" alt=""></span>':'')
           +'<i class="v40-arrow">›</i></div></div>'
       +'</div>'
@@ -6514,7 +6529,7 @@ document.addEventListener('click',function(e){
     if(act==='checkin')toast('已向'+nm2+'发起查岗');
     return;
   }
-  if(act==='moments'){e.preventDefault();renderMoments();show('v40Moments');return}
+  if(act==='moments'){e.preventDefault();if(window.__v59diary){window.__v59diary.open(c&&c.id);return}renderMoments();show('v40Moments');return}
   if(act==='post'){
     e.preventDefault();
     if(!c)return;
@@ -12411,7 +12426,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
       if (m1) t = String(m1[1]).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
     }
     if (!t) t = '未命名';
-    if (t.length > 20) t = t.slice(0, 20);
+    if (t.length > 26) t = t.slice(0, 26);
     return t + '.html';
   }
   function hSize(code) {
@@ -12998,6 +13013,820 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
       }
     });
   };
+})();
+
+</script>
+<style id="v59-css">
+/* ===== v59 样式 ===== */
+
+/* ---- 1) 气泡 13px、加粗一点点 ---- */
+.message-bubble,
+#v38Msgs .message-container .message-bubble {
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 1.5 !important;
+  padding: 8px 11px !important;
+  max-width: 70% !important;
+  letter-spacing: .01em !important;
+}
+#v38Msgs .message-container .message-bubble.v55-long {
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 1.5 !important;
+  max-width: 70% !important;
+}
+
+/* ---- 2) HTML 文件卡：名字可两行，卡片收窄与列表卡片统一 ---- */
+#v38Msgs .message-container .message-bubble.v58-cardonly,
+#v38Msgs .message-container.sent .message-bubble.v58-cardonly,
+#v38Msgs .message-container.received .message-bubble.v58-cardonly {
+  max-width: 70% !important;
+  min-width: 0 !important;
+}
+#v38Msgs .message-container .message-bubble.v58-cardonly .v56-hcard,
+#v38Msgs .message-container.sent .message-bubble.v58-cardonly .v56-hcard,
+#v38Msgs .message-container.received .message-bubble.v58-cardonly .v56-hcard {
+  padding: 10px 10px 10px 12px !important;
+  gap: 10px !important;
+  border-radius: 8px !important;
+}
+#v38Msgs .message-bubble.v58-cardonly .v56-hcard {
+  padding: 10px 10px 10px 12px;
+  gap: 10px;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .07);
+}
+#v38Msgs .v56-hc-n {
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2 !important;
+  -webkit-box-orient: vertical !important;
+  white-space: normal !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis;
+  word-break: break-word !important;
+  overflow-wrap: break-word !important;
+  line-height: 1.34 !important;
+  font-size: 14px !important;
+  max-width: 100% !important;
+}
+#v38Msgs .v56-hc-s { margin-top: 5px !important; font-size: 11.5px !important; }
+#v38Msgs .v56-hc-ic { width: 42px !important; height: 50px !important; border-radius: 8px !important; }
+#v38Msgs .v56-hc-ic svg { width: 24px !important; height: 24px !important; }
+
+/* ---- 3) 预设锁定标记 ---- */
+.v59-lock {
+  display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px;
+  font-size: 10.5px; line-height: 16px; color: #0a7d4f; background: rgba(10, 125, 79, .1);
+  letter-spacing: .04em; vertical-align: middle;
+}
+
+/* ===== 4) 日记面板 ===== */
+#v59d {
+  position: fixed; inset: 0; z-index: 99970; background: #fff;
+  display: flex; flex-direction: column;
+  opacity: 0; transform: translateX(12px);
+  transition: opacity .18s ease, transform .2s cubic-bezier(.2, .7, .2, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+#v59d.show { opacity: 1; transform: none; }
+#v59d .v59d-head {
+  flex: 0 0 auto; height: 52px; display: flex; align-items: center; gap: 8px;
+  padding: 0 8px; padding-top: env(safe-area-inset-top);
+  border-bottom: 1px solid #ededed; background: #fff;
+}
+#v59d .v59d-back {
+  width: 38px; height: 38px; border: 0; background: transparent; color: #111;
+  display: grid; place-items: center; padding: 0; border-radius: 8px;
+}
+#v59d .v59d-back svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+#v59d .v59d-title { flex: 1; text-align: center; font-size: 16px; font-weight: 600; color: #111; letter-spacing: .04em; }
+#v59d .v59d-write {
+  min-width: 44px; height: 32px; border: 0; border-radius: 8px; padding: 0 11px;
+  background: #f2f3f5; color: #333; font-size: 12.5px; font-family: inherit;
+}
+#v59d .v59d-write:active { background: #e8eaee; }
+#v59d .v59d-body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #f7f8fa; }
+
+#v59d .v59d-cover {
+  padding: 16px 18px 14px; background: #fff; display: flex; align-items: center; gap: 11px;
+  border-bottom: 1px solid #f0f0f0;
+}
+#v59d .v59d-cover .av { width: 46px; height: 46px; border-radius: 6px; overflow: hidden; flex: 0 0 auto; background: #2a2d33; }
+#v59d .v59d-cover .av img, #v59d .v59d-cover .av svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+#v59d .v59d-cover .nm { flex: 1; min-width: 0; }
+#v59d .v59d-cover .nm b { display: block; font-size: 15px; color: #111; font-weight: 600; }
+#v59d .v59d-cover .nm span { display: block; margin-top: 4px; font-size: 11.5px; color: #a0a0a0; }
+#v59d .v59d-cover .cnt { font-size: 11.5px; color: #b0b0b0; }
+
+#v59d .v59d-day { padding: 12px 12px 2px; }
+#v59d .v59d-dt {
+  font-size: 12px; color: #8b8f99; letter-spacing: .06em; padding: 0 6px 8px;
+  display: flex; align-items: center; gap: 8px;
+}
+#v59d .v59d-dt:after { content: ""; flex: 1; height: 1px; background: #e9ebef; }
+
+#v59d .v59d-row {
+  display: flex; gap: 11px; padding: 12px 13px; background: #fff; border-radius: 10px;
+  margin: 0 0 8px; box-shadow: 0 1px 2px rgba(17, 20, 26, .04);
+}
+#v59d .v59d-row:active { background: #fafbfc; }
+#v59d .v59d-date { flex: 0 0 46px; text-align: left; padding-top: 1px; }
+#v59d .v59d-date b { display: block; font-size: 14px; font-weight: 600; color: #111; letter-spacing: -.02em; }
+#v59d .v59d-date span { display: block; margin-top: 3px; font-size: 10.5px; color: #a8adb6; }
+#v59d .v59d-main { flex: 1; min-width: 0; }
+#v59d .v59d-top { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
+#v59d .v59d-cat {
+  font-size: 10.5px; line-height: 17px; padding: 0 6px; border-radius: 4px; letter-spacing: .04em;
+  background: #eef1f6; color: #5b6473;
+}
+#v59d .v59d-cat.c-diary { background: #eaf1ff; color: #2b6ee8; }
+#v59d .v59d-cat.c-babble { background: #eef7ef; color: #2e8b57; }
+#v59d .v59d-cat.c-grudge { background: #fdf0e8; color: #c0703a; }
+#v59d .v59d-cat.c-hate { background: #fceceb; color: #c04a42; }
+#v59d .v59d-cat.c-secret { background: #f3eefb; color: #7a5bbd; }
+#v59d .v59d-txt {
+  font-size: 13.5px; line-height: 1.62; color: #222; word-break: break-word;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+#v59d .v59d-meta { margin-top: 7px; display: flex; align-items: center; gap: 12px; font-size: 11.5px; color: #9aa0aa; }
+#v59d .v59d-meta i { font-style: normal; }
+#v59d .v59d-meta .liked { color: #e0565b; }
+
+#v59d .v59d-empty { padding: 60px 24px; text-align: center; color: #98a0ac; font-size: 13px; line-height: 1.9; }
+#v59d .v59d-empty button {
+  margin-top: 14px; height: 38px; padding: 0 18px; border: 0; border-radius: 9px;
+  background: #111; color: #fff; font-size: 13px; font-family: inherit;
+}
+#v59d .v59d-loading { padding: 50px 24px; text-align: center; color: #8b93a1; font-size: 13px; }
+#v59d .v59d-loading i {
+  display: inline-block; width: 13px; height: 13px; margin-right: 7px; border-radius: 50%;
+  border: 1.6px solid #cfd5df; border-top-color: #2b6ee8; vertical-align: -2px;
+  animation: v59spin .8s linear infinite;
+}
+@keyframes v59spin { to { transform: rotate(360deg); } }
+
+#v59d .v59d-detail { padding: 15px 16px calc(20px + env(safe-area-inset-bottom)); background: #fff; min-height: 100%; }
+#v59d .v59d-dhead { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #9aa0aa; margin-bottom: 12px; }
+#v59d .v59d-full { font-size: 14.5px; line-height: 1.85; color: #1c2026; word-break: break-word; letter-spacing: .01em; }
+#v59d .v59d-full del { color: #a8adb6; }
+#v59d .v59d-full em { font-style: italic; color: #4a5261; }
+#v59d .v59d-full mark { background: #fff3c4; color: #3d3320; padding: 0 2px; border-radius: 3px; }
+#v59d .v59d-full .v59d-q {
+  display: block; margin: 10px 0; padding: 9px 12px; border-left: 2.5px solid #d6dbe4;
+  background: #f7f8fa; color: #4d5563; border-radius: 0 8px 8px 0; font-size: 13.5px;
+}
+#v59d .v59d-acts { margin-top: 18px; display: flex; gap: 10px; }
+#v59d .v59d-acts button {
+  flex: 1; height: 40px; border: 1px solid #e6e8ec; border-radius: 9px; background: #fff;
+  color: #333; font-size: 13px; font-family: inherit;
+}
+#v59d .v59d-acts button.on { color: #e0565b; border-color: #f3d3d4; background: #fef6f6; }
+#v59d .v59d-cmts { margin-top: 16px; background: #f7f8fa; border-radius: 10px; padding: 11px 12px; }
+#v59d .v59d-cmts .t { font-size: 11.5px; color: #9aa0aa; letter-spacing: .06em; margin-bottom: 7px; }
+#v59d .v59d-cmt { font-size: 13px; line-height: 1.62; color: #23272e; margin-bottom: 6px; word-break: break-word; }
+#v59d .v59d-cmt b { color: #2b6ee8; font-weight: 600; }
+#v59d .v59d-cmt:last-child { margin-bottom: 0; }
+#v59d .v59d-cin { margin-top: 12px; display: flex; gap: 8px; }
+#v59d .v59d-cin input {
+  flex: 1; min-width: 0; height: 40px; border: 1px solid #e6e8ec; border-radius: 9px;
+  padding: 0 12px; font-size: 13px; font-family: inherit; color: #111; background: #fff;
+}
+#v59d .v59d-cin button {
+  flex: 0 0 auto; height: 40px; padding: 0 15px; border: 0; border-radius: 9px;
+  background: #07c160; color: #fff; font-size: 13px; font-family: inherit;
+}
+
+#v59d .v59d-pick { padding: 14px 12px; }
+#v59d .v59d-pr {
+  display: flex; align-items: center; gap: 11px; padding: 12px 13px; background: #fff;
+  border-radius: 10px; margin-bottom: 8px; box-shadow: 0 1px 2px rgba(17, 20, 26, .04);
+}
+#v59d .v59d-pr .av { width: 40px; height: 40px; border-radius: 6px; overflow: hidden; background: #2a2d33; flex: 0 0 auto; }
+#v59d .v59d-pr .av img, #v59d .v59d-pr .av svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+#v59d .v59d-pr .nm { flex: 1; min-width: 0; font-size: 14.5px; color: #111; }
+#v59d .v59d-pr .cnt { font-size: 11.5px; color: #a8adb6; }
+
+</style>
+<script id="v59-js">
+(function () {
+  'use strict';
+
+  var V = 'v59';
+  var KEY_LOCK = 'airp_api_lock_v59';
+  var KEY_WB = 'airp_wb28_items';
+  var CATS = [
+    { v: 'diary', t: '日记' },
+    { v: 'babble', t: '碎碎念' },
+    { v: 'grudge', t: '记仇' },
+    { v: 'hate', t: '讨厌' },
+    { v: 'secret', t: '隐秘' }
+  ];
+
+  function $(i) { return document.getElementById(i); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function parseJ(s) { try { var o = JSON.parse(s || 'null'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+  function toast(t) {
+    try { if (typeof window.toast === 'function') { window.toast(t); return; } } catch (e) { }
+    try { if (typeof window.tmsg === 'function') { window.tmsg(t); return; } } catch (e) { }
+  }
+  function myNick() {
+    try { if (typeof window.myNick === 'function') { var n = window.myNick(); if (n) return String(n); } } catch (e) { }
+    var d = parseJ(localStorage.getItem('uniove_id_v48'));
+    return String(d.nick || d.name || '我');
+  }
+  function api33() { try { return window.__v33 || null; } catch (e) { return null; } }
+  function myContacts() { var a = api33(); try { return a && a.contacts ? a.contacts() : []; } catch (e) { return []; } }
+  function getC(id) { var a = api33(); try { return a && a.get ? a.get(id) : null; } catch (e) { return null; } }
+  function saveC() { var a = api33(); try { if (a && a.save) a.save(); } catch (e) { } }
+  function dispName(c) {
+    if (!c) return '对方';
+    return String(c.remark || c.nickname || c.name || '对方');
+  }
+
+  /* ============ 1) 世界书：数据库就绪后重新读取并重画 ============ */
+  (function wbHeal() {
+    function heal() {
+      var m = window.__v31;
+      if (!m) return;
+      var cur = [];
+      try { cur = m.items ? m.items() : []; } catch (e) { cur = []; }
+      var raw = null;
+      try { raw = localStorage.getItem(KEY_WB); } catch (e) { raw = null; }
+      var disk = [];
+      try { disk = JSON.parse(raw || '[]') || []; } catch (e) { disk = []; }
+      if (!Array.isArray(disk) || !disk.length) return;
+      var mismatch = disk.length > cur.length;
+      if (mismatch) {
+        m.reload();
+        var page = $('page-wb');
+        if (page && page.classList && page.classList.contains('is-on')) { /* 已由 reload 内 paint 处理 */ }
+      }
+    }
+    try {
+      document.addEventListener('airp:dbready', function () { setTimeout(heal, 60); setTimeout(heal, 650); });
+      window.addEventListener('pageshow', function () { setTimeout(heal, 120); });
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') setTimeout(heal, 120);
+      });
+      document.addEventListener('DOMContentLoaded', function () { setTimeout(heal, 300); });
+    } catch (e) { }
+  })();
+
+  /* ============ 2) 聊天 API 锁定 ============ */
+  (function apiLock() {
+    function locks() { return parseJ(localStorage.getItem(KEY_LOCK)); }
+    function setLock(kind, id) { var o = locks(); o[kind] = id; try { localStorage.setItem(KEY_LOCK, JSON.stringify(o)); } catch (e) { } }
+    function apply() {
+      var o = locks();
+      if (!o.chat && !o.image) return;
+      var data = parseJ(localStorage.getItem('airp_api_presets_v24'));
+      var changed = false;
+      ['chat', 'image'].forEach(function (kind) {
+        var id = o[kind];
+        if (!id) return;
+        try { localStorage.setItem(kind === 'image' ? 'airp_active_img_v51' : 'airp_active_chat_v51', id); } catch (e) { }
+        var arr = Array.isArray(data[kind]) ? data[kind] : [];
+        var hit = false, i;
+        for (i = 0; i < arr.length; i++) if (arr[i] && arr[i].id === id) hit = true;
+        if (!hit) return;
+        for (i = 0; i < arr.length; i++) {
+          var want = arr[i].id === id;
+          if (!!arr[i].active !== want) { arr[i].active = want; changed = true; }
+        }
+      });
+      if (changed) {
+        try { localStorage.setItem('airp_api_presets_v24', JSON.stringify(data)); } catch (e) { }
+      }
+    }
+    window.__v59lock = {
+      get: locks,
+      set: setLock,
+      apply: apply
+    };
+    try {
+      document.addEventListener('airp:dbready', function () { setTimeout(apply, 80); });
+      document.addEventListener('DOMContentLoaded', function () { setTimeout(apply, 200); });
+      window.addEventListener('pageshow', function () { setTimeout(apply, 120); });
+      setInterval(apply, 2500);
+    } catch (e) { }
+  })();
+
+  /* ============ 3) 日记 ============ */
+  var DK = '';          /* 当前日记所属联系人 */
+  var VIEW = 'list';    /* list | detail */
+  var OPEN_ID = '';     /* 详情条目 id */
+  var BUSY = false;
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function dateStr(d) { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function hm(ts) { var d = new Date(ts || Date.now()); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function md(ts) { var d = new Date(ts || Date.now()); return (d.getMonth() + 1) + '-' + d.getDate(); }
+  function dayLabel(ds) {
+    var t = dateStr();
+    var y = dateStr(new Date(Date.now() - 86400000));
+    var p = ds.split('-');
+    var lab = parseInt(p[1], 10) + '月' + parseInt(p[2], 10) + '日';
+    if (ds === t) return '今天 · ' + lab;
+    if (ds === y) return '昨天 · ' + lab;
+    var d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+    var wk = '日一二三四五六'.charAt(d.getDay());
+    return lab + ' 周' + wk;
+  }
+  function catOf(v) {
+    for (var i = 0; i < CATS.length; i++) if (CATS[i].v === v) return CATS[i];
+    return CATS[0];
+  }
+  function entries(c) {
+    if (!c) return [];
+    if (!Array.isArray(c.diary)) c.diary = [];
+    return c.diary;
+  }
+  function migrate(c) {
+    if (!c) return;
+    if (!Array.isArray(c.diary)) c.diary = [];
+    if (c.diary.length) return;
+    var old = Array.isArray(c.moments) ? c.moments : [];
+    if (!old.length) return;
+    old.forEach(function (m) {
+      c.diary.push({
+        id: 'd' + (m.id || Date.now()) + Math.random().toString(36).slice(2, 5),
+        cat: 'babble',
+        text: String(m.text || ''),
+        img: String(m.img || ''),
+        at: Number(m.at || Date.now()),
+        date: dateStr(new Date(Number(m.at || Date.now()))),
+        likes: { me: false, ta: false },
+        cmts: [],
+        seen: false
+      });
+    });
+    saveC();
+  }
+
+  function fmtText(t) {
+    var s = esc(t);
+    s = s.replace(/\[quote\]([\s\S]*?)\[\/quote\]/gi, '<span class="v59d-q">「$1」</span>');
+    s = s.replace(/~~([\s\S]+?)~~/g, '<del>$1</del>');
+    s = s.replace(/==([^=\n]+)==/g, '<mark>$1</mark>');
+    s = s.replace(/(^|[\s。，！？；：、）】])\*([^*\n]{1,80})\*/g, '$1<em>$2</em>');
+    s = s.replace(/\n/g, '<br>');
+    return s;
+  }
+  function plain(t) {
+    return String(t || '')
+      .replace(/\[quote\]([\s\S]*?)\[\/quote\]/gi, '「$1」')
+      .replace(/~~([\s\S]+?)~~/g, '$1')
+      .replace(/==([^=\n]+)==/g, '$1')
+      .replace(/\*/g, '')
+      .replace(/\s+/g, ' ');
+  }
+
+  /* ---- API 调用（复用已锁定聊天预设） ---- */
+  function apiCfg() {
+    var d = parseJ(localStorage.getItem('airp_api_presets_v24'));
+    var a = Array.isArray(d.chat) ? d.chat : [];
+    if (!a.length) return null;
+    var want = '';
+    try { want = localStorage.getItem('airp_active_chat_v51') || ''; } catch (e) { want = ''; }
+    var lk = parseJ(localStorage.getItem(KEY_LOCK));
+    if (lk.chat) want = lk.chat;
+    var p = null, i;
+    if (want) for (i = 0; i < a.length; i++) if (a[i] && a[i].id === want) { p = a[i]; break; }
+    if (!p) for (i = 0; i < a.length; i++) if (a[i] && a[i].active) { p = a[i]; break; }
+    if (!p) p = a[0];
+    if (!p || !p.url || !p.key) return null;
+    var mid = (p.model && p.model.id) || '';
+    if (!mid && Array.isArray(p.models) && p.models[0]) mid = (p.models[0].id || p.models[0]);
+    if (!mid) return null;
+    return { url: String(p.url), key: String(p.key), model: String(mid) };
+  }
+  function callApi(sys, user) {
+    var cfg = apiCfg();
+    if (!cfg) return Promise.reject(new Error('没有可用的聊天 API，请先去「更多 → 聊天 API」切换一个预设'));
+    var url = cfg.url.replace(/\/+$/, '');
+    if (!/\/chat\/completions$/.test(url)) url += '/chat/completions';
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cfg.key },
+      body: JSON.stringify({
+        model: cfg.model,
+        messages: [{ role: 'system', content: sys }, { role: 'user', content: user }],
+        temperature: 0.92
+      })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('接口返回 ' + r.status);
+      return r.json();
+    }).then(function (d) {
+      var t = '';
+      try { t = d.choices[0].message.content || ''; } catch (e) { t = ''; }
+      if (!t) throw new Error('接口没有返回内容');
+      return String(t);
+    });
+  }
+
+  function recentChat(c) {
+    var ms = Array.isArray(c.msgs) ? c.msgs.slice(-36) : [];
+    var out = [];
+    ms.forEach(function (m) {
+      if (!m) return;
+      if (m.img && !m.text) { out.push((m.who === 'me' ? '我' : '他') + '：[图片]'); return; }
+      var t = plain(m.text || '');
+      if (!t) return;
+      if (m.who === 'me') out.push('我：' + t);
+      else if (m.who === 'ta') out.push('他：' + t);
+    });
+    return out.join('\n');
+  }
+
+  function buildGenPrompt(c, extraCat) {
+    var nm = dispName(c);
+    var persona = String(c.persona || '').trim() || '（未填写，按聊天里表现出的性格来写）';
+    var today = dateStr();
+    var have = entries(c).filter(function (e) { return e.date === today; }).map(function (e) { return catOf(e.cat).t; });
+    var sys = '你就是「' + nm + '」本人。你在写只给自己看的东西，第一人称「我」，不要写成旁观者，不要提“角色”“设定”“AI”。';
+    var u = '';
+    u += '【我的人设】\n' + persona + '\n\n';
+    u += '【今天我和他的聊天】\n' + (recentChat(c) || '（今天没怎么聊）') + '\n\n';
+    if (extraCat) {
+      u += '【任务】只写一条「' + catOf(extraCat).t + '」，不要写别的类型。\n\n';
+    } else {
+      u += '【任务】写今天的一组私人记录：必须有一条「日记」，再从碎碎念/记仇/讨厌/隐秘里挑 1 到 2 条（今天已经写过：'
+        + (have.length ? have.join('、') : '无') + '）。\n\n';
+    }
+    u += '【每类的写法】\n';
+    u += '- 日记：第一人称，结合今天真实聊过的内容写感受和想法，不要复述对话，不少于 200 字，像真的日记，有细节、有情绪起伏。\n';
+    u += '- 碎碎念：一两件小事或者突然冒出来的念头，80 到 160 字，口语、零碎、可以不讲逻辑。\n';
+    u += '- 记仇：今天哪句话让我不舒服，记下来，80 到 160 字，嘴上不说心里记着。\n';
+    u += '- 讨厌：对某件事、某个习惯的嫌弃，80 到 160 字，别客气但别脏话。\n';
+    u += '- 隐秘：不会说出口的那种，80 到 160 字，克制、隐晦、有点危险或难堪。\n\n';
+    u += '【可以用的标记（直接写在正文里，我会渲染成样式）】\n';
+    u += '~~删掉的话~~ 表示说错或反悔；*斜体* 表示心里嘀咕；==高亮== 表示强调；[quote]引用[/quote] 表示引用今天他说过的一句印象深刻的话。\n';
+    u += '不要用图片，不要写标题和日期，不要解释。\n\n';
+    u += '【输出格式】只输出 JSON，不要任何多余文字：\n';
+    u += '{"entries":[{"cat":"diary","text":"正文"},{"cat":"secret","text":"正文"}]}\n';
+    u += 'cat 只能是 diary / babble / grudge / hate / secret 之一。';
+    return { sys: sys, user: u };
+  }
+
+  function parseEntries(raw, extraCat) {
+    var s = String(raw || '').trim();
+    s = s.replace(/^```[a-zA-Z]*\s*/g, '').replace(/```\s*$/g, '').trim();
+    var i1 = s.indexOf('{'), i2 = s.lastIndexOf('}');
+    var out = [];
+    if (i1 >= 0 && i2 > i1) {
+      var o = null;
+      try { o = JSON.parse(s.slice(i1, i2 + 1)); } catch (e) { o = null; }
+      if (o && Array.isArray(o.entries)) {
+        o.entries.forEach(function (e) {
+          if (!e || typeof e !== 'object') return;
+          var t = String(e.text || '').trim();
+          if (!t) return;
+          out.push({ cat: String(e.cat || 'diary').toLowerCase(), text: t });
+        });
+      } else if (o && typeof o.text === 'string') {
+        out.push({ cat: String(o.cat || 'diary').toLowerCase(), text: o.text });
+      }
+    }
+    if (!out.length && s) out.push({ cat: extraCat || 'diary', text: s });
+    var legal = { diary: 1, babble: 1, grudge: 1, hate: 1, secret: 1 };
+    out = out.filter(function (e) { if (!legal[e.cat]) e.cat = 'diary'; return true; });
+    return out;
+  }
+
+  function addEntries(c, list, cat) {
+    var now = Date.now();
+    var ds = dateStr();
+    list.forEach(function (e, k) {
+      entries(c).push({
+        id: 'd' + now.toString(36) + k + Math.random().toString(36).slice(2, 4),
+        cat: cat || e.cat,
+        text: String(e.text || '').trim(),
+        at: now + k,
+        date: ds,
+        likes: { me: false, ta: false },
+        cmts: [],
+        seen: false
+      });
+    });
+    saveC();
+  }
+
+  function generate(cid, force, oneCat) {
+    var c = getC(cid);
+    if (!c) return;
+    if (BUSY) return toast('正在写，等一下');
+    if (!apiCfg()) return toast('先去「更多 → 聊天 API」切换一个预设');
+    BUSY = true;
+    VIEW = 'list'; OPEN_ID = '';
+    render();
+    var p = buildGenPrompt(c, oneCat);
+    callApi(p.sys, p.user).then(function (raw) {
+      var list = parseEntries(raw, oneCat);
+      if (!list.length) throw new Error('没有写出来');
+      addEntries(c, list, oneCat);
+      BUSY = false;
+      VIEW = 'list';
+      render();
+      toast('写好了');
+    }).catch(function (err) {
+      BUSY = false;
+      render();
+      toast((err && err.message) ? err.message : '生成失败，稍后再试');
+    });
+  }
+
+  function replyToComment(c, entry, txt) {
+    var nm = dispName(c);
+    var persona = String(c.persona || '').trim() || '按你平时的说话方式';
+    var sys = '你就是「' + nm + '」本人，正在你自己的日记下面回复他。语气符合人设，一句话，20 字以内，不要引号，不要解释，不要自称角色。你知道他刚看完了这条记录，你可以顺着这一点说，但不要直接说“我看到你看了”。';
+    var u = '【我的人设】' + persona + '\n\n';
+    u += '【我写的这条' + catOf(entry.cat).t + '】' + plain(entry.text).slice(0, 400) + '\n\n';
+    u += '【他（' + myNick() + '）的评论】' + txt + '\n\n直接给出我要回的那句话。';
+    return callApi(sys, u).then(function (r) {
+      var t = String(r || '').replace(/^["'“”『』]+|["'“”『』]+$/g, '').trim();
+      t = t.split('\n')[0].trim();
+      if (!t) throw new Error('空');
+      return t;
+    });
+  }
+
+  /* ---- 面板 ---- */
+  function ensurePanel() {
+    var el = $('v59d');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'v59d';
+    el.innerHTML = '<div class="v59d-head">'
+      + '<button class="v59d-back" data-v59="back" aria-label="返回"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>'
+      + '<div class="v59d-title">日记</div>'
+      + '<button class="v59d-write" data-v59="write">写一篇</button>'
+      + '</div>'
+      + '<div class="v59d-body" id="v59dBody"></div>';
+    document.body.appendChild(el);
+    el.addEventListener('click', onClick);
+    el.addEventListener('keydown', function (e) {
+      if (e.target && e.target.id === 'v59dIn' && e.key === 'Enter') { e.preventDefault(); sendComment(); }
+    });
+    return el;
+  }
+
+  function open(cid) {
+    var el = ensurePanel();
+    var list = myContacts();
+    if (cid) DK = cid;
+    else if (!DK) DK = '';
+    if (!list.length) { toast('还没有朋友，先去聊天里创建一个'); return; }
+    if (!DK || !getC(DK)) {
+      if (list.length === 1) DK = list[0].id;
+      else { DK = ''; VIEW = 'picker'; OPEN_ID = ''; }
+    }
+    if (DK) { migrate(getC(DK)); VIEW = 'list'; OPEN_ID = ''; }
+    el.classList.add('show');
+    render();
+    if (DK) {
+      var c = getC(DK);
+      var ds = dateStr();
+      var has = entries(c).some(function (e) { return e.date === ds; });
+      if (!has && !BUSY) generate(DK, true, null);
+    }
+  }
+  function close() {
+    var el = $('v59d');
+    if (el) el.classList.remove('show');
+    VIEW = 'list'; OPEN_ID = ''; BUSY = false;
+  }
+
+  function avHTML(c) {
+    var a = api33();
+    try {
+      if (a && a.avSvg) {
+        var tmp = document.createElement('div');
+        tmp.innerHTML = a.avSvg(c) || '';
+        return tmp.innerHTML;
+      }
+    } catch (e) { }
+    return '';
+  }
+
+  function render() {
+    var el = ensurePanel();
+    var body = $('v59dBody');
+    if (!body) return;
+    var c = DK ? getC(DK) : null;
+    if (VIEW === 'picker' || !c) { body.innerHTML = pickerHTML(); return; }
+    if (VIEW === 'detail') { body.innerHTML = detailHTML(c); return; }
+    if (BUSY && !entries(c).length) {
+      body.innerHTML = '<div class="v59d-loading"><i></i>正在写今天的记录…</div>';
+      return;
+    }
+    body.innerHTML = listHTML(c, BUSY);
+  }
+
+  function pickerHTML() {
+    var list = myContacts();
+    var h = '<div class="v59d-pick">';
+    if (!list.length) h += '<div class="v59d-empty">还没有朋友<br>先在聊天里创建一个</div>';
+    list.forEach(function (c) {
+      var n = entries(c).length;
+      h += '<div class="v59d-pr" data-v59="pick" data-id="' + esc(c.id) + '">'
+        + '<div class="av">' + avHTML(c) + '</div>'
+        + '<div class="nm">' + esc(dispName(c)) + '</div>'
+        + '<div class="cnt">' + (n ? n + ' 条' : '还没写') + '</div>'
+        + '</div>';
+    });
+    return h + '</div>';
+  }
+
+  function listHTML(c, busy) {
+    var all = entries(c).slice().sort(function (a, b) { return Number(b.at || 0) - Number(a.at || 0); });
+    var h = '';
+    h += '<div class="v59d-cover">'
+      + '<div class="av">' + avHTML(c) + '</div>'
+      + '<div class="nm"><b>' + esc(dispName(c)) + '的日记</b><span>他的私人记录，你能看到</span></div>'
+      + '<div class="cnt">' + (all.length ? all.length + ' 条' : '') + '</div>'
+      + '</div>';
+    if (busy) h += '<div class="v59d-loading" style="padding:26px 20px"><i></i>正在写…</div>';
+    if (!all.length) {
+      if (!busy) {
+        h += '<div class="v59d-empty">今天还没有记录<br>点一下让他写点东西<button data-v59="write">让他写一篇</button></div>';
+      }
+      return h;
+    }
+    var lastDay = '';
+    all.forEach(function (e) {
+      var day = e.date || dateStr(new Date(Number(e.at || Date.now())));
+      if (day !== lastDay) {
+        h += '<div class="v59d-day"><div class="v59d-dt">' + esc(dayLabel(day)) + '</div>';
+        lastDay = day;
+      }
+      var cat = catOf(e.cat);
+      var lk = (e.likes && e.likes.me ? 1 : 0) + (e.likes && e.likes.ta ? 1 : 0);
+      var cn = Array.isArray(e.cmts) ? e.cmts.length : 0;
+      h += '<div class="v59d-row" data-v59="open" data-id="' + esc(e.id) + '">'
+        + '<div class="v59d-date"><b>' + esc(md(e.at)) + '</b><span>' + esc(hm(e.at)) + '</span></div>'
+        + '<div class="v59d-main">'
+        + '<div class="v59d-top"><span class="v59d-cat c-' + cat.v + '">' + cat.t + '</span></div>'
+        + '<div class="v59d-txt">' + esc(plain(e.text)) + '</div>'
+        + '<div class="v59d-meta">'
+        + '<i class="' + (e.likes && e.likes.me ? 'liked' : '') + '">♥ ' + lk + '</i>'
+        + '<i>评论 ' + cn + '</i>'
+        + '<i>' + (e.seen ? '已看' : '未看') + '</i>'
+        + '</div></div></div>';
+    });
+    return h;
+  }
+
+  function detailHTML(c) {
+    var e = null;
+    entries(c).forEach(function (x) { if (x.id === OPEN_ID) e = x; });
+    if (!e) return listHTML(c, false);
+    var cat = catOf(e.cat);
+    var lk = (e.likes && e.likes.me ? 1 : 0) + (e.likes && e.likes.ta ? 1 : 0);
+    var h = '<div class="v59d-detail">';
+    h += '<div class="v59d-dhead"><span class="v59d-cat c-' + cat.v + '">' + cat.t + '</span>'
+      + '<span>' + esc(dayLabel(e.date || dateStr(new Date(Number(e.at || Date.now()))))) + ' ' + esc(hm(e.at)) + '</span></div>';
+    h += '<div class="v59d-full">' + fmtText(e.text) + '</div>';
+    h += '<div class="v59d-acts">'
+      + '<button class="' + (e.likes && e.likes.me ? 'on' : '') + '" data-v59="like">' + (e.likes && e.likes.me ? '已赞 ♥' : '点赞 ♥') + ' ' + lk + '</button>'
+      + '<button data-v59="toList">返回列表</button>'
+      + '</div>';
+    var cmts = Array.isArray(e.cmts) ? e.cmts : [];
+    h += '<div class="v59d-cmts"><div class="t">评论 ' + cmts.length + '</div>';
+    if (!cmts.length) h += '<div class="v59d-cmt" style="color:#a8adb6">还没有评论</div>';
+    cmts.forEach(function (m) {
+      h += '<div class="v59d-cmt"><b>' + esc(m.who === 'me' ? myNick() : dispName(c)) + '</b>：' + esc(plain(m.text)) + '</div>';
+    });
+    h += '</div>';
+    h += '<div class="v59d-cin"><input id="v59dIn" type="text" placeholder="说点什么…" maxlength="200">'
+      + '<button data-v59="send">发送</button></div>';
+    return h + '</div>';
+  }
+
+  function openDetail(id) {
+    var c = DK ? getC(DK) : null;
+    if (!c) return;
+    OPEN_ID = id;
+    VIEW = 'detail';
+    var e = null;
+    entries(c).forEach(function (x) { if (x.id === id) e = x; });
+    if (e && !e.seen) { e.seen = true; saveC(); }
+    render();
+  }
+
+  function toggleLike() {
+    var c = DK ? getC(DK) : null;
+    if (!c) return;
+    var e = null;
+    entries(c).forEach(function (x) { if (x.id === OPEN_ID) e = x; });
+    if (!e) return;
+    e.likes = e.likes || { me: false, ta: false };
+    e.likes.me = !e.likes.me;
+    if (e.likes.me && !e.likes.ta) {
+      setTimeout(function () {
+        var c2 = getC(DK); if (!c2) return;
+        var e2 = null;
+        entries(c2).forEach(function (x) { if (x.id === OPEN_ID) e2 = x; });
+        if (!e2) return;
+        e2.likes = e2.likes || { me: false, ta: false };
+        if (!e2.likes.ta) { e2.likes.ta = true; saveC(); if (VIEW === 'detail' && OPEN_ID === e2.id) render(); }
+      }, 900);
+    }
+    saveC();
+    render();
+  }
+
+  function sendComment() {
+    var c = DK ? getC(DK) : null;
+    if (!c) return;
+    var inp = $('v59dIn');
+    if (!inp) return;
+    var txt = String(inp.value || '').trim();
+    if (!txt) return;
+    var e = null;
+    entries(c).forEach(function (x) { if (x.id === OPEN_ID) e = x; });
+    if (!e) return;
+    e.cmts = Array.isArray(e.cmts) ? e.cmts : [];
+    e.cmts.push({ who: 'me', text: txt, at: Date.now() });
+    e.seen = true;
+    saveC();
+    inp.value = '';
+    render();
+    replyToComment(c, e, txt).then(function (t) {
+      var c2 = getC(DK); if (!c2) return;
+      var e2 = null;
+      entries(c2).forEach(function (x) { if (x.id === OPEN_ID) e2 = x; });
+      if (!e2) return;
+      e2.cmts = Array.isArray(e2.cmts) ? e2.cmts : [];
+      e2.cmts.push({ who: 'ta', text: t, at: Date.now() });
+      saveC();
+      if (VIEW === 'detail' && OPEN_ID === e2.id) render();
+    }).catch(function () { /* 静默 */ });
+  }
+
+  function onClick(e) {
+    var t = e.target;
+    while (t && t !== this && !(t.getAttribute && t.getAttribute('data-v59'))) t = t.parentNode;
+    if (!t || t === this) return;
+    var act = t.getAttribute('data-v59');
+    e.preventDefault();
+    if (act === 'back') {
+      if (VIEW === 'detail') { VIEW = 'list'; OPEN_ID = ''; render(); }
+      else close();
+      return;
+    }
+    if (act === 'toList') { VIEW = 'list'; OPEN_ID = ''; render(); return; }
+    if (act === 'write') { if (DK) generate(DK, true, null); return; }
+    if (act === 'pick') { DK = t.getAttribute('data-id'); VIEW = 'list'; OPEN_ID = ''; render(); open(DK); return; }
+    if (act === 'open') { openDetail(t.getAttribute('data-id')); return; }
+    if (act === 'like') { toggleLike(); return; }
+    if (act === 'send') { sendComment(); return; }
+  }
+
+  window.__v59diary = { open: open, close: close, version: V };
+  window.__v59 = window.__v59 || {};
+  window.__v59.openDiary = open;
+
+  /* ============ 4) 入口：更多页「朋友圈」→「日记」 ============ */
+  function hookTiles() {
+    var tiles = document.querySelectorAll('#page-more .tile, #page-features .tile, #page-more2 .tile');
+    for (var i = 0; i < tiles.length; i++) {
+      var el = tiles[i];
+      var lab = el.querySelector('.tile-t');
+      var name = (lab ? lab.textContent : '').trim();
+      if (name !== '朋友圈' && name !== '日记') continue;
+      if (el.getAttribute('data-v59hook') === '1') continue;
+      var fresh = el.cloneNode(true);
+      fresh.removeAttribute('data-open');
+      fresh.setAttribute('data-v59hook', '1');
+      var l = fresh.querySelector('.tile-t');
+      if (l) l.textContent = '日记';
+      el.parentNode.replaceChild(fresh, el);
+      fresh.addEventListener('click', function (ev) {
+        ev.preventDefault(); ev.stopPropagation();
+        open('');
+      });
+    }
+  }
+  function hookTips() {
+    var tips = document.querySelectorAll('#page-chatapi .v24-tip, #page-imgapi .v24-tip');
+    for (var i = 0; i < tips.length; i++) {
+      var el = tips[i];
+      if (el.getAttribute('data-v59tip') === '1') continue;
+      el.setAttribute('data-v59tip', '1');
+      el.textContent = '点「切换并锁定」后只用这一个，不会被自动切走';
+    }
+  }
+  function boot() {
+    hookTiles();
+    hookTips();
+    setTimeout(hookTips, 400);
+    setTimeout(hookTiles, 300);
+    setTimeout(hookTiles, 1200);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 
 </script>
