@@ -982,34 +982,37 @@ html.dark-mode .v52-sjtxt{color:#d7d7d7;border-top-color:rgba(122,167,255,.2)}
   opacity:.75;border-radius:50%}
 .v52-rst:active{background:rgba(0,85,255,.12);opacity:1}
 .v52-rst svg{width:14px;height:14px;stroke:#0055ff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-html.dark-mode .v52-rst svg{stroke:#7aa7ff}
+html.dark-mode .v52-rst svg{stroke:#0055ff}
 .v52-rst.busy svg{animation:v52spin .9s linear infinite}
 @keyframes v52spin{to{transform:rotate(360deg)}}
 
 /* 头像点开的小弹窗 */
-#v50xs .v52-pop{width:100%;box-sizing:border-box;padding:14px 16px 16px}
+#v50xs .v52-pop{width:100%;max-width:386px;max-height:74vh;overflow-y:auto;box-sizing:border-box;
+  padding:16px 18px 18px;background:#ffffff !important;color:#111 !important;border-radius:22px;
+  box-shadow:0 20px 60px rgba(0,0,0,.34);-webkit-overflow-scrolling:touch}
+html.dark-mode #v50xs .v52-pop{background:#ffffff !important;color:#111 !important}
 #v50xs .v52-head{display:flex;align-items:center;gap:10px;padding-right:30px;position:relative}
 #v50xs .v52-pop .v50-close{position:absolute;top:2px;right:0}
 #v50xs .v52-av{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:0 0 auto;background:#ccc}
 #v50xs .v52-avph{display:grid;place-items:center;font-size:15px;font-weight:600;color:#fff;background:#8a8a8a}
 #v50xs .v52-who b{display:block;font-size:14.5px;font-weight:700;line-height:1.2;color:#111}
-html.dark-mode #v50xs .v52-who b{color:#eee}
+html.dark-mode #v50xs .v52-who b{color:#111}
 #v50xs .v52-who span{display:block;font-size:11px;color:#8a8a8a;margin-top:2px}
 #v50xs .v52-tit{margin-top:14px;display:flex;align-items:center;gap:6px;white-space:nowrap;
   color:#000000;font-family:"Songti SC","SimSun","Noto Serif CJK SC",serif;font-size:14px;font-weight:bold;letter-spacing:1px}
-html.dark-mode #v50xs .v52-tit{color:#e8e8e8}
+html.dark-mode #v50xs .v52-tit{color:#000000}
 #v50xs .v52-tit .ln{flex:1;height:1px;background:rgba(0,85,255,.22)}
 #v50xs .v52-body{margin-top:10px;padding-top:8px;border-top:1px solid rgba(0,85,255,.18);
   font-family:"Songti SC","SimSun","Noto Serif CJK SC",serif;font-size:14.5px;line-height:1.95;color:#333;
   text-align:justify;text-indent:2em;white-space:pre-wrap;word-break:break-word;max-height:52vh;overflow-y:auto}
-html.dark-mode #v50xs .v52-body{color:#d7d7d7;border-top-color:rgba(122,167,255,.2)}
+html.dark-mode #v50xs .v52-body{color:#333;border-top-color:rgba(0,85,255,.18)}
 #v50xs .v52-empty{font-size:13px;color:#8a8a8a;line-height:1.7;padding:8px 0}
 #v50xs .v52-foot{display:flex;justify-content:flex-end;margin-top:12px}
 #v50xs .v52-again{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid rgba(0,85,255,.3);
   background:rgba(0,85,255,.07);color:#0055ff;font-size:12.5px;cursor:pointer}
 #v50xs .v52-again svg{width:13px;height:13px;stroke:#0055ff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-html.dark-mode #v50xs .v52-again{color:#7aa7ff;border-color:rgba(122,167,255,.3);background:rgba(122,167,255,.08)}
-html.dark-mode #v50xs .v52-again svg{stroke:#7aa7ff}
+html.dark-mode #v50xs .v52-again{color:#0055ff;border-color:rgba(0,85,255,.3);background:rgba(0,85,255,.07)}
+html.dark-mode #v50xs .v52-again svg{stroke:#0055ff}
 
 /* 数据找回按钮 */
 .v38-menu [data-v52="restore"]{color:#e6a23c}
@@ -10944,7 +10947,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
       ? '<img class="v52-av" src="' + esc(c2.avatar) + '" alt="">'
       : '<div class="v52-av v52-avph">' + esc(nm.slice(0, 1) || '?') + '</div>';
     var h = '<div class="v52-pop"><div class="v52-head">' + av
-      + '<div class="v52-who"><b>' + esc(nm) + '</b><span>散记 · 只有你能看到</span></div>'
+      + '<div class="v52-who"><b>' + esc(nm) + '</b><span>心声 · 只有你能看到</span></div>'
       + '<button class="v50-close" data-v50="close" aria-label="关闭">' + I.close + '</button></div>';
     var ms = (c2.msgs || []), m = null, i;
     for (i = ms.length - 1; i >= 0; i--) {
@@ -11533,38 +11536,8 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
       + '<div class="v52-sjtxt">' + esc(m.sanji && m.sanji.t || '') + '</div></details>';
   }
 
-  function paint() {
-    var box = document.getElementById('v38Msgs');
-    var c = cur();
-    if (!box || !c || !Array.isArray(c.msgs)) return;
-    var rows = box.querySelectorAll('.message-container');
-    var used = [], ms = c.msgs, k, i;
-    for (k = 0; k < ms.length; k++) {
-      var m = ms[k];
-      if (!m || m.who !== 'ta' || !m.sanji || !m.sanji.t) continue;
-      /* 用正文前 10 个字定位这一轮的气泡，避免拆句后索引错位 */
-      var key = String(m.text || '').replace(/\s+/g, '').slice(0, 10);
-      if (!key) continue;
-      var row = null;
-      for (i = 0; i < rows.length; i++) {
-        if (used[i]) continue;
-        var tx = String(rows[i].textContent || '').replace(/\s+/g, '');
-        if (tx.indexOf(key) >= 0) { row = rows[i]; used[i] = 1; break; }
-      }
-      if (!row) continue;
-      var card = row.__v52card;
-      if (!card || !card.parentNode) {
-        card = document.createElement('div');
-        card.className = 'v52-sjwrap';
-        row.parentNode.insertBefore(card, row);
-        row.__v52card = card;
-      }
-      if (card.__t !== m.sanji.t) {
-        card.__t = m.sanji.t;
-        card.innerHTML = cardHTML(m);
-      }
-    }
-  }
+  /* v52.1：散记只放在心声弹窗里，不再插到聊天流 */
+  function paint() { return; }
 
   /* ---------------- 3) 点对方头像：散记小弹窗 ---------------- */
   function latestSanji(c) {
