@@ -1048,7 +1048,7 @@ html.dark-mode .v53-qwrap .v46-quote{background:rgba(255,255,255,.11) !important
 #v38Msgs .message-container .message-bubble .v46-quote,
 #v38Msgs .message-container .message-bubble > .v46-quote { display: none !important; }
 </style>
-<meta name="uniove-version" content="v57">
+<meta name="uniove-version" content="v58">
 <style id="v55-css">
 /* ===== v55 样式 ===== */
 
@@ -2210,7 +2210,7 @@ var STORE_PROMPT='airp_img_prompts_v24';
 var STORE_WB={global:'airp_wb_global_v25',local:'airp_wb_local_v25'};
 var VENDORS=['Gemini','GPT','Claude','DeepSeek','Qwen','其他'];
 var V24_PAGES=['chatapi','imgapi','prompt','apiedit','wb','wbscope'];
-var HANDLED=['back','eback','create','card','edit','switch','addprompt','psave','pclose','g','m','eye','pull','test','bind','pick','picknew','pickback','pickcancel','picksave','edtoggle','update','saveas','wbscope','wbtab','wbnew','wbopen','wbopt','wbpick','wbcover','wbsave','wbcancel','wbcolnew','wbcolopen','wbcoltoggle','wbcolsave'];
+var HANDLED=['back','eback','create','card','edit','switch','addprompt','psave','pedit','pupdate','pdel','pclose','g','m','eye','pull','test','bind','pick','picknew','pickback','pickcancel','picksave','edtoggle','update','saveas','wbscope','wbtab','wbnew','wbopen','wbopt','wbpick','wbcover','wbsave','wbcancel','wbcolnew','wbcolopen','wbcoltoggle','wbcolsave'];
 
 var store={chat:[],image:[]}, prompts=[], dlg=null, ed=null, picker=null;
 
@@ -2416,7 +2416,7 @@ function renderPrompts(){
   }
   var h='';
   prompts.forEach(function(p){
-    h+='<div class="v24-card v24-pcard"><span class="v24-card-name"><span class="v24-nm">'+esc(p.name)+'</span></span><span class="v24-pcontent">'+esc(clip(p.content,80)||'未填写内容')+'</span></div>';
+    h+='<button class="v24-card v24-pcard" data-v24="pedit" data-id="'+esc(p.id)+'"><span class="v24-card-name"><span class="v24-nm">'+esc(p.name)+'</span><span class="v24-cv">›</span></span><span class="v24-pcontent">'+esc(clip(p.content,80)||'未填写内容')+'</span></button>';
   });
   box.innerHTML=h;
 }
@@ -2672,6 +2672,46 @@ function doSaveAs(){
 }
 
 /* ---------- 生图提示词 ---------- */
+/* ---------- 生图提示词：详情 / 编辑 / 删除 ---------- */
+var peditId='';
+function openPromptEdit(id){
+  var p=null;
+  for(var i=0;i<prompts.length;i++){if(String(prompts[i].id)===String(id)){p=prompts[i];break}}
+  if(!p)return tmsg('找不到这条提示词');
+  peditId=p.id;
+  try{
+    showModal('生图提示词详情',
+      '<label class="v24-lb">名称</label>'
+      +'<input class="v24-in" id="v24EPName" value="'+esc(p.name)+'">'
+      +'<label class="v24-lb">提示词内容</label>'
+      +'<textarea class="v24-in v24-ta v24-ta-lg" id="v24EPBody">'+esc(p.content)+'</textarea>'
+      +'<div class="v24-note">改完点保存就生效，绑定了这条提示词的生图预设会自动用新内容</div>'
+      +'<div class="v24-btns"><button class="v24-btn" data-v24="pclose">取消</button>'
+      +'<button class="v24-btn danger" data-v24="pdel">删除</button>'
+      +'<button class="v24-btn solid" data-v24="pupdate">保存</button></div>');
+  }catch(e){}
+}
+function doPromptUpdate(){
+  var n=$id('v24EPName'),b=$id('v24EPBody');
+  var name=n?n.value.trim():'',content=b?b.value.trim():'';
+  if(!name)return tmsg('请填写提示词名称');
+  if(!content)return tmsg('请填写提示词内容');
+  for(var i=0;i<prompts.length;i++){if(String(prompts[i].id)===String(peditId)){prompts[i].name=name;prompts[i].content=content;break}}
+  savePromptsStore();
+  try{closeModal()}catch(e){}
+  renderPrompts();
+  tmsg('提示词已更新');
+}
+function doPromptDel(){
+  if(!window.confirm('删除这条提示词？'))return;
+  var out=[];
+  for(var i=0;i<prompts.length;i++){if(String(prompts[i].id)!==String(peditId))out.push(prompts[i])}
+  prompts=out;
+  savePromptsStore();
+  try{closeModal()}catch(e){}
+  renderPrompts();
+  tmsg('提示词已删除');
+}
 function openPromptCreate(){
   try{showModal('新增生图提示词','<label class="v24-lb">名称</label><input class="v24-in" id="v24NPName" placeholder="例如 赛博少女"><label class="v24-lb">提示词内容</label><textarea class="v24-in v24-ta" id="v24NPBody" placeholder="填写生图提示词内容"></textarea><div class="v24-btns"><button class="v24-btn" data-v24="pclose">取消</button><button class="v24-btn solid" data-v24="psave">保存</button></div>')}catch(e){}
   var f=$id('v24NPName');
@@ -3009,6 +3049,9 @@ function handle(act,el){
     case 'wbcolsave': saveColDraft(); break;
     case 'addprompt': openPromptCreate(); break;
     case 'psave': doPromptSave(); break;
+    case 'pedit': openPromptEdit(el.getAttribute('data-id')); break;
+    case 'pupdate': doPromptUpdate(); break;
+    case 'pdel': doPromptDel(); break;
     case 'pclose': try{closeModal()}catch(e){} break;
     case 'g': toggleGroup(el.getAttribute('data-s')||(el.closest('#page-apiedit')?'ed':'dlg'),el.getAttribute('data-v')); break;
     case 'm': pickModel(el.getAttribute('data-s')||(el.closest('#page-apiedit')?'ed':'dlg'),el.getAttribute('data-mid')); break;
@@ -8581,6 +8624,8 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
       + '<button data-v44="auto">主动来信<em class="' + (pr.on ? 'on' : '') + '">' + (pr.on ? ('每' + pr.every + '分钟') : '已关') + '</em></button>'
       + '<button data-v44="export">导出聊天记录</button>'
       + '<button data-v44="import">导入聊天记录</button>'
+      + '<button data-v58="bg">背景图上传</button>'
+      + '<button data-v58="bgclear">移除聊天背景</button>'
       + '<button data-v44="clear">清空聊天记录</button>';
   }
   function rebuildMenu() {
@@ -10744,7 +10789,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
   }, true);
 
   /* ---------------- 给模型的写法约定 ---------------- */
-  var RULE = "【对话里的额外写法，必须遵守】\n1) 引用回复：想引用对方说过的话时，在回复最前面写 [quote]对方原话里的连续片段[/quote]，片段照抄，不超过二十个字。系统会把它放到气泡最上面。\n2) 换头像：想把刚收到或刚生成的照片设成头像时，在回复里单独写 [换头像]。\n3) 发照片：要发照片时，在正文里写 [照片：这照片的画面描述]，描述写清人物、长相、动作、穿着、光线、场景、氛围，30～120字。系统会把这段直接变成一张图片，所以正文里不要保留这段描述文字，也不要解释这段描述。\n4) 外语：如果你这一句不是简体中文，就在这一句末尾紧接着写 [zh]这句话的简体中文翻译[/zh]。你是用简体中文说话时不用写。\n5) 旁白：整条回复最多一段旁白，用 <narr></narr> 包住，放在最前面；不要连写两段旁白。旁白一律用简体中文写：不管你这轮用哪门语言说话、角色来自哪个国家，旁白必须是简体中文，不许出现别的语言。\n6) 发 HTML：对方要网页、HTML、代码页面、小工具时，就单独输出一个 ```html 代码块，里面放完整能打开的 HTML（含 <style>），一个代码块就是一张能点开的卡片；不要把 HTML 拆成好几条消息，也不要用文字解释这段代码。这份 HTML 必须有 <title>，<title> 里写这份文件的名字（简短中文，12 字以内，像文件名那样，不要写「HTML 文件」「未命名」「页面」这种空名字）。\n7) 除以上写法，回复正文里不要出现任何方括号标记，也不要把下面的 JSON 写进正文。\n\n【每一轮回复的最开头，先给系统一段散记（这段不显示给对方）。每一轮都必须写，不管回复长短、不管对方问了什么、不管是不是刚聊过，都不能省略】\n先单独输出一个 JSON 对象，以 {\"t\":\"xinsheng\", 开头，只有三个键，一个都不能少：\n- sanji：这一轮的散记。用第一人称「我」的口吻，写「char」此刻灵魂深处的独白。要写得文艺：像给一封不会寄出的信写的开头，像深夜随手记在水汽玻璃上的字。用具体的物、光、声音、身体感受去承载情绪，不要直说「我很难过」「心跳加速」「呼吸一滞」这类陈词，也不要排比堆砌；宁可写一个很小很怪的动作，也不要用漂亮但空的形容词。120～220字。只写这一轮：不回顾或延续上一轮的散记，不写成对话，不出现对方的名字（可以用「你」「那个人」），不解释这段文字是什么。\n- duibai：这一轮的对白。把「char」心里两个声音写成一对一的短句交锋：一个克制、讲道理、替自己找台阶；另一个情绪化、别扭、不肯认输。至少8句，一句一个意思，每句12～40字，直接写说出来的话（不加引号、不加「他说」、不写旁白、不出现「左」「右」字样），不要提对方的名字。只针对这一轮、这一句回复和对方刚说的话，不要回看前几轮；上一轮的对白一句都不许重复，也不许改写后重复——话题换了，对白必须跟着换成新话题的句子。每两句里至少要有一句能听出这一轮的具体内容。\n- lang：这段散记与对白实际使用的语言代码，例如 zh-CN、zh-HK、zh-TW、en、ja、ko、fr、de、es、it、pt、ru、ar、th、vi、id、ms、tr、hi、nl、pl、uk。必须和正文实际使用的语言一致。\n单独一行输出，形如：{\"t\":\"xinsheng\",\"lang\":\"zh-CN\",\"sanji\":\"…\",\"duibai\":[\"…\",\"…\",\"…\",\"…\",\"…\",\"…\",\"…\",\"…\"]}\nduibai 必须在 JSON 里写成字符串数组，一项一句，至少8项。\n写完这一行 JSON 之后另起一行，再正常输出角色对话。这段 JSON 只给系统读，不要出现在对话正文里，不要用代码块或其他文字包裹，不要解释它。";
+  var RULE = "【对话里的额外写法，必须遵守】\n1) 引用回复：想引用对方说过的话时，在回复最前面写 [quote]对方原话里的连续片段[/quote]，片段照抄，不超过二十个字。系统会把它放到气泡最上面。\n2) 换头像：想把刚收到或刚生成的照片设成头像时，在回复里单独写 [换头像]。\n3) 发照片：要发照片时，在正文里写 [照片：这照片的画面描述]，描述写清人物、长相、动作、穿着、光线、场景、氛围，30～120字。系统会把这段直接变成一张图片，所以正文里不要保留这段描述文字，也不要解释这段描述。\n4) 外语：如果你这一句不是简体中文，就在这一句末尾紧接着写 [zh]这句话的简体中文翻译[/zh]。你是用简体中文说话时不用写。\n5) 旁白：整条回复最多一段旁白，用 <narr></narr> 包住，放在最前面；不要连写两段旁白。旁白一律用简体中文写：不管你这轮用哪门语言说话、角色来自哪个国家，旁白必须是简体中文，不许出现别的语言。\n6) 发 HTML：对方要网页、HTML、代码页面、小工具时，就单独输出一个 ```html 代码块，里面放完整能打开的 HTML（含 <style>），一个代码块就是一张能点开的卡片；不要把 HTML 拆成好几条消息，也不要用文字解释这段代码。这份 HTML 必须有 <title>，<title> 里写这份文件的名字（简短中文，12 字以内，像文件名那样，不要写「HTML 文件」「未命名」「页面」这种空名字）。页面本身要做成精致的手机网页：必须有 <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">；正文 16px、行高 1.7 以上、左右留白不少于 16px；用浅灰底 + 白色圆角卡片（圆角 12～16px、极轻阴影）分区，标题层级清楚（主标题 22～24px、小标题 17px），全页只用一个主色做强调，图片圆角 12px，按钮和输入框都要有圆角和内边距；绝对不要出现默认的黑底白字、不要满屏密密麻麻、不要堆没有样式的表格。\n7) 除以上写法，回复正文里不要出现任何方括号标记，也不要把下面的 JSON 写进正文。\n\n【每一轮回复的最开头，先给系统一段散记（这段不显示给对方）。每一轮都必须写，不管回复长短、不管对方问了什么、不管是不是刚聊过，都不能省略】\n先单独输出一个 JSON 对象，以 {\"t\":\"xinsheng\", 开头，只有三个键，一个都不能少：\n- sanji：这一轮的散记。用第一人称「我」的口吻，写「char」此刻灵魂深处的独白。要写得文艺：像给一封不会寄出的信写的开头，像深夜随手记在水汽玻璃上的字。用具体的物、光、声音、身体感受去承载情绪，不要直说「我很难过」「心跳加速」「呼吸一滞」这类陈词，也不要排比堆砌；宁可写一个很小很怪的动作，也不要用漂亮但空的形容词。120～220字。只写这一轮：不回顾或延续上一轮的散记，不写成对话，不出现对方的名字（可以用「你」「那个人」），不解释这段文字是什么。\n- duibai：这一轮的对白。把「char」心里两个声音写成一对一的短句交锋：一个克制、讲道理、替自己找台阶；另一个情绪化、别扭、不肯认输。至少8句，一句一个意思，每句12～40字，直接写说出来的话（不加引号、不加「他说」、不写旁白、不出现「左」「右」字样），不要提对方的名字。只针对这一轮、这一句回复和对方刚说的话，不要回看前几轮；上一轮的对白一句都不许重复，也不许改写后重复——话题换了，对白必须跟着换成新话题的句子。每两句里至少要有一句能听出这一轮的具体内容。\n- lang：这段散记与对白实际使用的语言代码，例如 zh-CN、zh-HK、zh-TW、en、ja、ko、fr、de、es、it、pt、ru、ar、th、vi、id、ms、tr、hi、nl、pl、uk。必须和正文实际使用的语言一致。\n单独一行输出，形如：{\"t\":\"xinsheng\",\"lang\":\"zh-CN\",\"sanji\":\"…\",\"duibai\":[\"…\",\"…\",\"…\",\"…\",\"…\",\"…\",\"…\",\"…\"]}\nduibai 必须在 JSON 里写成字符串数组，一项一句，至少8项。\n写完这一行 JSON 之后另起一行，再正常输出角色对话。这段 JSON 只给系统读，不要出现在对话正文里，不要用代码块或其他文字包裹，不要解释它。";
 
   (function hookFetch() {
     if (!window.fetch || window.__v49fetch) return;
@@ -12366,7 +12411,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
       if (m1) t = String(m1[1]).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
     }
     if (!t) t = '未命名';
-    if (t.length > 26) t = t.slice(0, 26);
+    if (t.length > 20) t = t.slice(0, 20);
     return t + '.html';
   }
   function hSize(code) {
@@ -12403,6 +12448,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
       if (!rest) {
         host.innerHTML = cardHTML(code);
         try { b.classList.add('v55-hascard'); } catch (e) { }
+        try { b.classList.add('v58-cardonly'); } catch (e) { }
         continue;
       }
       /* v57：文字归文字，HTML 卡片单独一条消息 */
@@ -12425,6 +12471,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
       cb.innerHTML = cardHTML(code);
       cb.setAttribute('data-v55h', '1');
       try { cb.classList.add('v55-hascard'); } catch (e) { }
+      try { cb.classList.add('v58-cardonly'); } catch (e) { }
       row.parentNode.insertBefore(clone, row.nextSibling);
     }
   }
@@ -12447,6 +12494,20 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     } catch (e) { tip('保存失败，长按页面内容试试'); }
   }
 
+  var V58BASE = '<style id="v58-base">*,*::before,*::after{box-sizing:border-box}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{margin:0;padding:22px 18px calc(32px + env(safe-area-inset-bottom));background:#f5f6f8;color:#1c2026;font-family:-apple-system,BlinkMacSystemFont,\"PingFang SC\",\"Hiragino Sans GB\",\"Noto Sans CJK SC\",\"Microsoft YaHei\",sans-serif;font-size:16px;line-height:1.72;letter-spacing:.01em;word-break:break-word;-webkit-font-smoothing:antialiased}h1,h2,h3,h4,h5{font-weight:600;line-height:1.38;color:#12161c;margin:0 0 .55em}h1{font-size:23px;letter-spacing:-.2px}h2{font-size:19px;margin-top:1.5em}h3{font-size:17px;margin-top:1.3em}h4{font-size:16px;margin-top:1.1em;color:#3a4250}p{margin:0 0 1em}a{color:#2b6ee8;text-decoration:none}img,video{max-width:100%;height:auto}img{border-radius:12px;display:block;margin:14px 0}ul,ol{margin:0 0 1em;padding-left:1.25em}li{margin:.32em 0}hr{border:0;height:1px;background:#e3e6eb;margin:20px 0}blockquote{margin:0 0 1em;padding:12px 14px;border-left:3px solid #cfd6e2;background:#fff;border-radius:0 10px 10px 0;color:#57606e;font-size:15px}small{color:#8b93a1;font-size:13px}code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;background:#eceff4;color:#2b3242;padding:1.5px 5px;border-radius:5px}pre{background:#1b1f27;color:#e7eef7;padding:14px 15px;border-radius:12px;overflow:auto;font-size:13.5px;line-height:1.6;margin:0 0 1em}pre code{background:none;color:inherit;padding:0;font-size:inherit}table{width:100%;border-collapse:collapse;font-size:15px;margin:0 0 1em}th,td{border-bottom:1px solid #e6e9ee;padding:10px 8px;text-align:left;vertical-align:top}th{color:#5b6473;font-weight:600;font-size:14px}button,input,select,textarea{font-family:inherit;font-size:15px}button{border:0;border-radius:10px;padding:11px 16px;background:#2b6ee8;color:#fff;font-weight:600}input,textarea{border:1px solid #dfe3ea;border-radius:10px;padding:11px 12px;background:#fff;width:100%}</style>';
+  function v58Beautify(html) {
+    var t = String(html || '');
+    if (!t) return t;
+    if (t.indexOf('id="v58-base"') >= 0) return t;
+    var head = V58BASE;
+    if (!/<meta[^>]+viewport/i.test(t)) {
+      head = '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' + head;
+    }
+    if (/<head[^>]*>/i.test(t)) return t.replace(/<head[^>]*>/i, function (m) { return m + head; });
+    if (/<html[^>]*>/i.test(t)) return t.replace(/<html[^>]*>/i, function (m) { return m + '<head>' + head + '</head>'; });
+    return head + t;
+  }
+
   function openHTML(code) {
     var old = document.getElementById('v56view');
     if (old && old.parentNode) old.parentNode.removeChild(old);
@@ -12460,10 +12521,10 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
       + '<div class="v56-body"><iframe class="v56-fr" sandbox="allow-scripts allow-forms allow-popups allow-modals allow-downloads"></iframe></div>';
     document.body.appendChild(el);
     var ifr = el.querySelector('.v56-fr');
-    try { ifr.setAttribute('srcdoc', String(code || '')); }
+    try { ifr.setAttribute('srcdoc', String(v58Beautify(code) || '')); }
     catch (e) {
       try {
-        ifr.contentDocument.open(); ifr.contentDocument.write(String(code || '')); ifr.contentDocument.close();
+        ifr.contentDocument.open(); ifr.contentDocument.write(String(v58Beautify(code) || '')); ifr.contentDocument.close();
       } catch (e2) { tip('这个 HTML 打不开'); }
     }
     el.querySelector('.v56-back').addEventListener('click', function (ev) {
@@ -12655,6 +12716,287 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     } catch (e) { window.__v56m = null; window.__v56at = 0; }
     if (window.__v50Panel) { window.__v50Panel(); return; }
     if (window.__v52open) { window.__v52open(); }
+  };
+})();
+
+</script>
+<style id="v58-css">
+/* ===== v58 样式 ===== */
+
+/* ---- 1) 文字气泡尺寸复刻微信（P2 实测：16px / 1.44 / 9px 13px / 70% / 5px） ---- */
+.message-bubble,
+#v38Msgs .message-container .message-bubble {
+  max-width: 70% !important;
+  font-size: 16px !important;
+  line-height: 1.44 !important;
+  padding: 9px 13px !important;
+  border-radius: 5px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+}
+#v38Msgs .message-container .message-bubble.v55-long {
+  max-width: 70% !important;
+  line-height: 1.44 !important;
+  letter-spacing: 0 !important;
+  white-space: pre-wrap;
+}
+
+/* ---- 2) HTML 文件卡片不被气泡包裹：去掉背景 / 三角 / 圆角 / 内边距 ---- */
+#v38Msgs .message-container .message-bubble.v58-cardonly,
+#v38Msgs .message-container.sent .message-bubble.v58-cardonly,
+#v38Msgs .message-container.received .message-bubble.v58-cardonly {
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  max-width: 78% !important;
+  min-width: 0 !important;
+}
+#v38Msgs .message-bubble.v58-cardonly::before,
+#v38Msgs .message-bubble.v58-cardonly::after {
+  display: none !important;
+  content: none !important;
+  border: 0 !important;
+}
+#v38Msgs .message-bubble.v58-cardonly .v56-hcard {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border-radius: 9px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+}
+html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
+  background: #2a2c32;
+  border-color: rgba(255, 255, 255, .08);
+  box-shadow: none;
+}
+
+/* ---- 3) HTML 文件名单行，不再乱分行 ---- */
+#v38Msgs .v56-hc-n {
+  display: block !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  word-break: normal !important;
+  overflow-wrap: normal !important;
+  -webkit-line-clamp: unset !important;
+  -webkit-box-orient: horizontal !important;
+  max-width: 100% !important;
+}
+
+/* ---- 4) 生图提示词卡片可点击进详情 ---- */
+.v24-pcard { cursor: pointer !important; }
+.v24-pcard:active { background: #f2f5fa !important; }
+.v24-ta-lg { height: 190px !important; }
+.v24-btn.danger { color: #d9534f !important; }
+
+/* ---- 5) 聊天背景图 ---- */
+#v38Msgs.v58-hasbg {
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+}
+
+</style>
+<script id="v58-js">
+/* ===== v58 行为补丁 =====
+ * 1) 三个点菜单：背景图上传 / 移除聊天背景，聊天区铺满背景图并持久化
+ * 2) 三个点菜单展开后，点击空白区域即收起
+ * 3) 生图提示词卡片点击进详情，可编辑、可删除
+ */
+(function () {
+  'use strict';
+
+  var V = 'v58';
+
+  function $id(id) { return document.getElementById(id); }
+  function roomEl() { return document.querySelector('.v38-room'); }
+  function rid() {
+    var r = roomEl();
+    var id = r ? r.getAttribute('data-id') : null;
+    if (id) return id;
+    try { if (window.__v33 && window.__v33.roomId) return window.__v33.roomId(); } catch (e) { }
+    return null;
+  }
+  function cur() {
+    var id = rid();
+    if (!id) return null;
+    try { return window.__v33.get(id); } catch (e) { return null; }
+  }
+  function saveAll() {
+    try { if (window.__v33 && window.__v33.save) window.__v33.save(); } catch (e) { }
+  }
+  function toast(t) {
+    try { if (typeof window.toast === 'function') { window.toast(t); return; } } catch (e) { }
+    try { console.log(t); } catch (e2) { }
+  }
+
+  /* ---------------- 1) 聊天背景图 ---------------- */
+  function applyBg() {
+    var box = $id('v38Msgs');
+    if (!box) return;
+    var c = cur();
+    var bg = (c && c.bg) ? String(c.bg) : '';
+    if (bg) {
+      if (box.getAttribute('data-v58bg') === bg) return;
+      box.setAttribute('data-v58bg', bg);
+      box.style.setProperty('background-image', 'url("' + bg.replace(/"/g, '\\"') + '")', 'important');
+      box.style.setProperty('background-size', 'cover', 'important');
+      box.style.setProperty('background-position', 'center center', 'important');
+      box.style.setProperty('background-repeat', 'no-repeat', 'important');
+      try { box.classList.add('v58-hasbg'); } catch (e) { }
+    } else if (box.getAttribute('data-v58bg')) {
+      box.removeAttribute('data-v58bg');
+      box.style.removeProperty('background-image');
+      box.style.removeProperty('background-size');
+      box.style.removeProperty('background-position');
+      box.style.removeProperty('background-repeat');
+      try { box.classList.remove('v58-hasbg'); } catch (e) { }
+    }
+  }
+  setInterval(applyBg, 1200);
+  setTimeout(applyBg, 300);
+
+  function bgInput() {
+    var f = $id('v58BgFile');
+    if (f) return f;
+    f = document.createElement('input');
+    f.type = 'file';
+    f.accept = 'image/*';
+    f.id = 'v58BgFile';
+    f.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';
+    document.body.appendChild(f);
+    f.onchange = function () {
+      var file = this.files && this.files[0];
+      try { this.value = ''; } catch (e) { }
+      if (!file) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        var raw = String(rd.result || '');
+        var done = function (d) {
+          var c = cur();
+          if (!c) { toast('先进一个聊天再设置背景'); return; }
+          c.bg = String(d || '');
+          saveAll();
+          applyBg();
+          toast('聊天背景已更新');
+        };
+        try {
+          if (typeof window.__v43Shrink === 'function') {
+            window.__v43Shrink(raw, 900, 0.78).then(done)['catch'](function () { done(raw); });
+          } else { done(raw); }
+        } catch (e) { done(raw); }
+      };
+      rd.readAsDataURL(file);
+    };
+    return f;
+  }
+
+  function pickBg() {
+    try { bgInput().click(); } catch (e) { toast('这个环境不支持选图'); }
+  }
+
+  function clearBg() {
+    var c = cur();
+    if (!c) { toast('先进一个聊天'); return; }
+    if (!c.bg) { toast('当前没有聊天背景'); return; }
+    if (!window.confirm('移除当前聊天背景？')) return;
+    c.bg = '';
+    saveAll();
+    applyBg();
+    toast('已恢复默认背景');
+  }
+
+  function closeMenus() {
+    var ms = document.querySelectorAll('.v38-menu.show');
+    for (var i = 0; i < ms.length; i++) ms[i].classList.remove('show');
+  }
+
+  /* ---------------- 2) 点空白收起三个点菜单 ---------------- */
+  document.addEventListener('click', function (e) {
+    var ms = document.querySelectorAll('.v38-menu.show');
+    if (!ms.length) return;
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('.v38-menu')) return;
+    if (t.closest('.v38-more')) return;
+    closeMenus();
+  }, true);
+
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var b = t.closest('[data-v58]');
+    if (!b) return;
+    e.preventDefault();
+    e.stopPropagation();
+    var act = b.getAttribute('data-v58');
+    if (act === 'bg') { closeMenus(); pickBg(); return; }
+    if (act === 'bgclear') { closeMenus(); clearBg(); return; }
+  }, false);
+
+  /* ---------------- 3) 生图提示词：点卡片看详情 / 编辑 / 删除 ---------------- */
+  function v58esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function promptById(id) {
+    try {
+      var a = window.__v58prompts && window.__v58prompts();
+      if (!a) return null;
+      for (var i = 0; i < a.length; i++) if (String(a[i].id) === String(id)) return a[i];
+    } catch (e) { }
+    return null;
+  }
+
+  /* 由 page-prompt 的编辑器接管：v24-js 已把 prompts 存在闭包里，
+     v58HideEdit 用事件桥由 v24 侧处理，这里只负责把请求转出去。 */
+  window.__v58openPrompt = function (id) {
+    try {
+      if (typeof window.__v58PromptEdit === 'function') { window.__v58PromptEdit(id); return true; }
+    } catch (e) { }
+    return false;
+  };
+
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var card = t.closest('.v24-pcard[data-v24="pedit"]');
+    if (!card) return;
+    var id = card.getAttribute('data-id');
+    if (window.__v58openPrompt(id)) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+    }
+  }, true);
+
+  /* 兜底：确实没有接入时，用只读详情弹层，至少能看到完整提示词 */
+  window.__v58PromptFallback = function (id) {
+    var p = promptById(id);
+    if (!p) { toast('找不到这条提示词'); return; }
+    var old = $id('v58pdetail');
+    if (old) old.parentNode.removeChild(old);
+    var el = document.createElement('div');
+    el.id = 'v58pdetail';
+    el.style.cssText = 'position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.42);display:flex;'
+      + 'align-items:flex-end;justify-content:center';
+    el.innerHTML = '<div style="width:100%;max-width:560px;background:#fff;border-radius:16px 16px 0 0;'
+      + 'padding:18px 18px calc(20px + env(safe-area-inset-bottom));max-height:82vh;overflow:auto">'
+      + '<div style="font-size:17px;font-weight:600;color:#111;margin-bottom:10px">'
+      + v58esc(p.name || '提示词') + '</div>'
+      + '<div style="font-size:14px;line-height:1.7;color:#333;white-space:pre-wrap;word-break:break-word">'
+      + v58esc(p.content || '未填写内容') + '</div>'
+      + '<button type="button" style="margin-top:16px;width:100%;height:44px;border:0;border-radius:10px;'
+      + 'background:#f2f3f5;color:#333;font-size:15px">关闭</button></div>';
+    document.body.appendChild(el);
+    el.addEventListener('click', function (ev) {
+      if (ev.target === el || (ev.target.tagName || '').toUpperCase() === 'BUTTON') {
+        try { el.parentNode.removeChild(el); } catch (e) { }
+      }
+    });
   };
 })();
 
