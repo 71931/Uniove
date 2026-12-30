@@ -14578,6 +14578,42 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
       });
       return local;
     }
+    /* ---------- 角色自己拍我：解析 [拍一拍：文案] ---------- */
+    var PAI_RE = /\[\s*拍一拍\s*[:：]?\s*([^\]\n]{1,40})\]/g;
+    function harvestPai() {
+      var a = window.__v33;
+      if (!a || !a.roomId) return;
+      var rid = '';
+      try { rid = String(a.roomId() || ''); } catch (e) { return; }
+      var c = rid ? a.get(rid) : null;
+      if (!c || !Array.isArray(c.msgs)) return;
+      var changed = 0;
+      for (var i = 0; i < c.msgs.length; i++) {
+        var m = c.msgs[i];
+        if (!m || m.who !== 'ta' || m.__v64pai || typeof m.text !== 'string') continue;
+        if (m.text.indexOf('拍一拍') < 0) continue;
+        var hit = m.text.match(PAI_RE);
+        if (!hit) continue;
+        var words = [];
+        for (var k = 0; k < hit.length; k++) {
+          var mm = /\[\s*拍一拍\s*[:：]?\s*([^\]\n]{1,40})\]/.exec(hit[k]);
+          if (mm && mm[1]) words.push(mm[1].trim());
+        }
+        m.text = m.text.replace(PAI_RE, '').replace(/\s{2,}/g, ' ').trim();
+        m.__v64pai = 1;
+        for (var w = 0; w < words.length; w++) {
+          c.msgs.push({ who: 'pai', text: words[w], at: Date.now() + w });
+        }
+        changed = 1;
+      }
+      if (changed) {
+        try {
+          a.save();
+          if (String(a.roomId()) === String(rid)) a.renderMsgs(c);
+          a.renderList();
+        } catch (e) { }
+      }
+    }
     /* ---------- 译文兜底：AI 没给 [zh] 时用公用接口补上 ---------- */
     var TRAD = /[這個說話時間會對過來的後們麼沒現裡還讓給見聽話點鬆幾問題開關門間樣誰覺東車買賣邊嗎鐘頭髮臉爺媽歲歷]|[\u3040-\u30ff\uac00-\ud7af]/;
     function needZh(t) {
@@ -14658,6 +14694,7 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     /* ---------- 挂观察器 ---------- */
     function start() {
       try { hookRoom(); syncTyping(); } catch (e) { }
+      try { harvestPai(); } catch (e) { }
       try { fillZh(); } catch (e) { }
       try {
         var box = document.getElementById('v38Msgs');
@@ -14677,7 +14714,7 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     setTimeout(start, 300);
     return { purify: purify, purifyAll: purifyAll, cards: cards, fileMenu: fileMenu,
       openEditor: openEditor, sendFile: sendFile, toZh: toZh, trLocal: trLocal, sheet: sheet,
-      fillZh: fillZh, needZh: needZh };
+      fillZh: fillZh, needZh: needZh, harvestPai: harvestPai };
   })();
   try { window.__v64 = V64; } catch (e) { }
 </script>
