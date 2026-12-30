@@ -8046,6 +8046,7 @@ html.dark-mode .v65mm-i{background:#2c2f36;border-color:rgba(255,255,255,.1);col
       .catch(function(e){ tip('语音失败：'+((e&&e.message)||e)); })
       .then(function(){ if(btn) btn.classList.remove('busy'); });
   }
+  window.__v65stop=function(){ try{ if(playing){ playing.pause(); } }catch(e){} };
   window.__v65speak=speak;
 
   /* 点小喇叭：读这一条的文字播出来 */
@@ -10422,6 +10423,13 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
      6. 多选
      ============================================================ */
   var multiOn = false, sel = new Set();
+  /* v75：离开会话时清引用、退多选，避免串到别的会话 */
+  try{
+    window.__v75ui = {
+      clearQuote: function(){ quote = null; try{ renderQuoteBar(); }catch(e){} },
+      exitMulti: function(){ try{ if(multiOn) exitMulti(); }catch(e){} }
+    };
+  }catch(e){ }
   function ensureBar() {
     var b = $id('v45Bar');
     if (!b) {
@@ -17543,6 +17551,19 @@ html.dark-mode #receiveMessageBtn.v73-gen,html.dark-mode #v44ReceiveBtn.v73-gen{
     },400);
   })();
   window.__v73Busy=function(rid){ var r=String(rid||ridNow()||''); return !!(G[r]&&G[r].n>0); };
+  /* v75：换会话时把上一个会话的残留状态收干净 */
+  var leaveRid='';
+  function onRoomChange(){
+    var r=ridNow();
+    if(r===leaveRid) return;
+    var prev=leaveRid; leaveRid=r;
+    if(!prev) return;
+    try{ if(window.__v75ui){ window.__v75ui.clearQuote(); window.__v75ui.exitMulti(); } }catch(x){}
+    try{ if(window.__v65stop) window.__v65stop(); }catch(x){}
+    try{ if(window.__v67au) window.__v67au.pause(); }catch(x){}
+    paintBtn();
+  }
+  setInterval(onRoomChange,250);
   setInterval(paintBtn,300);
 })();
 </script>
