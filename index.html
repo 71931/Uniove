@@ -5673,6 +5673,10 @@ function renderMsgs(c){
       h+='<div class="v65-sys">'+esc(m.text||'')+'</div>';
       return;
     }
+    if(m.who==='narr'){
+      h+='<div class="v65-narr">'+esc(m.text||'')+'</div>';
+      return;
+    }
     var inner='';
     if(m.file&&m.file.code){
       var fsz=''+(m.file.size||0);
@@ -7666,10 +7670,67 @@ html.dark-mode .v65-sex{background:rgba(90,150,255,.16);color:#8ab4ff}
   };
 
   /* ---------- 4) 点对方气泡：立刻翻译，译文挂在原句下面 ---------- */
+  function aiTr(text,cb){
+    var k=null; try{ k=window.__v41&&window.__v41.cfg?window.__v41.cfg():null; }catch(e){ k=null; }
+    if(!k||!k.base||!k.key||!k.model){ cb(''); return; }
+    fetch(String(k.base).replace(/\/+$/,'')+'/chat/completions',{method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+k.key},
+      body:JSON.stringify({model:k.model,temperature:0.2,messages:[
+        {role:'system',content:'你是翻译引擎。把用户给的句子翻成简体中文，只输出译文，不要引号、不要解释、不要保留原文。'},
+        {role:'user',content:String(text).slice(0,600)}]})})
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        var t=(((((j||{}).choices||[])[0])||{}).message||{}).content||'';
+        t=String(t).replace(/^[\s"“”'']+|[\s"“”'']+$/g,'');
+        cb(t);
+      })
+      .catch(function(){ cb(''); });
+  }
   function trApi(text,cb){
+    var fired=false;
+    function fin(o){ if(fired) return; fired=true; cb(o||''); }
     var v=window.__v64;
-    if(v&&v.toZh){ try{ v.toZh(text,function(o){ cb(o||''); }); return; }catch(e){} }
-    cb('');
+    if(v&&v.toZh){
+      try{
+        v.toZh(text,function(o){
+          if(fired) return;
+          if(o&&o!==text){ fin(o); return; }
+          aiTr(text,fin);
+        });
+        setTimeout(function(){ if(!fired){ aiTr(text,fin); } },6000);
+        return;
+      }catch(e){}
+    }
+    aiTr(text,cb);
+  }
+  /* 自动补译文：对方每条非简体中文，都给补上，不用手点 */
+  var zhBusy65=0, zhTry={};
+  function autoZh(){
+    if(zhBusy65>=1) return;
+    var id=rid(); if(!id) return;
+    var c=getC(id); if(!c||!Array.isArray(c.msgs)) return;
+    for(var i=c.msgs.length-1;i>=0;i--){
+      var m=c.msgs[i];
+      if(!m||m.who!=='ta') continue;
+      if(m.zh||!m.text) continue;
+      var need=false;
+      try{ need=window.__v64&&window.__v64.needZh?window.__v64.needZh(m.text):false; }catch(e){ need=false; }
+      if(!need) continue;
+      var key=id+'@'+String(m.at||0);
+      if((zhTry[key]||0)>=2) continue;
+      zhTry[key]=(zhTry[key]||0)+1;
+      zhBusy65++;
+      (function(msg,cid){
+        trApi(msg.text,function(o){
+          zhBusy65--;
+          if(!o||o===msg.text) return;
+          msg.zh=String(o).trim();
+          try{ if(A()&&A().save)A().save(); }catch(e){}
+          try{ if(rid()===String(cid)&&A().renderMsgs) A().renderMsgs(getC(cid)); }catch(e){}
+        });
+      })(m,id);
+      return;
+    }
   }
   document.addEventListener('click',function(e){
     var t=e.target; if(!t||!t.closest) return;
@@ -7774,6 +7835,7 @@ html.dark-mode .v65-sex{background:rgba(90,150,255,.16);color:#8ab4ff}
     try{ if(window.__v64&&window.__v64.fillZh) window.__v64.fillZh(); }catch(e){}
     try{ if((window.__v65n=(window.__v65n||0)+1)%20===0) clearTrFail(); }catch(e){}
     try{ watchXS(); }catch(e){}
+    try{ autoZh(); }catch(e){}
   }
   setInterval(tick,1500);
   setTimeout(tick,400);
@@ -7914,6 +7976,12 @@ html.dark-mode .v65mm-i{background:#2c2f36;border-color:rgba(255,255,255,.1);col
   },true);
 })();
 </script>
+
+
+<style id="v65c-css">
+.v65-narr{text-align:center;font-size:12.5px;line-height:1.6;color:#9aa2ae;font-style:italic;margin:12px 26px;word-break:break-word}
+html.dark-mode .v65-narr{color:#8e96a3}
+</style>
 
 </body>
 </html>
