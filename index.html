@@ -1048,7 +1048,7 @@ html.dark-mode .v53-qwrap .v46-quote{background:rgba(255,255,255,.11) !important
 #v38Msgs .message-container .message-bubble .v46-quote,
 #v38Msgs .message-container .message-bubble > .v46-quote { display: none !important; }
 </style>
-<meta name="uniove-version" content="v63">
+<meta name="uniove-version" content="v64">
 <style id="v55-css">
 /* ===== v55 样式 ===== */
 
@@ -7308,7 +7308,7 @@ var PLUS_ITEMS=[
   {k:'gift',n:'礼物'},
   {k:'album',n:'相册'},
   {k:'music',n:'音乐'},
-  {k:'help',n:'帮助'}
+  {k:'file',n:'文件'}
 ];
 function ensurePlus(){
   var box=$id('v43Plus');
@@ -7527,7 +7527,10 @@ document.addEventListener('click',function(e){
     if(k==='call'){toast('通话：这里先占位，后面接通话界面');return}
     if(k==='gift'){toast('礼物：待接礼物面板');return}
     if(k==='music'){toast('音乐：待接音乐分享');return}
-    if(k==='help'){toast('帮助：微信式聊天操作说明');return}
+    if(k==='file'){
+      try{ if(window.__v64&&window.__v64.fileMenu){window.__v64.fileMenu();return;} }catch(e){}
+      toast('文件');return;
+    }
     return;
   }
 },true);
@@ -8428,6 +8431,13 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
   var typingId = null;
   function setTyping(c, on) {
     typingId = on ? (c && c.id) : null;
+    try {
+      if (c) {
+        if (on) c.typingUntil = Date.now() + 120000;
+        else c.typingUntil = 0;
+        if (window.__v33 && window.__v33.save) window.__v33.save();
+      }
+    } catch (e) { }
     var el = $id('v38Rn');
     if (!el) return;
     var a0 = A();
@@ -8449,7 +8459,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     var a = A(); if (!a || !c) return;
     try { a.renderMsgs(c); } catch (e) { }
     decorateNarr(c);
-    if (typingId) setTyping(c, true);
+    if (typingId || (c && Number(c.typingUntil || 0) > Date.now())) setTyping(c, true);
   }
   function decorateNarr(c) {
     var box = $id('v38Msgs'); if (!box) return;
@@ -13639,7 +13649,7 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     el.innerHTML = '<div class="v59d-head">'
       + '<button type="button" class="v59d-back" data-v59="back" aria-label="返回"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>'
       + '<div class="v59d-sp"></div>'
-      + '<button type="button" class="v59d-set" data-v59="setcfg" aria-label="设置"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M19.1 14.4a7.6 7.6 0 0 0 0-4.8l1.7-1.1-1.8-3.1-1.9.8a7.6 7.6 0 0 0-4.1-2.4L12.7 2h-3.4l-.4 1.8A7.6 7.6 0 0 0 4.8 6.2l-1.9-.8L1.1 8.5l1.7 1.1a7.6 7.6 0 0 0 0 4.8L1.1 15.5l1.8 3.1 1.9-.8a7.6 7.6 0 0 0 4.1 2.4l.4 1.8h3.4l.4-1.8a7.6 7.6 0 0 0 4.1-2.4l1.9.8 1.8-3.1-1.8-1.1Z"/></svg></button>'
+      + '<button type="button" class="v59d-set" data-v59="setcfg" aria-label="设置"><svg viewBox="0 0 24 24"><path d="M4.6 7.2h14.8M4.6 12h14.8M4.6 16.8h14.8"/></svg></button>'
       + '</div>'
       + '<div class="v59d-body" id="v59dBody"></div>';
     document.body.appendChild(el);
@@ -13672,13 +13682,77 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     var g = GRADS[h % GRADS.length];
     return 'linear-gradient(135deg,' + g[0] + ' 0%,' + g[1] + ' 100%)';
   }
+  var SCENES = ['雾山', '夜街', '雨窗', '海边', '林间', '老街', '天台', '雪地'];
+  function hueOf(c) {
+    var h = 0, str = String(((c && c.persona) || '') + '|' + ((c && c.id) || ''));
+    for (var i = 0; i < str.length; i++) h = (h * 57 + str.charCodeAt(i)) % 360;
+    return h;
+  }
+  function sceneOf(c) {
+    var h = 0, str = String(((c && c.persona) || '') + '|' + ((c && c.id) || ''));
+    for (var i = 0; i < str.length; i++) h = (h * 131 + str.charCodeAt(i)) % 100000;
+    return SCENES[h % SCENES.length];
+  }
+  function sceneURI(c) {
+    var hu = hueOf(c);
+    var sky0 = 'hsl(' + hu + ',30%,92%)';
+    var sky1 = 'hsl(' + ((hu + 12) % 360) + ',26%,80%)';
+    var mid = 'hsl(' + ((hu + 26) % 360) + ',24%,66%)';
+    var deep = 'hsl(' + ((hu + 46) % 360) + ',22%,46%)';
+    var sc = sceneOf(c);
+    function hills(y1, y2, fill, op) {
+      return '<path d="M0 ' + y1 + ' C70 ' + (y1 - 26) + ' 110 ' + (y1 + 18) + ' 170 ' + y2
+        + ' C230 ' + (y2 - 20) + ' 300 ' + (y2 + 26) + ' 400 ' + (y2 - 8)
+        + ' L400 300 L0 300 Z" fill="' + fill + '" opacity="' + op + '"/>';
+    }
+    var light = '<ellipse cx="' + (110 + (hu % 180)) + '" cy="64" rx="118" ry="78" fill="#ffffff" opacity=".55" filter="url(#fb)"/>';
+    var body = '';
+    if (sc === '雾山' || sc === '雪地') {
+      body = hills(200, 176, mid, '.5') + hills(238, 218, deep, '.42');
+    } else if (sc === '海边') {
+      body = '<rect x="0" y="196" width="400" height="104" fill="' + mid + '" opacity=".38" filter="url(#fb)"/>'
+        + '<rect x="0" y="236" width="400" height="64" fill="' + deep + '" opacity=".3" filter="url(#fb)"/>'
+        + '<ellipse cx="300" cy="206" rx="70" ry="10" fill="#ffffff" opacity=".4" filter="url(#fb)"/>';
+    } else if (sc === '林间') {
+      body = '<g filter="url(#fb)" opacity=".42">'
+        + '<ellipse cx="60" cy="180" rx="66" ry="80" fill="' + mid + '"/>'
+        + '<ellipse cx="168" cy="150" rx="76" ry="94" fill="' + mid + '"/>'
+        + '<ellipse cx="300" cy="176" rx="70" ry="86" fill="' + deep + '"/>'
+        + '<ellipse cx="390" cy="196" rx="58" ry="70" fill="' + deep + '"/></g>';
+    } else if (sc === '夜街' || sc === '老街') {
+      body = '<g filter="url(#fb)" opacity=".34">'
+        + '<rect x="24" y="140" width="88" height="160" fill="' + deep + '" rx="6"/>'
+        + '<rect x="150" y="112" width="78" height="188" fill="' + deep + '" rx="6"/>'
+        + '<rect x="262" y="158" width="104" height="142" fill="' + deep + '" rx="6"/></g>'
+        + '<g opacity=".3" fill="#fff8e6">'
+        + '<rect x="46" y="168" width="12" height="16" rx="2"/><rect x="72" y="196" width="12" height="16" rx="2"/>'
+        + '<rect x="176" y="146" width="12" height="16" rx="2"/><rect x="290" y="188" width="12" height="16" rx="2"/></g>';
+    } else if (sc === '雨窗') {
+      body = '<rect x="0" y="150" width="400" height="150" fill="' + mid + '" opacity=".2" filter="url(#fb)"/>'
+        + '<g stroke="' + deep + '" stroke-width="1" opacity=".22" filter="url(#fb)">'
+        + '<path d="M30 0 L18 300"/><path d="M96 0 L86 300"/><path d="M168 0 L158 300"/>'
+        + '<path d="M246 0 L236 300"/><path d="M324 0 L314 300"/><path d="M392 0 L382 300"/></g>';
+    } else {
+      body = hills(226, 210, mid, '.4') + hills(256, 246, deep, '.36')
+        + '<circle cx="300" cy="80" r="26" fill="#ffffff" opacity=".42" filter="url(#fb)"/>';
+    }
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">'
+      + '<defs><linearGradient id="g1" x1="0" y1="0" x2="0.2" y2="1">'
+      + '<stop offset="0" stop-color="' + sky0 + '"/><stop offset="0.55" stop-color="' + sky1 + '"/>'
+      + '<stop offset="1" stop-color="' + mid + '"/></linearGradient>'
+      + '<filter id="fb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.4"/></filter></defs>'
+      + '<rect width="400" height="300" fill="url(#g1)"/>' + light + body
+      + '<rect width="400" height="300" fill="' + deep + '" opacity=".06"/></svg>';
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
   function coverOf(c) {
     var v = c && c.dCover;
     if (v && v.length > 8) {
       if (v.indexOf('grad') === 0) return { css: gradOf(c) };
+      if (v === 'scene') return { img: sceneURI(c) };
       return { img: v };
     }
-    return { css: gradOf(c) };
+    return { img: sceneURI(c) };
   }
   function cleanSign(v) {
     var raw = String(v || '').trim();
@@ -13777,7 +13851,10 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     var k = imgCfg();
     if (!k) { c.dCover = 'grad'; saveC(); return; }
     var persona = String(c.persona || '').trim() || '安静、干净的气质';
-    var p = '一组适合做聊天背景的风景照片，竖构图，没有人物，没有文字，没有水印。画面要安静、有光、有空气感，色调克制。人物气质参考：' + persona.slice(0, 120);
+    var p = '一张适合做封面背景的照片，竖构图，没有人物，没有文字，没有水印。'
+      + '画面要安静、有光、有空气感，色调克制。场景参考：' + sceneOf(c) + '。'
+      + '这张封面属于「' + dispName(c) + '」，必须体现这个人独有的气质与生活痕迹，不要通用风景、不要和其他角色雷同。'
+      + '人设参考：' + persona.slice(0, 140);
     var base = k.url;
     var url = /\/images\/generations$/.test(base) ? base : base + '/images/generations';
     var body = { model: k.model, prompt: p, n: 1, size: '1024x1024' };
@@ -13806,7 +13883,7 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     })['catch'](function () {
       var c2 = getC(DK);
       if (!c2) return;
-      if (!c2.dCover || c2.dCover.length < 8) c2.dCover = 'grad';
+      if (!c2.dCover || c2.dCover.length < 8) c2.dCover = 'scene';
       saveC();
       if (VIEW === 'list') render();
     });
@@ -13875,10 +13952,6 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     var c = DK ? getC(DK) : null;
     if (VIEW === 'picker' || !c) { body.innerHTML = pickerHTML(); return; }
     if (VIEW === 'detail') { body.innerHTML = detailHTML(c); return; }
-    if (BUSY && !entries(c).length) {
-      body.innerHTML = '<div class="v61d"><div class="v61d-empty">正在写今天的记录…</div></div>';
-      return;
-    }
     body.innerHTML = listHTML(c, BUSY);
   }
 
@@ -13919,10 +13992,10 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     var cv = coverOf(c);
     var h = '<div class="v61d">';
     h += '<div class="v61d-cover">'
-      + '<div class="v61d-coverimg" style="' + (cv.img ? ('background-image:url(' + cv.img + ')') : ('background:' + cv.css)) + '"></div>'
+      + '<div class="v61d-coverimg" style="' + (cv.img ? ('background-image:url(&quot;' + cv.img + '&quot;)') : ('background:' + cv.css)) + '"></div>'
+      + '<div class="v61d-hd"><div class="v61d-name">' + esc(dispName(c)) + '</div></div>'
       + '<div class="v61d-av">' + avHTML(c) + '</div>'
       + '</div>';
-    h += '<div class="v61d-hd"><div class="v61d-name">' + esc(dispName(c)) + '</div></div>';
     h += '<div class="v61d-sign">' + (signOf(c) ? esc(signOf(c)) : '') + '</div>';
     if (busy) h += '<div class="v61d-loading"><i></i>正在写今天的记录…</div>';
     if (!all.length) {
@@ -14032,6 +14105,7 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     saveC();
     inp.value = '';
     render();
+    if (Math.random() > 0.55) return;
     replyToComment(c, e, txt).then(function (t) {
       var c2 = getC(DK); if (!c2) return;
       var e2 = null;
@@ -14236,6 +14310,376 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 
+
+  /* ======================= v64 扩展 ======================= */
+  var V64 = (function () {
+    var LT = '\u27E6', RT = '\u27E7';
+    function b64e(str) {
+      try { return btoa(unescape(encodeURIComponent(String(str)))); } catch (e) { return ''; }
+    }
+    function b64d(b) {
+      try { return decodeURIComponent(escape(atob(String(b)))); } catch (e) { return ''; }
+    }
+    /* ---------- 净化：任何情况不裸露代码/标记 ---------- */
+    var JSONKEYS = /"(cat|entries|text|sign|sanji|duibai|t|lang|scene|quote)"\s*:/;
+    function purify(t) {
+      var v = String(t == null ? '' : t);
+      if (!v) return '';
+      v = v.replace(/<narr>[\s\S]*?<\/narr>/ig, ' ');
+      v = v.replace(/\[thoughts[^\]]*\][\s\S]*?\[\/thoughts\]/ig, ' ');
+      v = v.replace(/\[\/?thoughts[^\]]*\]/ig, ' ');
+      v = v.replace(/\[quote\][\s\S]*?\[\/quote\]/ig, ' ');
+      v = v.replace(/\[\/?quote\]/ig, ' ');
+      v = v.replace(/\[\/?zh\]/ig, ' ');
+      v = v.replace(/\[\u6362\u5934\u50cf[^\]]*\]/g, ' ');
+      v = v.replace(/\[\u7167\u7247[^\]]*\]/g, ' ');
+      v = v.replace(/\[\u56fe\u7247[^\]]*\]/g, ' ');
+      v = v.replace(new RegExp(LT + '[\\s\\S]*?' + RT, 'g'), ' ');
+      v = v.replace(/```[a-zA-Z]*\n?/g, ' ');
+      if (JSONKEYS.test(v)) {
+        var cn = v.match(/[\u4e00-\u9fa5][\u3000-\u303f\u4e00-\u9fa5\uff00-\uffef\dA-Za-z\s]{6,}/g);
+        v = cn ? cn.join(' ') : '';
+      }
+      v = v.replace(/\*\*([^*]{1,80})\*\*/g, '$1');
+      v = v.replace(/__([^_]{1,80})__/g, '$1');
+      v = v.replace(/(^|\n)\s*#{1,4}\s*/g, '$1');
+      v = v.replace(/<\/?(div|br|p|span|b|i|strong|em)[^>]*>/ig, ' ');
+      v = v.replace(/[ \t]{2,}/g, ' ');
+      v = v.replace(/\n{3,}/g, '\n\n');
+      return v.trim();
+    }
+    function purifyBubble(b) {
+      if (!b || b.getAttribute('data-v64p') === '1') return;
+      if (b.querySelector('.v56-hcard, .v55-htmlcard, .v46-quote, .v64-card, img, svg')) {
+        b.setAttribute('data-v64p', '1');
+        return;
+      }
+      var raw = b.textContent || '';
+      var clean = purify(raw);
+      if (clean !== raw) {
+        try { b.textContent = clean; } catch (e) { }
+      }
+      if (!clean && raw) {
+        var row = b.closest('.message-container');
+        if (row) { row.setAttribute('data-v64empty', '1'); row.style.display = 'none'; }
+      }
+      b.setAttribute('data-v64p', '1');
+    }
+    function purifyAll() {
+      var box = document.getElementById('v38Msgs');
+      if (box) {
+        var bs = box.querySelectorAll('.message-bubble');
+        for (var i = 0; i < bs.length; i++) purifyBubble(bs[i]);
+      }
+    }
+    /* ---------- 文件卡片：固定尺寸 ---------- */
+    function hName(code) {
+      var t = '';
+      try { var m = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(String(code || '')); if (m) t = String(m[1]); } catch (e) { }
+      if (!t) { try { var m1 = /<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(String(code || '')); if (m1) t = m1[1].replace(/<[^>]+>/g, ''); } catch (e) { } }
+      t = String(t).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').replace(/[\\\/:*?"<>|]/g, '').trim();
+      if (!t) t = '未命名';
+      if (t.length > 22) t = t.slice(0, 22);
+      return t + '.html';
+    }
+    function hSize(code) {
+      var n = 0;
+      try { n = new Blob([String(code || '')]).size; } catch (e) { n = String(code || '').length; }
+      if (n < 1024) return n + ' B';
+      if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+      return (n / 1048576).toFixed(1) + ' MB';
+    }
+    function cardEl(code) {
+      var d = document.createElement('div');
+      d.className = 'v56-hcard v64-card';
+      d.setAttribute('data-v55h', b64e(code));
+      d.setAttribute('data-v56h', '1');
+      d.innerHTML = '<div class="v56-hc-txt"><div class="v56-hc-n">' + esc(hName(code)) + '</div>'
+        + '<div class="v56-hc-s">' + esc(hSize(code)) + '</div></div>'
+        + '<div class="v56-hc-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2"/>'
+        + '<path d="M12 3.4c2.4 2.4 3.6 5.5 3.6 8.6s-1.2 6.2-3.6 8.6c-2.4-2.4-3.6-5.5-3.6-8.6S9.6 5.8 12 3.4z"/></svg></div>';
+      return d;
+    }
+    function esc(t) {
+      return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function cards() {
+      var box = document.getElementById('v38Msgs');
+      if (!box) return;
+      var bs = box.querySelectorAll('.message-bubble');
+      var re = new RegExp(LT + 'h:([A-Za-z0-9+/=]+)' + RT);
+      for (var i = 0; i < bs.length; i++) {
+        var b = bs[i];
+        if (!b || b.getAttribute('data-v64card') === '1') continue;
+        var txt = b.textContent || '';
+        if (txt.indexOf(LT) < 0) continue;
+        var m = re.exec(txt);
+        if (!m) continue;
+        var code = b64d(m[1]);
+        if (!code) continue;
+        b.innerHTML = '';
+        b.appendChild(cardEl(code));
+        b.classList.add('v55-hascard');
+        b.classList.add('v58-cardonly');
+        b.setAttribute('data-v64card', '1');
+        b.setAttribute('data-v55h', '1');
+      }
+    }
+    /* ---------- 发文件 ---------- */
+    function sendFile(code, name) {
+      var a = window.__v33;
+      if (!a) { tip('先进一个聊天'); return; }
+      var cid = '';
+      try { cid = a.roomId(); } catch (e) { }
+      var c = cid ? a.get(cid) : null;
+      if (!c) { tip('先进一个聊天'); return; }
+      var body = String(code || '');
+      if (!/<html[\s>]/i.test(body)) {
+        body = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(name || '未命名')
+          + '</title></head><body style="white-space:pre-wrap;word-break:break-word">'
+          + esc(body) + '</body></html>';
+      }
+      c.msgs = Array.isArray(c.msgs) ? c.msgs : [];
+      c.msgs.push({ who: 'me', text: LT + 'h:' + b64e(body) + RT, at: Date.now() });
+      try { a.save(); } catch (e) { }
+      try { a.renderMsgs(c); a.renderList(); } catch (e) { }
+      setTimeout(cards, 60);
+      setTimeout(cards, 400);
+    }
+    /* ---------- 文件入口 ---------- */
+    function sheet(title, items) {
+      var old = document.getElementById('v64fx');
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      var lay = document.createElement('div');
+      lay.id = 'v64fx';
+      lay.className = 'v64fx';
+      var h = '<div class="v64fx-box"><div class="v64fx-t">' + esc(title) + '</div>';
+      items.forEach(function (it, i) {
+        h += '<button type="button" class="v64fx-i" data-v64fx="' + i + '">' + esc(it.n) + '</button>';
+      });
+      h += '<button type="button" class="v64fx-c" data-v64fx="cancel">取消</button></div>';
+      lay.innerHTML = h;
+      document.body.appendChild(lay);
+      lay.addEventListener('click', function (e) {
+        var t = e.target;
+        if (!t || !t.closest) return;
+        var b = t.closest('[data-v64fx]');
+        if (!b) return;
+        var k = b.getAttribute('data-v64fx');
+        if (k !== 'cancel') {
+          var idx = parseInt(k, 10);
+          var fn = items[idx] && items[idx].f;
+          if (fn) { try { fn(); } catch (er) { } }
+        }
+        if (lay.parentNode) lay.parentNode.removeChild(lay);
+      });
+    }
+    function fileMenu() {
+      sheet('文件', [
+        { n: '编辑文件', f: function () { openEditor(''); } },
+        { n: '上传文件', f: pickFile }
+      ]);
+    }
+    function pickFile() {
+      var inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = '.html,.htm,.txt,.md,.css,.js,.json,text/*';
+      inp.style.cssText = 'position:fixed;left:-9999px;top:-9999px';
+      document.body.appendChild(inp);
+      inp.addEventListener('change', function () {
+        var f = inp.files && inp.files[0];
+        if (!f) { if (inp.parentNode) inp.parentNode.removeChild(inp); return; }
+        var rd = new FileReader();
+        rd.onload = function () {
+          try { sendFile(String(rd.result || ''), f.name); } catch (e) { }
+          if (inp.parentNode) inp.parentNode.removeChild(inp);
+        };
+        rd.onerror = function () { if (inp.parentNode) inp.parentNode.removeChild(inp); };
+        rd.readAsText(f, 'utf-8');
+      });
+      inp.click();
+    }
+    function openEditor(text) {
+      var old = document.getElementById('v64ed');
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      var lay = document.createElement('div');
+      lay.id = 'v64ed';
+      lay.className = 'v64ed';
+      lay.innerHTML = '<div class="v64ed-bar">'
+        + '<button type="button" class="v64ed-x" data-v64ed="cancel">取消</button>'
+        + '<div class="v64ed-t">编辑文件</div>'
+        + '<button type="button" class="v64ed-s" data-v64ed="send">发送</button></div>'
+        + '<textarea class="v64ed-ta" id="v64edTa" spellcheck="false" placeholder="在这里写内容，写多少都行，没有字数上限"></textarea>'
+        + '<div class="v64ed-hint">发送后会作为文件卡片出现，对方点开就是完整内容。</div>';
+      document.body.appendChild(lay);
+      var ta = document.getElementById('v64edTa');
+      if (ta) { ta.value = String(text || ''); setTimeout(function () { try { ta.focus(); } catch (e) { } }, 120); }
+      lay.addEventListener('click', function (e) {
+        var t = e.target;
+        if (!t || !t.closest) return;
+        var b = t.closest('[data-v64ed]');
+        if (!b) return;
+        var k = b.getAttribute('data-v64ed');
+        if (k === 'cancel') { if (lay.parentNode) lay.parentNode.removeChild(lay); return; }
+        if (k === 'send') {
+          var v = ta ? String(ta.value || '') : '';
+          if (!v.trim()) { tip('先写点内容'); return; }
+          sendFile(v, '文件');
+          if (lay.parentNode) lay.parentNode.removeChild(lay);
+        }
+      });
+    }
+    /* ---------- 翻译兜底（公用接口，多重降级） ---------- */
+    var trCache = {};
+    function trLocal(t) {
+      var map = { '這': '这', '們': '们', '說': '说', '時': '时', '會': '会', '對': '对', '過': '过', '來': '来', '後': '后', '為': '为', '麼': '么', '個': '个', '沒': '没', '現': '现', '裡': '里', '還': '还', '讓': '让', '給': '给', '見': '见', '聽': '听', '話': '话', '點': '点', '鬆': '松', '溼': '湿', '麼': '么', '幾': '几', '問': '问', '題': '题', '開': '开', '關': '关', '門': '门', '間': '间', '樣': '样', '誰': '谁', '覺': '觉', '東': '东', '車': '车', '買': '买', '賣': '卖', '邊': '边', '嗎': '吗', '呢': '呢', '鐘': '钟', '頭': '头', '髮': '发', '臉': '脸' };
+      var out = '';
+      for (var i = 0; i < t.length; i++) { var ch = t.charAt(i); out += (map[ch] || ch); }
+      return out;
+    }
+    function trApi(t, done) {
+      var q = encodeURIComponent(String(t).slice(0, 800));
+      var urls = [
+        'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=zh-CN&dt=t&q=' + q,
+        'https://api.mymemory.translated.net/get?q=' + q + '&langpair=zh-TW|zh-CN'
+      ];
+      var i = 0;
+      function next() {
+        if (i >= urls.length) { done(''); return; }
+        var u = urls[i++];
+        try {
+          fetch(u).then(function (r) { return r.json(); }).then(function (d) {
+            var out = '';
+            try {
+              if (Array.isArray(d) && Array.isArray(d[0])) {
+                d[0].forEach(function (seg) { if (seg && seg[0]) out += seg[0]; });
+              } else if (d && d.responseData && d.responseData.translatedText) {
+                out = String(d.responseData.translatedText);
+              }
+            } catch (e) { out = ''; }
+            if (out && !/MYMEMORY WARNING|INVALID/i.test(out)) done(out);
+            else next();
+          })['catch'](next);
+        } catch (e) { next(); }
+      }
+      next();
+    }
+    function toZh(t, cb) {
+      var src = String(t || '');
+      if (!src) { if (cb) cb(''); return ''; }
+      if (trCache[src]) { if (cb) cb(trCache[src]); return trCache[src]; }
+      var local = trLocal(src);
+      trApi(src, function (out) {
+        var res = out || local;
+        trCache[src] = res;
+        if (res !== src) { try { if (window.__v64applyZh) window.__v64applyZh(src, res); } catch (e) { } }
+        if (cb) cb(res);
+      });
+      return local;
+    }
+    /* ---------- 译文兜底：AI 没给 [zh] 时用公用接口补上 ---------- */
+    var TRAD = /[這個說話時間會對過來的後們麼沒現裡還讓給見聽話點鬆幾問題開關門間樣誰覺東車買賣邊嗎鐘頭髮臉爺媽歲歷]|[\u3040-\u30ff\uac00-\ud7af]/;
+    function needZh(t) {
+      var v = String(t || '');
+      if (v.length < 2) return false;
+      if (TRAD.test(v)) return true;
+      var cn = (v.match(/[\u4e00-\u9fa5]/g) || []).length;
+      var en = (v.match(/[A-Za-z]{3,}/g) || []).length;
+      return cn < 2 && en >= 2;
+    }
+    var zhBusy = 0;
+    function fillZh() {
+      var a = window.__v33;
+      if (!a || zhBusy > 2) return;
+      var rid = '';
+      try { rid = String(a.roomId() || ''); } catch (e) { return; }
+      var c = rid ? a.get(rid) : null;
+      if (!c || !Array.isArray(c.msgs)) return;
+      var n = 0;
+      for (var i = c.msgs.length - 1; i >= 0 && n < 2; i--) {
+        var m = c.msgs[i];
+        if (!m || m.who !== 'ta' || m.zh || m.__v64tr) continue;
+        if (!needZh(m.text)) continue;
+        m.__v64tr = 1;
+        n++;
+        zhBusy++;
+        (function (msg, ridx, cid) {
+          trApi(msg.text, function (out) {
+            zhBusy--;
+            if (!out) out = trLocal(msg.text);
+            if (!out || out === msg.text) { msg.__v64tr = 2; return; }
+            msg.zh = String(out).trim();
+            try {
+              var cc = a.get(cid);
+              if (cc) {
+                a.save();
+                if (String(a.roomId()) === String(cid)) a.renderMsgs(cc);
+                if (window.__v51 && window.__v51.tick) window.__v51.tick();
+              }
+            } catch (e) { }
+          });
+        })(m, i, c.id);
+      }
+    }
+    /* ---------- 正在输入：重进房间仍显示 ---------- */
+    function syncTyping() {
+      var a = window.__v33;
+      if (!a || !a.roomId) return;
+      var rid = '';
+      try { rid = String(a.roomId() || ''); } catch (e) { return; }
+      if (!rid) return;
+      var c = a.get(rid);
+      var el = document.getElementById('v38Rn');
+      if (!c || !el) return;
+      var on = Number(c.typingUntil || 0) > Date.now();
+      if (on) {
+        if (el.textContent !== '对方正在输入…') { el.textContent = '对方正在输入…'; }
+        el.classList.add('v44-typing');
+      } else if (Number(c.typingUntil || 0) === 0 && el.classList.contains('v44-typing')) {
+        el.classList.remove('v44-typing');
+        try { el.textContent = a.dispName(c) || ''; } catch (e) { }
+      }
+    }
+    function hookRoom() {
+      try {
+        var a = window.__v33;
+        if (!a || !a.openRoom || a.openRoom.__v64h) return;
+        var orig = a.openRoom;
+        a.openRoom = function () {
+          var r = orig.apply(this, arguments);
+          setTimeout(syncTyping, 60);
+          setTimeout(syncTyping, 320);
+          return r;
+        };
+        a.openRoom.__v64h = 1;
+      } catch (e) { }
+    }
+    /* ---------- 挂观察器 ---------- */
+    function start() {
+      try { hookRoom(); syncTyping(); } catch (e) { }
+      try { fillZh(); } catch (e) { }
+      try {
+        var box = document.getElementById('v38Msgs');
+        if (box && !box.__v64mo) {
+          var mo = new MutationObserver(function () {
+            if (box.__v64t) return;
+            box.__v64t = 1;
+            setTimeout(function () { box.__v64t = 0; try { purifyAll(); cards(); } catch (e) { } }, 80);
+          });
+          mo.observe(box, { childList: true, subtree: true });
+          box.__v64mo = mo;
+        }
+      } catch (e) { }
+      try { purifyAll(); cards(); } catch (e) { }
+    }
+    setInterval(start, 1200);
+    setTimeout(start, 300);
+    return { purify: purify, purifyAll: purifyAll, cards: cards, fileMenu: fileMenu,
+      openEditor: openEditor, sendFile: sendFile, toZh: toZh, trLocal: trLocal, sheet: sheet,
+      fillZh: fillZh, needZh: needZh };
+  })();
+  try { window.__v64 = V64; } catch (e) { }
 </script>
 <style id="v60-css">
 /* ===== v60 ===== */
@@ -14488,6 +14932,55 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
   box-shadow:0 1px 3px rgba(0,0,0,.18);transition:left .16s}
 .v63sw.on{background:#07c160}
 .v63sw.on i{left:21px}
+
+/* ================= v64 ================= */
+#v59d .v59d-set svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+.v61d-cover{position:relative;height:212px;overflow:visible!important}
+.v61d-coverimg{background-size:cover;background-position:center}
+#v59d .v61d-cover .v61d-hd{position:absolute!important;left:auto!important;right:104px!important;
+  top:auto!important;bottom:10px!important;z-index:7;display:block!important;width:auto!important;
+  max-width:58%!important;margin:0!important;padding:0!important;background:none!important;
+  border:0!important;transform:none!important;text-align:right!important}
+#v59d .v61d-cover .v61d-name{font-size:19px!important;line-height:1.3!important;font-weight:600!important;
+  color:#fff!important;text-align:right!important;text-shadow:0 1px 10px rgba(0,0,0,.45);
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+  margin:0!important;padding:0!important}
+#v59d .v61d-av .avatar-placeholder{font-size:27px!important;line-height:1!important;font-weight:500}
+.v61d-av{position:absolute!important;right:16px;bottom:-38px;width:84px;height:84px;
+  border-radius:10px;overflow:hidden;border:3px solid #fff;background:#c9d2dc;z-index:6;
+  box-shadow:0 2px 10px rgba(0,0,0,.14)}
+.v61d-av img{width:100%;height:100%;object-fit:cover;display:block}
+.v61d-sign{position:relative;text-align:right;padding:52px 20px 6px;margin:0;
+  font-size:12.5px;line-height:1.6;color:#7c8698;word-break:break-word}
+.v61d-loading{padding:10px 18px 0;font-size:12px}
+/* 文件卡：固定尺寸，不随标题变 */
+#v38Msgs .message-bubble .v56-hcard,
+#v38Msgs .message-bubble.v58-cardonly .v56-hcard{width:212px!important;min-width:212px!important;
+  max-width:212px!important;height:64px!important;min-height:64px!important;max-height:64px!important;
+  box-sizing:border-box!important;overflow:hidden!important}
+#v38Msgs .v56-hc-n{-webkit-line-clamp:1!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#v38Msgs .v56-hc-txt{overflow:hidden!important}
+/* 文件弹层 */
+.v64fx{position:fixed;inset:0;z-index:100050;background:rgba(12,14,18,.36);display:flex;align-items:flex-end}
+.v64fx-box{width:100%;background:#fff;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));
+  box-sizing:border-box;font-family:inherit}
+.v64fx-t{font-size:13px;color:#9aa0aa;text-align:center;padding:4px 0 12px;letter-spacing:.04em}
+.v64fx-i{display:block;width:100%;height:50px;border:0;border-radius:12px;background:#f5f6f8;
+  color:#1b1f26;font-size:16px;font-family:inherit;margin-bottom:10px}
+.v64fx-i:active{background:#eceef2}
+.v64fx-c{display:block;width:100%;height:48px;border:0;border-radius:12px;background:#fff;
+  color:#5b6473;font-size:15px;font-family:inherit;border-top:1px solid #eef0f3;margin-top:2px}
+/* 文件编辑全屏 */
+.v64ed{position:fixed;inset:0;z-index:100060;background:#fff;display:flex;flex-direction:column;font-family:inherit}
+.v64ed-bar{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;
+  border-bottom:1px solid #f0f1f4}
+.v64ed-t{flex:1;text-align:center;font-size:16px;font-weight:600;color:#12151a}
+.v64ed-x,.v64ed-s{border:0;background:transparent;font-size:15px;font-family:inherit;padding:6px 4px;color:#5b6473}
+.v64ed-s{color:#07c160;font-weight:600}
+.v64ed-ta{flex:1;min-height:0;border:0;outline:0;resize:none;padding:14px 16px;font-size:15px;line-height:1.7;
+  color:#1b1f26;font-family:inherit;background:#fff;-webkit-user-select:text;user-select:text;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.v64ed-hint{flex:0 0 auto;padding:10px 16px calc(12px + env(safe-area-inset-bottom));font-size:11.5px;color:#9aa0aa}
 </style>
 <script id="v61-js">
 (function () {
@@ -14928,6 +15421,55 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     var inp = document.getElementById('v61paiIn');
     if (inp) setTimeout(function () { try { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) { } }, 80);
   }
+  function paintRoom(cid) {
+    var c = cid && window.__v33 ? window.__v33.get(cid) : null;
+    if (!c) return;
+    try { window.__v33.save(); } catch (e) { }
+    try {
+      if (String(window.__v33.roomId()) === String(cid)) window.__v33.renderMsgs(c);
+      window.__v33.renderList();
+    } catch (e) { }
+    try { if (window.__v64 && window.__v64.cards) window.__v64.cards(); } catch (e) { }
+  }
+  function taPai(cid) {
+    var c = cid && window.__v33 ? window.__v33.get(cid) : null;
+    if (!c) return;
+    var nm = '';
+    try { nm = window.__v44 && window.__v44.esc ? window.__v33.dispName(c) : window.__v33.dispName(c); } catch (e) { nm = ''; }
+    var me = '你';
+    try { if (window.__v55 && window.__v55.myNick) me = window.__v55.myNick() || '你'; } catch (e) { }
+    var pool = ['拍了拍我的头', '拍了拍我的肩', '戳了戳我', '拍了拍我的脸', '轻轻拍了拍我', '拍了拍我，没说话', '拍了拍我的手机'];
+    var body = pool[Math.floor(Math.random() * pool.length)];
+    var txt = (nm || '对方') + body.replace(/我/g, me);
+    c.msgs = Array.isArray(c.msgs) ? c.msgs : [];
+    c.msgs.push({ who: 'pai', text: txt, at: Date.now() });
+    paintRoom(cid);
+  }
+  function autoReplyPai(cid) {
+    var v = window.__v44;
+    var c = cid && window.__v33 ? window.__v33.get(cid) : null;
+    if (!v || !v.ask || !c) return;
+    try { if (window.__v44typing) window.__v44typing.set(c, true); } catch (e) { }
+    v.ask(c, 'reply').then(function (raw) {
+      var live = window.__v33.get(cid);
+      if (!live) return;
+      var txt = String(raw || '');
+      try { if (window.__v51clean) { var cc = window.__v51clean(txt); if (cc && cc.text) txt = cc.text; } } catch (e) { }
+      var narr = '', body = txt;
+      try { narr = v.getNarr(txt) || ''; body = v.stripNarr(txt); } catch (e) { }
+      live.msgs = Array.isArray(live.msgs) ? live.msgs : [];
+      if (narr) live.msgs.push({ who: 'narr', text: narr, at: Date.now() });
+      var parts = [];
+      try { parts = v.splitBy(live, body) || []; } catch (e) { parts = [body]; }
+      var base = Date.now();
+      parts.forEach(function (p, i) { if (p) live.msgs.push({ who: 'ta', text: p, at: base + i * 360 }); });
+      try { if (window.__v44typing) window.__v44typing.set(live, false); } catch (e) { }
+      paintRoom(cid);
+      if (Math.random() < 0.34) setTimeout(function () { taPai(cid); }, 2400);
+    })['catch'](function () {
+      try { if (window.__v44typing) window.__v44typing.set(c, false); } catch (e) { }
+    });
+  }
   function sendPai(txt) {
     var cid = '';
     try { cid = curCid(); } catch (e) { }
@@ -14937,11 +15479,8 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     if (!t) return;
     c.msgs = Array.isArray(c.msgs) ? c.msgs : [];
     c.msgs.push({ who: 'pai', text: t, at: Date.now() });
-    try { window.__v33.save(); } catch (e) { }
-    try {
-      if (String(window.__v33.roomId()) === String(c.id)) window.__v33.renderMsgs(c);
-      window.__v33.renderList();
-    } catch (e) { }
+    paintRoom(cid);
+    setTimeout(function () { autoReplyPai(cid); }, 800);
   }
   document.addEventListener('click', function (e) {
     var t = e.target;
