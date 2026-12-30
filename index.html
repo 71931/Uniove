@@ -6963,7 +6963,7 @@ function openCfg(){
 }
 
 /* ---------- 接收：点笑脸才拉取对方消息 ---------- */
-var busy=false,warned=false;
+var busySet={},warned=false;
 function replyOnce(c){
   return new Promise(function(resolve,reject){
     if(!c){reject('没有会话');return}
@@ -6973,22 +6973,23 @@ function replyOnce(c){
       if(!warned){warned=true;toast('还没配置聊天 API：更多 → 聊天 API')}
       reject('未配置 API');return;
     }
-    if(busy){reject('正在接收中');return}
-    busy=true;
+    var bk=(c&&c.id)?String(c.id):'_';
+    if(busySet[bk]){reject('这个会话正在接收中');return}
+    busySet[bk]=1;
     showTyping(c,true);
     fetchAI(k,buildMessages(c)).then(function(txt){
-      busy=false;showTyping(c,false);
+      delete busySet[bk];showTyping(c,false);
       if(!txt){try{window.__v65sys(c,'这次对方没有返回内容（空回复），再点一次接收试试');}catch(e){} reject('AI 没返回内容');return}
       resolve(txt);
     }).catch(function(e){
-      busy=false;showTyping(c,false);
+      delete busySet[bk];showTyping(c,false);
       try{ var _m=(e&&e.msg)?e.msg:(e&&e.message?e.message:String(e)); window.__v65sys(c,'接收失败：'+_m); }catch(e2){}
       reject(e);
     });
   });
 }
 window.__v41Reply=replyOnce;
-window.__v41Busy=function(){return busy};
+window.__v41Busy=function(c){ if(c&&c.id) return !!busySet[String(c.id)]; return Object.keys(busySet).length>0; };
 
 document.addEventListener('click',function(e){
   var t=e.target;
@@ -7362,7 +7363,7 @@ function onReceive(){
   var c=curRoomContact();
   if(!c){toast('先进一个聊天');return}
   if(!window.__v41Reply){toast('聊天接口未就绪');return}
-  if(window.__v41Busy&&window.__v41Busy()){toast('对方正在回…');return}
+  if(window.__v41Busy&&window.__v41Busy(c)){toast('对方正在回…');return}
   var rid=c.id;
   window.__v41Reply(c).then(function(txt){
     var parts=splitBubbles(txt);
@@ -17482,6 +17483,7 @@ html.dark-mode #receiveMessageBtn.v73-gen,html.dark-mode #v44ReceiveBtn.v73-gen{
     else { if(b.classList.contains('v73-gen')) b.classList.remove('v73-gen'); }
   }
   function abortNow(){
+    try{ window.__v75abortAt=Date.now(); }catch(x){}
     var r=ridNow(), e=G[r];
     try{ if(e&&e.ctl) e.ctl.abort(); }catch(x){}
     if(e){ e.n=0; e.ctl=null; }
@@ -17524,6 +17526,22 @@ html.dark-mode #receiveMessageBtn.v73-gen,html.dark-mode #v44ReceiveBtn.v73-gen{
       abortNow();
     }
   },true);
+  /* v75：暂停导致的“接收失败/超时”不再写进聊天 */
+  (function(){
+    var tries=0;
+    var t=setInterval(function(){
+      var o=window.__v65sys;
+      if(o&&!o.__v75){
+        var w=function(c,text){
+          if(window.__v75abortAt&&Date.now()-window.__v75abortAt<2500&&/接收失败|超时|abort/i.test(String(text))) return;
+          return o.apply(this,arguments);
+        };
+        w.__v75=1; window.__v65sys=w;
+        clearInterval(t);
+      }
+      if(++tries>60) clearInterval(t);
+    },400);
+  })();
   window.__v73Busy=function(rid){ var r=String(rid||ridNow()||''); return !!(G[r]&&G[r].n>0); };
   setInterval(paintBtn,300);
 })();
