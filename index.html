@@ -1601,7 +1601,7 @@ function renderProfileList(){
   profiles.forEach(p=>{
     const cur=p.id===currentPid;
     const cov=(p&&typeof p.avatar==='string')?p.avatar:'';
-    const sub=(p.name||'').trim()||(p.real||'').trim();
+    const sub=(p.real||'').trim()||(p.name||'').trim();
     const bgs=normBgs(p.bgs);
     let thumbs='';
     for(let i=0;i<4;i++){
@@ -5669,18 +5669,32 @@ function renderMsgs(c){
       h+='<div class="v61-pai"><span>'+esc(m.text||'')+'</span></div>';
       lastAt=at;lastWho='pai';return;
     }
+    if(m.who==='sys'){
+      h+='<div class="v65-sys">'+esc(m.text||'')+'</div>';
+      return;
+    }
     var inner='';
-    if(m.img)inner+='<img class="v41-img" src="'+esc(m.img)+'" alt="">';
-    if(m.text)inner+=(m.img?'<div class="v41-imgcap">'+esc(m.text)+'</div>':'<span>'+esc(m.text)+'</span>');
-    if(!inner)inner='<span></span>';
+    if(m.file&&m.file.code){
+      var fsz=''+(m.file.size||0);
+      try{ var _n=Number(m.file.size||0); fsz=(_n>=1048576?(_n/1048576).toFixed(1)+' MB':(_n>=1024?(_n/1024).toFixed(1)+' KB':_n+' B')); }catch(e){ fsz=''; }
+      var _b64=''; try{ _b64=btoa(unescape(encodeURIComponent(String(m.file.code)))); }catch(e){ _b64=''; }
+      inner='<div class="v56-hcard v64-card v65-file" data-v55h="'+_b64+'" data-v56h="1" data-v64card="1"><div class="v56-hc-txt"><div class="v56-hc-n">'+esc(m.file.name||'未命名.html')+'</div><div class="v56-hc-s">'+esc(fsz)+'</div></div><div class="v56-hc-ic"><svg viewBox="0 0 24 24"><path d="M14 3.5H7.5A2 2 0 0 0 5.5 5.5v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5"/><path d="M9 13h6M9 16.5h4"/></svg></div></div>';
+    }else{
+      if(m.img)inner+='<img class="v41-img" src="'+esc(m.img)+'" alt="">';
+      if(m.text)inner+=(m.img?'<div class="v41-imgcap">'+esc(m.text)+'</div>':'<span>'+esc(m.text)+'</span>');
+      if(m.zh)inner+='<div class="v65-zh">'+esc(m.zh)+'</div>';
+      if(!inner)inner='<span></span>';
+    }
     if(m.who==='ta'){
-      h+='<div class="message-container received'+cont+'">'+ta+'<div class="message-bubble'+(m.img?' v41-bubimg':'')+'">'+inner+'</div></div>';
+      h+='<div class="message-container received'+cont+'">'+ta+'<div class="message-bubble'+(m.img?' v41-bubimg':'')+'">'+inner+'</div>'
+        +'<button type="button" class="v65-spk" data-v65spk="1" aria-label="播放语音"><svg viewBox="0 0 24 24"><path d="M4.6 9.6h2.9l4-3.1v11l-4-3.1H4.6z"/><path d="M15.4 9.4a3.9 3.9 0 0 1 0 5.2"/><path d="M17.8 7.2a7.2 7.2 0 0 1 0 9.6"/></svg></button>'
+        +'</div>';
     }else{
       h+='<div class="message-container sent'+cont+'"><div class="message-bubble'+(m.img?' v41-bubimg':'')+'">'+inner+'</div>'+mine+'</div>';
     }
   });
-  box.innerHTML=h;
-  box.scrollTop=box.scrollHeight;
+  if(box.__v65h!==h||box.__v65c!==String(c.id)){box.__v65h=h;box.__v65c=String(c.id);box.innerHTML=h;}
+  if(box.__v65s!==h){box.__v65s=h;box.scrollTop=box.scrollHeight;}
 }
 function autoGrow(){
   var ta=$id('chatInput');
@@ -6860,10 +6874,11 @@ function replyOnce(c){
     showTyping(c,true);
     fetchAI(k,buildMessages(c)).then(function(txt){
       busy=false;showTyping(c,false);
-      if(!txt){reject('AI 没返回内容');return}
+      if(!txt){try{window.__v65sys(c,'这次对方没有返回内容（空回复），再点一次接收试试');}catch(e){} reject('AI 没返回内容');return}
       resolve(txt);
     }).catch(function(e){
       busy=false;showTyping(c,false);
+      try{ var _m=(e&&e.msg)?e.msg:(e&&e.message?e.message:String(e)); window.__v65sys(c,'接收失败：'+_m); }catch(e2){}
       reject(e);
     });
   });
@@ -7556,6 +7571,349 @@ window.__v43={
 
 
 
+
+
+<style id="v65-css">
+#v38Msgs .v65-file{display:flex;align-items:center;gap:10px;width:212px!important;min-width:212px!important;max-width:212px!important;height:64px!important;min-height:64px!important;max-height:64px!important;box-sizing:border-box;border-radius:12px;background:#fff;border:1px solid rgba(0,0,0,.06);padding:10px 12px;overflow:hidden}
+html.dark-mode #v38Msgs .v65-file{background:#2a2c32;border-color:rgba(255,255,255,.07)}
+#v38Msgs .v65-fic{flex:0 0 auto;width:40px;height:40px;border-radius:10px;background:#2f6fe4;display:grid;place-items:center}
+#v38Msgs .v65-fic svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#v38Msgs .v65-ftx{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+#v38Msgs .v65-ftx b{font-size:14px;font-weight:600;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.dark-mode #v38Msgs .v65-ftx b{color:#eceef2}
+#v38Msgs .v65-ftx i{font-size:11.5px;color:#9aa4b4;font-style:normal}
+#v38Msgs .v65-zh{margin-top:7px;padding-top:6px;border-top:1px dashed rgba(0,0,0,.1);font-size:12.5px;line-height:1.5;color:#7c8798;white-space:pre-wrap;word-break:break-word}
+html.dark-mode #v38Msgs .v65-zh{color:#9aa4b4;border-top-color:rgba(255,255,255,.12)}
+.v65-sys{text-align:center;font-size:12px;line-height:1.55;color:#b3b9c4;margin:10px 18px;word-break:break-word}
+#v38Msgs .v65-trde{opacity:.6}
+.v65-sex{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;font-size:11px;line-height:1.6;background:rgba(47,111,228,.1);color:#2f6fe4;vertical-align:middle}
+html.dark-mode .v65-sex{background:rgba(90,150,255,.16);color:#8ab4ff}
+</style>
+
+<script id="v65-js">
+(function(){
+  function A(){ return window.__v33 || null; }
+  function rid(){ try{ return A()&&A().roomId?String(A().roomId()||''):''; }catch(e){ return ''; } }
+  function getC(id){ try{ return A()&&A().get?A().get(id):null; }catch(e){ return null; } }
+
+  /* ---------- 1) 正在输入：按房间独立存，重进也显示，绝不串号 ---------- */
+  var TK='airp_v65_typing';
+  function tAll(){ try{ return JSON.parse(localStorage.getItem(TK)||'{}')||{}; }catch(e){ return {}; } }
+  function tSet(id,on){ var m=tAll(); if(on)m[id]=Date.now()+300000; else delete m[id]; try{ localStorage.setItem(TK,JSON.stringify(m)); }catch(e){} }
+  function tOn(id){ var m=tAll(),u=Number(m[id]||0); if(u&&u<=Date.now()){ delete m[id]; try{ localStorage.setItem(TK,JSON.stringify(m)); }catch(e){} return false; } return u>Date.now(); }
+  function paintTyping(){
+    var el=document.getElementById('v38Rn'); if(!el) return;
+    var id=rid(); if(!id) return;
+    var c=getC(id);
+    if(tOn(id)){
+      if(el.textContent!=='对方正在输入…') el.textContent='对方正在输入…';
+      if(!el.classList.contains('v44-typing')) el.classList.add('v44-typing');
+      return;
+    }
+    if(el.classList.contains('v44-typing')) el.classList.remove('v44-typing');
+    if(String(el.textContent||'').indexOf('正在输入')>=0){
+      var nm='';
+      try{ nm=(A()&&A().dispName?A().dispName(c):'')||''; }catch(e){ nm=''; }
+      el.textContent=nm;
+    }
+  }
+  function hookTyping(){
+    try{
+      var t=window.__v44typing;
+      if(!t||t.__v65) return;
+      var old=t.set;
+      t.set=function(c,on){
+        try{ if(c&&c.id) tSet(String(c.id),!!on); }catch(e){}
+        var r=null;
+        try{ r=old?old.apply(this,arguments):null; }catch(e){}
+        try{ paintTyping(); }catch(e){}
+        return r;
+      };
+      t.__v65=1;
+    }catch(e){}
+  }
+
+  /* ---------- 2) 防乱跳：非用户手势触发的切房间一律忽略 ---------- */
+  var lastG=0;
+  ['pointerdown','touchstart','mousedown','keydown','click'].forEach(function(ev){
+    document.addEventListener(ev,function(){ lastG=Date.now(); },true);
+  });
+  function hookRoom(){
+    try{
+      var a=A();
+      if(!a||!a.openRoom||a.openRoom.__v65g) return;
+      var o=a.openRoom;
+      a.openRoom=function(id){
+        var now=rid();
+        var near=(Date.now()-lastG)<1000;
+        if(now&&String(id)!==now&&!near){ return; }
+        return o.apply(this,arguments);
+      };
+      a.openRoom.__v65g=1;
+    }catch(e){}
+  }
+
+  /* ---------- 3) 空回 / 报错写进聊天 ---------- */
+  window.__v65sys=function(c,msg){
+    try{
+      var a=A(); if(!a||!c) return;
+      c.msgs=Array.isArray(c.msgs)?c.msgs:[];
+      c.msgs.push({who:'sys',text:String(msg||'').slice(0,140),at:Date.now()});
+      try{ if(a.save)a.save(); }catch(e){}
+      try{ if(a.renderMsgs&&rid()===String(c.id)) a.renderMsgs(c); }catch(e){}
+      try{ if(a.renderList)a.renderList(); }catch(e){}
+    }catch(e){}
+  };
+
+  /* ---------- 4) 点对方气泡：立刻翻译，译文挂在原句下面 ---------- */
+  function trApi(text,cb){
+    var v=window.__v64;
+    if(v&&v.toZh){ try{ v.toZh(text,function(o){ cb(o||''); }); return; }catch(e){} }
+    cb('');
+  }
+  document.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    var b=t.closest('#v38Msgs .message-container.received .message-bubble');
+    if(!b) return;
+    if(b.closest('.v56-hcard,.v64-card,.v65-file')) return;
+    var id=rid(); var c=getC(id); if(!c||!Array.isArray(c.msgs)) return;
+    var row=b.closest('.message-container');
+    var txt='';
+    var sp=b.querySelector('span'); if(sp) txt=sp.textContent||'';
+    if(!txt) return;
+    var hit=null;
+    for(var i=c.msgs.length-1;i>=0;i--){ var m=c.msgs[i]; if(m&&m.who==='ta'&&String(m.text||'')===txt){ hit=m; break; } }
+    if(!hit) return;
+    if(hit.zh){
+      var d=b.querySelector('.v65-zh');
+      if(d){ d.style.display=(d.style.display==='none')?'':'none'; }
+      return;
+    }
+    var box=b.querySelector('.v65-zh');
+    if(!box){ box=document.createElement('div'); box.className='v65-zh'; box.textContent='翻译中…'; b.appendChild(box); }
+    trApi(hit.text,function(o){
+      if(!o||o===hit.text){ box.textContent='（这句暂时没翻出来，再点一次试试）'; return; }
+      hit.zh=String(o).trim();
+      try{ if(A()&&A().save)A().save(); }catch(e){}
+      if(rid()===String(c.id)){ try{ A().renderMsgs(c); }catch(e){} }
+    });
+  },false);
+
+  /* ---------- 5) 面具：性别 + 真实姓名 ---------- */
+  var PK='airp_profiles_v20';
+  function pdata(){ try{ return JSON.parse(localStorage.getItem(PK)||'{}')||{}; }catch(e){ return {}; } }
+  function pfind(id){ var d=pdata(); var l=d.profiles||[]; for(var i=0;i<l.length;i++){ if(String(l[i].id)===String(id)) return {d:d,p:l[i],i:i}; } return null; }
+  function psaveSex(id,sex){ var f=pfind(id); if(!f) return; f.p.sex=sex; try{ localStorage.setItem(PK,JSON.stringify(f.d)); }catch(e){} }
+  function paintSex(){
+    var box=document.getElementById('idList'); if(!box) return;
+    var cs=box.querySelectorAll('.idm-card'); if(!cs.length) return;
+    for(var i=0;i<cs.length;i++){
+      var card=cs[i], id=card.getAttribute('data-pid'); if(!id) continue;
+      var f=pfind(id); if(!f) continue;
+      var tag=card.querySelector('.v65-sex');
+      var sex=String(f.p.sex||'');
+      if(!tag){
+        var sub=card.querySelector('.idm2-sub');
+        if(!sub) continue;
+        tag=document.createElement('span'); tag.className='v65-sex'; tag.setAttribute('data-pid',id);
+        sub.appendChild(tag);
+        tag.addEventListener('click',function(ev){
+          ev.preventDefault(); ev.stopPropagation();
+          var pid=this.getAttribute('data-pid');
+          var g=pfind(pid); var cur=String((g&&g.p.sex)||'');
+          var next=(cur===''?'女':(cur==='女'?'男':(cur==='男'?'其他':'')));
+          psaveSex(pid,next);
+          this.textContent=next?('性别 '+next):'性别 未设定';
+          try{ if(window.toast) toast(next?('性别已设为 '+next):'性别已清空'); }catch(e){}
+        },false);
+      }
+      tag.textContent=sex?('性别 '+sex):'性别 未设定';
+    }
+  }
+
+  /* ---------- 6) 心声每轮必须有：失败自动重试 ---------- */
+  var retryAt={},retryN={};
+  function lastTa(c){
+    if(!c||!Array.isArray(c.msgs)) return null;
+    for(var i=c.msgs.length-1;i>=0;i--){
+      var m=c.msgs[i];
+      if(!m) continue;
+      if(m.who==='me') return null;
+      if(m.who==='ta'&&!m.imgLoading&&!m.recalled) return m;
+    }
+    return null;
+  }
+  function watchXS(){
+    var id=rid(); if(!id) return;
+    var c=getC(id); if(!c) return;
+    var m=lastTa(c); if(!m) return;
+    if(m.sanji&&m.sanji.t) return;
+    var key=id+'@'+String(m.at||0);
+    var n=retryN[key]||0;
+    if(n>=3) return;
+    if(Date.now()-(retryAt[key]||0)<9000) return;
+    retryAt[key]=Date.now(); retryN[key]=n+1;
+    try{ if(window.__v57resetTried) window.__v57resetTried(); }catch(e){}
+  }
+  /* 翻译失败过的句子允许再试：清掉 v64 的失败标记 */
+  function clearTrFail(){
+    var id=rid(); if(!id) return;
+    var c=getC(id); if(!c||!Array.isArray(c.msgs)) return;
+    for(var i=c.msgs.length-1;i>=0&&i>c.msgs.length-25;i--){
+      var m=c.msgs[i];
+      if(m&&m.__v64tr===2&&!m.zh) m.__v64tr=0;
+    }
+  }
+
+  /* ---------- 7) 定时巡检 ---------- */
+  function tick(){
+    try{ hookTyping(); }catch(e){}
+    try{ hookRoom(); }catch(e){}
+    try{ paintTyping(); }catch(e){}
+    try{ paintSex(); }catch(e){}
+    try{ if(window.__v64&&window.__v64.fillZh) window.__v64.fillZh(); }catch(e){}
+    try{ if((window.__v65n=(window.__v65n||0)+1)%20===0) clearTrFail(); }catch(e){}
+    try{ watchXS(); }catch(e){}
+  }
+  setInterval(tick,1500);
+  setTimeout(tick,400);
+  setTimeout(tick,1200);
+  setInterval(function(){ try{ paintTyping(); }catch(e){} },200);
+  try{ window.__v65={paintTyping:paintTyping,tOn:tOn,tAll:tAll,rid:rid,paintSex:paintSex}; }catch(e){}
+  return {};
+})();
+</script>
+
+
+<style id="v65b-css">
+#v38Msgs .message-container.received{position:relative}
+#v38Msgs .v65-spk{position:absolute;right:0;bottom:-2px;width:18px;height:18px;padding:0;border:0;background:transparent;display:grid;place-items:center;opacity:.34}
+#v38Msgs .v65-spk svg{width:13px;height:13px;stroke:#8b93a1;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#v38Msgs .v65-spk.busy{opacity:.9}
+#v38Msgs .v65-spk.on svg{stroke:#2f6fe4}
+.v65mm{position:fixed;inset:0;z-index:99998;background:rgba(20,22,26,.42);display:flex;align-items:flex-end}
+.v65mm-box{width:100%;background:#fff;border-radius:18px 18px 0 0;padding:16px 18px 22px;box-shadow:0 -8px 30px rgba(0,0,0,.18)}
+html.dark-mode .v65mm-box{background:#23252b}
+.v65mm-t{font-size:15px;font-weight:600;margin-bottom:12px;color:#111}
+html.dark-mode .v65mm-t{color:#eceef2}
+.v65mm-r{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.v65mm-k{width:88px;flex:0 0 auto;font-size:13px;color:#6b7280}
+html.dark-mode .v65mm-k{color:#9aa4b4}
+.v65mm-i{flex:1;min-width:0;height:36px;border-radius:10px;border:1px solid rgba(0,0,0,.1);padding:0 10px;font-size:13px;background:#f7f8fa;color:#111;box-sizing:border-box}
+html.dark-mode .v65mm-i{background:#2c2f36;border-color:rgba(255,255,255,.1);color:#eceef2}
+.v65mm-b{width:100%;height:42px;border-radius:12px;border:0;background:#2f6fe4;color:#fff;font-size:15px;font-weight:600;margin-top:6px}
+.v65mm-c{width:100%;height:40px;border-radius:12px;border:0;background:transparent;color:#6b7280;font-size:14px;margin-top:6px}
+</style>
+
+<script id="v65b-js">
+(function(){
+  var MK='airp_v65_mm';
+  function A(){ return window.__v33||null; }
+  function rid(){ try{ return A()&&A().roomId?String(A().roomId()||''):''; }catch(e){ return ''; } }
+  function cfg(){ try{ return JSON.parse(localStorage.getItem(MK)||'{}')||{}; }catch(e){ return {}; } }
+  function saveCfg(o){ try{ localStorage.setItem(MK,JSON.stringify(o)); }catch(e){} }
+  function tip(t){ try{ if(window.toast) window.toast(t); else alert(t); }catch(e){} }
+  function hexToBytes(hex){
+    var n=hex.length/2, u=new Uint8Array(n);
+    for(var i=0;i<n;i++) u[i]=parseInt(hex.substr(i*2,2),16);
+    return u;
+  }
+  function b64ToBytes(b64){
+    var bin=atob(b64), n=bin.length, u=new Uint8Array(n);
+    for(var i=0;i<n;i++) u[i]=bin.charCodeAt(i);
+    return u;
+  }
+  var playing=null;
+  function speak(text,voice,btn){
+    var c=cfg();
+    if(!c.key){ tip('还没填 MiniMax Key：更多 → MINIMAX语音模型'); openCfg(); return; }
+    var t=String(text||'').replace(/\s+/g,' ').trim().slice(0,900);
+    if(!t){ return; }
+    if(btn){ btn.classList.add('busy'); }
+    var body={
+      model:c.model||'speech-2.8-hd',
+      text:t,
+      stream:false,
+      voice_setting:{ voice_id: voice||c.voice||'male-qn-qingse', speed:1, vol:1, pitch:0 },
+      audio_setting:{ sample_rate:32000, bitrate:128000, format:'mp3', channel:1 },
+      output_format:'hex'
+    };
+    var url='https://api.minimax.chat/v1/t2a_v2'+(c.gid?('?GroupId='+encodeURIComponent(c.gid)):'');
+    fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+c.key},body:JSON.stringify(body)})
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        var d=(j&&j.data)||{};
+        var hex=d.audio||'';
+        var br=(j&&j.base_resp)||{};
+        if(!hex){ throw new Error(br.status_msg||'没有音频返回'); }
+        var bytes=null;
+        if(/^[0-9a-fA-F]+$/.test(hex)&&hex.length%2===0){ bytes=hexToBytes(hex); }
+        else { try{ bytes=b64ToBytes(hex); }catch(e){ bytes=null; } }
+        if(!bytes||!bytes.length){ throw new Error('音频解码失败'); }
+        var blob=new Blob([bytes],{type:'audio/mpeg'});
+        var u=URL.createObjectURL(blob);
+        try{ if(playing){ playing.pause(); } }catch(e){}
+        playing=new Audio(u);
+        playing.onended=function(){ if(btn) btn.classList.remove('busy','on'); };
+        playing.play().then(function(){ if(btn) btn.classList.add('on'); })
+          .catch(function(err){ tip('播放失败：'+(err&&err.message||err)); });
+      })
+      .catch(function(e){ tip('语音失败：'+((e&&e.message)||e)); })
+      .then(function(){ if(btn) btn.classList.remove('busy'); });
+  }
+  window.__v65speak=speak;
+
+  /* 点小喇叭：读这一条的文字播出来 */
+  document.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    var b=t.closest('.v65-spk'); if(!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var row=b.closest('.message-container'); if(!row) return;
+    var bub=row.querySelector('.message-bubble');
+    var txt=bub?(bub.textContent||'').trim():'';
+    var voice='';
+    try{ var c=A().get(rid()); voice=(c&&c.mmVoice)||''; }catch(er){}
+    speak(txt,voice,b);
+  },false);
+
+  /* 配置面板 */
+  function openCfg(){
+    var old=document.getElementById('v65mm'); if(old&&old.parentNode) old.parentNode.removeChild(old);
+    var c=cfg();
+    var lay=document.createElement('div'); lay.id='v65mm'; lay.className='v65mm';
+    lay.innerHTML='<div class="v65mm-box"><div class="v65mm-t">MiniMax 语音</div>'
+      +'<div class="v65mm-r"><span class="v65mm-k">API Key</span><input class="v65mm-i" id="v65mmKey" placeholder="Bearer 后的那串" value="'+(c.key||'')+'"></div>'
+      +'<div class="v65mm-r"><span class="v65mm-k">GroupId</span><input class="v65mm-i" id="v65mmGid" placeholder="可留空" value="'+(c.gid||'')+'"></div>'
+      +'<div class="v65mm-r"><span class="v65mm-k">模型</span><input class="v65mm-i" id="v65mmModel" placeholder="speech-2.8-hd" value="'+(c.model||'speech-2.8-hd')+'"></div>'
+      +'<div class="v65mm-r"><span class="v65mm-k">默认音色</span><input class="v65mm-i" id="v65mmVoice" placeholder="male-qn-qingse" value="'+(c.voice||'male-qn-qingse')+'"></div>'
+      +'<button type="button" class="v65mm-b" id="v65mmSave">保存</button>'
+      +'<button type="button" class="v65mm-c" id="v65mmClose">取消</button></div>';
+    document.body.appendChild(lay);
+    lay.addEventListener('click',function(ev){
+      var t2=ev.target;
+      if(t2===lay||(t2.id==='v65mmClose')){ lay.parentNode.removeChild(lay); return; }
+      if(t2.id==='v65mmSave'){
+        var o={key:(document.getElementById('v65mmKey').value||'').trim(),
+               gid:(document.getElementById('v65mmGid').value||'').trim(),
+               model:(document.getElementById('v65mmModel').value||'').trim()||'speech-2.8-hd',
+               voice:(document.getElementById('v65mmVoice').value||'').trim()||'male-qn-qingse'};
+        saveCfg(o); tip('语音设置已保存');
+        lay.parentNode.removeChild(lay);
+      }
+    });
+  }
+  window.__v65speakCfg=openCfg;
+
+  /* 拦截「更多 → MINIMAX语音模型」入口，换成自己的配置页 */
+  document.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    var tile=t.closest('[data-open="MINIMAX语音模型"]');
+    if(!tile) return;
+    e.preventDefault(); e.stopPropagation();
+    openCfg();
+  },true);
+})();
+</script>
 
 </body>
 </html>
@@ -12157,7 +12515,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
       + '\n必须跟着这一轮的话题：上一轮的对白一句都不许重复、也不许改写后重复；话题换了，对白必须换成围绕新话题的句子。'
       + '\n必须具体：至少要有一句点到「我」这一轮说过的词，至少要有一句点到「' + nm + '」这一轮回复里的动作或细节；后一句要咬住前一句，不能各说各的。'
       + '\n格式：直接写说出口的话，不加引号、不写旁白、不写「左」「右」「甲」「乙」、不提对方名字、不加序号；最后一句留一个没解决的悬点收住。'
-      + '\n' + langLine(c.lang)
+      + '\n必须用简体中文写：散记和对白一律简体中文，不许出现繁体、英文、日文、韩文。'
       + '\n只输出一行 JSON，不要任何别的文字：{"t":"xinsheng","lang":"语言代码","sanji":"散记正文","duibai":["…","…","…","…","…","…","…","…","…","…"]}';
     var user = '最近的对话（最后一条就是要处理的那一轮）：\n' + lines.join('\n')
       + (mine ? ('\n\n「我」这一轮说的原话：「' + mine + '」') : '')
@@ -13527,7 +13885,7 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     var persona = String(c.persona || '').trim() || '（未填写，按聊天里表现出的性格来写）';
     var today = dateStr();
     var have = entries(c).filter(function (e) { return e.date === today; }).map(function (e) { return catOf(e.cat).t; });
-    var sys = '你就是「' + nm + '」本人。你在写只给自己看的东西，第一人称「我」，不要写成旁观者，不要提“角色”“设定”“AI”。';
+    var sys = '你就是「' + nm + '」本人。你在写只给自己看的东西，第一人称「我」，不要写成旁观者，不要提“角色”“设定”“AI”。' + '\n不管人设原本用什么语言，今天写下的所有内容必须全部是简体中文，不要出现繁体字，也不要出现外语句子。';
     var u = '';
     u += '【我的人设】\n' + persona + '\n\n';
     u += '【今天我和他的聊天】\n' + (recentChat(c) || '（今天没怎么聊）') + '\n\n';
@@ -14441,7 +14799,9 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
           + esc(body) + '</body></html>';
       }
       c.msgs = Array.isArray(c.msgs) ? c.msgs : [];
-      c.msgs.push({ who: 'me', text: LT + 'h:' + b64e(body) + RT, at: Date.now() });
+      var _fsz = 0;
+      try { _fsz = new Blob([body]).size; } catch (e) { _fsz = body.length; }
+      c.msgs.push({ who: 'me', file: { name: hName(body), code: body, size: _fsz }, at: Date.now() });
       try { a.save(); } catch (e) { }
       try { a.renderMsgs(c); a.renderList(); } catch (e) { }
       setTimeout(cards, 60);
