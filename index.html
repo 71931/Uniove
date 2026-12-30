@@ -5687,24 +5687,27 @@ function renderMsgs(c){
       inner='<button type="button" class="v66-vb" data-v66vb="'+mi+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h2.4l1.7-4.2 2.3 9.2 2.2-12 2 8.2 1.6-1.2H20"/></svg><span class="v66-vb-d">'+_vd+'\u2033</span></button>';
     }else if(m.file&&(m.file.code||m.file.raw)){
       var fcode=String(m.file.code||m.file.raw||'');
-      var fname=String(m.file.name||'文件');
+      var fname=String(m.file.name||'\u6587\u4ef6');
       var fkind=String(m.file.kind||(/\.html?$/i.test(fname)?'html':'txt'));
       var fsz=''+(m.file.size||fcode.length);
       try{ var _n=Number(m.file.size||fcode.length); fsz=(_n>=1048576?(_n/1048576).toFixed(1)+' MB':(_n>=1024?(_n/1024).toFixed(1)+' KB':_n+' B')); }catch(e){ fsz=''; }
-      if(fkind==='html'){
-        var _b64=''; try{ _b64=btoa(unescape(encodeURIComponent(fcode))); }catch(e){ _b64=''; }
-        inner='<div class="v56-hcard v64-card v65-file" data-v55h="'+_b64+'" data-v56h="1" data-v64card="1"><div class="v56-hc-txt"><div class="v56-hc-n">'+esc(fname)+'</div><div class="v56-hc-s">'+esc(fsz)+'</div></div><div class="v56-hc-ic"><svg viewBox="0 0 24 24"><path d="M14 3.5H7.5A2 2 0 0 0 5.5 5.5v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5"/><path d="M9 13h6M9 16.5h4"/></svg></div></div>';
-      }else{
-        var _prev=fcode.replace(/\r/g,'');
-        var _short=_prev.length>220?(_prev.slice(0,220)+'\u2026'):_prev;
-        inner='<div class="v66-txtfile" data-v66txt="'+mi+'"><div class="v66-tf-n">'+esc(fname)+'</div><div class="v66-tf-b">'+esc(_short)+'</div><div class="v66-tf-f">'+esc(fsz)+'</div></div>';
-      }
+      var _ext='';var _mm=/\.([A-Za-z0-9]{1,6})$/.exec(fname);
+      if(_mm)_ext=_mm[1].toLowerCase(); else _ext=(fkind==='html'?'html':'txt');
+      var _disp=fname; if(_disp.length>42)_disp=_disp.slice(0,42)+'\u2026';
+      _disp=/\.[A-Za-z0-9]{1,6}$/.test(_disp)?_disp.replace(/\.([A-Za-z0-9]{1,6})$/,' \u00b7 $1'):(_disp+' \u00b7 '+_ext);
+      var _fld='other',_fic='FILE';
+      if(_ext==='html'||_ext==='htm'){ _fld='html'; _fic='&lt;/&gt;'; }
+      else if(_ext==='txt'||_ext==='md'){ _fld='txt'; _fic='TXT'; }
+      else if(_ext==='doc'||_ext==='docx'){ _fld='docx'; _fic='W'; }
+      else if(_ext==='pdf'){ _fld='pdf'; _fic='PDF'; }
+      else if(_ext==='js'){ _fld='js'; _fic='JS'; }
+      inner='<div class="v68-file" data-v68f="'+mi+'"><div class="v68-fi-t"><div class="v68-fn">'+esc(_disp)+'</div><div class="v68-fs">'+esc(fsz)+'</div></div><div class="v68-fic v68-'+_fld+'">'+_fic+'</div></div>';
     }else{
       if(m.img)inner+='<img class="v41-img" src="'+esc(m.img)+'" alt="">';
       if(m.text)inner+=(m.img?'<div class="v41-imgcap">'+esc(m.text)+'</div>':'<span>'+esc(m.text)+'</span>');
       if(m.zh){
         var _zt=String(m.text||''),_zz=String(m.zh||'');
-        var _tradRE=/[週沒這點麼當會後們現裡還讓給聽話鬆幾問題開關間樣誰覺東車買賣邊嗎鐘頭髮臉爺媸歲歷]/;
+        var _tradRE=/[週沒這點麼當會後們現裡還讓給聽話鬆幾問題開關間樣誰覺東車買賣邊嗎鐘頭髮臉爺媽歲歷]/;
         var _kanaRE=/[\u3040-\u30ff\uac00-\ud7af]/;
         var _cnN=(_zt.match(/[\u4e00-\u9fa5]/g)||[]).length;
         var _enN=(_zt.match(/[A-Za-z]{3,}/g)||[]).length;
@@ -5717,9 +5720,9 @@ function renderMsgs(c){
       if(!inner)inner='<span></span>';
     }
     if(m.who==='ta'){
-      h+='<div class="message-container received'+cont+'" data-mi="'+mi+'">'+ta+'<div class="message-bubble'+(m.img?' v41-bubimg':'')+'">'+inner+'</div></div>';
+      h+='<div class="message-container received'+cont+'" data-mi="'+mi+'">'+ta+'<div class="message-bubble'+(m.img?' v41-bubimg':'')+(m.file?' v68-bubfile':'')+'">'+inner+'</div></div>';
     }else{
-      h+='<div class="message-container sent'+cont+'" data-mi="'+mi+'"><div class="message-bubble'+(m.img?' v41-bubimg':'')+'">'+inner+'</div>'+mine+'</div>';
+      h+='<div class="message-container sent'+cont+'" data-mi="'+mi+'"><div class="message-bubble'+(m.img?' v41-bubimg':'')+(m.file?' v68-bubfile':'')+'">'+inner+'</div>'+mine+'</div>';
     }
   });
   if(box.__v65h!==h||box.__v65c!==String(c.id)){box.__v65h=h;box.__v65c=String(c.id);box.innerHTML=h;}
@@ -7344,6 +7347,7 @@ var ICONS={
   gift:'<svg viewBox="0 0 24 24"><rect x="3" y="8.6" width="18" height="11.4" rx="2"/><path d="M3 12.6h18M12 8.6V20"/><path d="M12 8.6S10.4 4 8.2 4a2.2 2.2 0 0 0 0 4.4h7.6a2.2 2.2 0 0 0 0-4.4C13.6 4 12 8.6 12 8.6z"/></svg>',
   album:'<svg viewBox="0 0 24 24"><rect x="3.2" y="4.4" width="17.6" height="15.2" rx="2.4"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="M4 17.2l4.8-4.4 3.4 3 3-2.6 4.8 4"/></svg>',
   music:'<svg viewBox="0 0 24 24"><circle cx="7" cy="17.4" r="2.6"/><circle cx="17.4" cy="15.4" r="2.6"/><path d="M9.6 17.4V6.6L20 4.8v10.6"/></svg>',
+  file:'<svg viewBox="0 0 24 24"><path d="M14 3.4H7.6A1.9 1.9 0 0 0 5.7 5.3v13.4a1.9 1.9 0 0 0 1.9 1.9h8.8a1.9 1.9 0 0 0 1.9-1.9V7.9z"/><path d="M14 3.4v4.5h4.3"/><path d="M9 13.2h6M9 16.4h4"/></svg>',
   help:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .9-1 1.7"/><circle cx="12" cy="16.6" r=".9" fill="currentColor" stroke="none"/></svg>'
 };
 var PLUS_ITEMS=[
@@ -7761,7 +7765,7 @@ html.dark-mode .v65-sex{background:rgba(90,150,255,.16);color:#8ab4ff}
     var v=String(t||'').replace(/\s+/g,'');
     if(!v) return false;
     if(/[\u3040-\u30ff\uac00-\ud7af]/.test(v)) return false;
-    if(/[\u9031\u6c92\u9019\u9ede\u9ebc\u7576\u6703\u5f8c\u5011\u73fe\u88e1\u9084\u8b93\u7d66\u807d\u8a71\u9b06\u5e7e\u554f\u984c\u958b\u95dc\u9593\u6a23\u8ab0\u89ba\u6771\u8eca\u8cb7\u8ce3\u908a\u55ce\u9418\u982d\u9aee\u81c9\u723a\u5ab8\u6b72\u6b77]/.test(v)) return false;
+    if(/[\u9031\u6c92\u9019\u9ede\u9ebc\u7576\u6703\u5f8c\u5011\u73fe\u88e1\u9084\u8b93\u7d66\u807d\u8a71\u9b06\u5e7e\u554f\u984c\u958b\u95dc\u9593\u6a23\u8ab0\u89ba\u6771\u8eca\u8cb7\u8ce3\u908a\u55ce\u9418\u982d\u9aee\u81c9\u723a\u5abd\u6b72\u6b77]/.test(v)) return false;
     var cn=(v.match(/[\u4e00-\u9fa5]/g)||[]).length;
     var en=(v.match(/[A-Za-z]{3,}/g)||[]).length;
     return cn>=2 && en<2;
@@ -12553,6 +12557,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
   }
   /* v57：每条回复落地后，如果这一轮还没有散记，自动补写一次（不用手动点重置） */
   var V57TRIED = {};
+  var V57FAIL = {};
   window.__v57resetTried = function () { for (var k in V57TRIED) { try { delete V57TRIED[k]; } catch (e) { } } };
   function autoFillOne() {
     var c = cur();
@@ -12569,9 +12574,11 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     var room = String(c.id || '');
     var at = String(last.at || 0);
     var key = room + '@' + at;
-    if (V57TRIED[key]) return;
+    var _tryN = V57TRIED[key] || 0;
+    if (_tryN >= 4) return;
+    if (_tryN && Date.now() - (V57FAIL[key] || 0) < 9000) return;
     if (!presetCfg()) return;
-    V57TRIED[key] = 1;
+    V57TRIED[key] = _tryN + 1;
     askSanji(c, last).then(function (o) {
       var cc = cur();
       if (!cc || String(cc.id || '') !== room || !Array.isArray(cc.msgs)) {
@@ -12586,9 +12593,9 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
       mm.sanji = { t: o.t, lang: o.lang, db: o.db || [], at: mm.at };
       save(cc);
       try { if (window.__v33 && window.__v33.renderMsgs) window.__v33.renderMsgs(cc); } catch (e) { }
-    }).catch(function () { });
+    }).catch(function () { try { V57FAIL[room + '@' + at] = Date.now(); } catch (e2) { } });
   }
-  setInterval(autoFillOne, 3500);
+  setInterval(autoFillOne, 2500);
 
   /* v57：点哪一轮的头像，就只看那一轮自己的心声；不合并、不带别的轮 */
   function pickOne(c) {
@@ -14713,7 +14720,7 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     if (BUSY) { toast('正在写，等一下'); return; }
     var ds = dateStr();
     var today = entries(c).filter(function (e) { return e.date === ds; });
-    if (today.length && !window.confirm('把今天的记录重写一遍？今天已经写的会被替换，过去日子的不动。')) return;
+    if (today.length) { try { toast('正在重写今天的记录…'); } catch (e) { } }
     if (today.length) {
       c.diary = entries(c).filter(function (e) { return e.date !== ds; });
       saveC();
@@ -16433,6 +16440,106 @@ html.dark-mode #v65mm .v65mm-sw{color:#dfe4ec}
     au.onended=function(){ vb.classList.remove('on'); };
     au.onerror=function(){ vb.classList.remove('on'); try{ if(window.toast) toast('音频无法播放'); }catch(er){} };
     au.play().catch(function(){ vb.classList.remove('on'); });
+  },true);
+})();
+</script>
+<style>
+.v38-head{position:relative}
+.v68-sub{position:absolute;left:50%;top:34px;transform:translateX(-50%);font-size:10.5px;line-height:1.2;color:#8a929c;letter-spacing:.2px;white-space:nowrap;pointer-events:none}
+html.dark-mode .v68-sub{color:#98a0ab}
+.message-bubble.v68-bubfile{background:transparent!important;padding:0!important;border:0!important;box-shadow:none!important}
+.message-bubble.v68-bubfile::after,.message-bubble.v68-bubfile::before{border:0!important}
+.v68-file{display:flex;align-items:center;gap:10px;width:212px;height:64px;background:#fff;border-radius:8px;padding:8px 10px;box-sizing:border-box;box-shadow:0 1px 3px rgba(0,0,0,.08);cursor:pointer;user-select:none}
+.v68-file:active{opacity:.86}
+html.dark-mode .v68-file{background:#2a2d33;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.v68-fi-t{flex:1;min-width:0;overflow:hidden}
+.v68-fn{font-size:12.5px;line-height:1.32;color:#1b1f26;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all}
+html.dark-mode .v68-fn{color:#e9ecf2}
+.v68-fs{font-size:11px;line-height:1.2;color:#9aa1ab;margin-top:3px}
+.v68-fic{width:38px;height:38px;flex:0 0 auto;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font:700 13px/1 -apple-system,"Segoe UI",Arial,sans-serif;letter-spacing:.2px}
+.v68-html{background:#f0a33a}
+.v68-txt{background:#7f8b9c}
+.v68-docx{background:#2b6fd0}
+.v68-pdf{background:#d9534f}
+.v68-js{background:#d1a72c}
+.v68-other{background:#8e97a4}
+</style>
+<script>
+/* ===== v68: 顶栏「正在输入」固定不跳 + 文件卡点击查看 ===== */
+(function(){
+  if(window.__v68) return; window.__v68=1;
+  function nm(){
+    try{ var a=window.__v33; if(!a||!a.roomId) return ''; var c=a.get(String(a.roomId()||'')); return c?a.dispName(c):''; }catch(e){ return ''; }
+  }
+  function typingOn(){
+    try{
+      var a=window.__v33; if(!a||!a.roomId) return false;
+      var id=String(a.roomId()||''); if(!id) return false;
+      var m={}; try{ m=JSON.parse(localStorage.getItem('airp_v65_typing')||'{}')||{}; }catch(e){ m={}; }
+      if(Number(m[id]||0)>Date.now()) return true;
+      var c=a.get(id);
+      return !!(c&&Number(c.typingUntil||0)>Date.now());
+    }catch(e){ return false; }
+  }
+  var ob=null,el0=null;
+  function fix(el){
+    var n=nm();
+    if(n&&el.textContent!==n) el.textContent=n;
+  }
+  function bind(){
+    var el=document.getElementById('v38Rn');
+    if(el===el0) return;
+    if(ob){ try{ ob.disconnect(); }catch(e){} ob=null; }
+    el0=el;
+    if(!el) return;
+    ob=new MutationObserver(function(){ fix(el); });
+    ob.observe(el,{childList:true,characterData:true,subtree:true});
+    fix(el);
+  }
+  function paintSub(){
+    var room=document.querySelector('.v38-room.show');
+    if(!room) return;
+    var on=typingOn();
+    var sp=document.getElementById('v68sub');
+    if(on){
+      if(!sp){
+        sp=document.createElement('div'); sp.id='v68sub'; sp.className='v68-sub';
+        var head=room.querySelector('.v38-head')||room;
+        head.appendChild(sp);
+      }
+      if(sp.textContent!=='\u5bf9\u65b9\u6b63\u5728\u8f93\u5165\u2026') sp.textContent='\u5bf9\u65b9\u6b63\u5728\u8f93\u5165\u2026';
+      if(sp.style.display) sp.style.display='';
+    }else if(sp&&!sp.style.display){ sp.style.display='none'; }
+  }
+  setInterval(function(){ bind(); paintSub(); },150);
+  /* 文件卡：点一下看全文 */
+  document.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    var f=t.closest('[data-v68f]'); if(!f) return;
+    e.preventDefault(); e.stopPropagation();
+    var mi=Number(f.getAttribute('data-v68f')); if(isNaN(mi)) return;
+    var a=window.__v33; if(!a) return;
+    var rid=''; try{ rid=String(a.roomId()||''); }catch(er){ return; }
+    var c=rid?a.get(rid):null; if(!c||!c.msgs||!c.msgs[mi]) return;
+    var m=c.msgs[mi]; if(!m.file) return;
+    var name=String(m.file.name||'\u6587\u4ef6'), code=String(m.file.code||m.file.raw||'');
+    if(window.__v56view){ try{ window.__v56view(name,code); return; }catch(er){} }
+    var lay=document.createElement('div');
+    lay.style.cssText='position:fixed;inset:0;z-index:100000;background:#fff;display:flex;flex-direction:column';
+    var bar=document.createElement('div');
+    bar.style.cssText='display:flex;align-items:center;height:52px;padding:0 14px;border-bottom:1px solid rgba(0,0,0,.08)';
+    var back=document.createElement('button'); back.textContent='\u8fd4\u56de';
+    back.style.cssText='border:0;background:transparent;font-size:15px;color:#2f6fe4;padding:0';
+    var tt=document.createElement('div'); tt.textContent=name;
+    tt.style.cssText='flex:1;text-align:center;font-size:15px;font-weight:600;color:#111;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+    var sp=document.createElement('span'); sp.style.cssText='width:34px';
+    bar.appendChild(back); bar.appendChild(tt); bar.appendChild(sp);
+    var body=document.createElement('div');
+    body.style.cssText='flex:1;overflow:auto;padding:14px 16px 34px;white-space:pre-wrap;word-break:break-word;font-size:14px;line-height:1.75;color:#222';
+    body.textContent=code;
+    lay.appendChild(bar); lay.appendChild(body);
+    document.body.appendChild(lay);
+    back.addEventListener('click',function(){ if(lay.parentNode) lay.parentNode.removeChild(lay); },false);
   },true);
 })();
 </script>
