@@ -5734,13 +5734,15 @@ function renderMsgs(c){
   c.msgs.forEach(function(m,mi){
     var at=Number(m.at||0);
     if(!lastAt||at-lastAt>300000){
-      h+='<div class="v38-time">'+timeLabel(at)+'</div>';
+      h+='<div class="v38-time" data-v78t="'+at+'">'+timeLabel(at)+'</div>';
       lastWho='';
     }
     var cont=(lastWho&&lastWho===m.who&&at-lastAt<=120000)?' cont':'';
     lastAt=at;lastWho=m.who;
     if(m.who==='pai'){
-      h+='<div class="v61-pai" data-mi="'+mi+'"><span>'+esc(m.text||'')+'</span></div>';
+      var _pn=String(m.pn||''), _pt=String(m.pt||'');
+      var _paiIn=_pn?('<span class="v78-pn">\u201c'+esc(_pn)+'\u201d </span><span class="v78-pa">'+esc(_pt)+'</span>'):('<span class="v78-pa">'+esc(m.text||'')+'</span>');
+      h+='<div class="v61-pai" data-mi="'+mi+'"><div class="v78-pill">'+_paiIn+'</div></div>';
       lastWho='pai';return;
     }
     if(m.who==='sys'){
@@ -5778,7 +5780,9 @@ function renderMsgs(c){
 
     /* 译文卡：独立白卡，气泡下方 */
     var trHTML='';
-    if(kind!=='file'&&kind!=='music'&&kind!=='pay'&&m.zh&&(m.zhManual||zhOK(m))){
+    if(kind!=='file'&&kind!=='music'&&kind!=='pay'&&!m.zh&&m.__v78t){
+      trHTML='<div class="v78-trload"><i></i></div>';
+    }else if(kind!=='file'&&kind!=='music'&&kind!=='pay'&&m.zh&&(m.zhManual||zhOK(m))){
       trHTML='<div class="v69-tr" data-mi="'+mi+'"'+(m.zhOpen===0?' style="display:none"':'')+'>'
         +'<div class="v69-trt">'+esc(String(m.zh))+'</div>'
         +'<div class="v69-trb"><i></i>\u7531 Uniove \u63d0\u4f9b\u7ffb\u8bd1\u652f\u6301</div></div>';
@@ -7720,7 +7724,7 @@ html.dark-mode .v65-sex{background:rgba(90,150,255,.16);color:#8ab4ff}
     var id=rid(); if(!id) return;
     var c=getC(id);
     if(tOn(id)){
-      if(el.textContent!=='对方正在输入…') el.textContent='对方正在输入…';
+      if(el.textContent!=='对方正在输入') el.textContent='对方正在输入';
       if(!el.classList.contains('v44-typing')) el.classList.add('v44-typing');
       return;
     }
@@ -7831,9 +7835,15 @@ html.dark-mode .v65-sex{background:rgba(90,150,255,.16);color:#8ab4ff}
       zhTry[key]=(zhTry[key]||0)+1;
       zhBusy65++;
       (function(msg,cid){
+        msg.__v78t=1;
+        try{ if(rid()===String(cid)&&A().renderMsgs) A().renderMsgs(getC(cid)); }catch(e0){}
         trApi(msg.text,function(o){
           zhBusy65--;
-          if(!o||o===msg.text) return;
+          try{ delete msg.__v78t; }catch(e1){}
+          if(!o||o===msg.text){
+            try{ if(rid()===String(cid)&&A().renderMsgs) A().renderMsgs(getC(cid)); }catch(e2){}
+            return;
+          }
           msg.zh=String(o).trim();
           try{ if(A()&&A().save)A().save(); }catch(e){}
           try{ if(rid()===String(cid)&&A().renderMsgs) A().renderMsgs(getC(cid)); }catch(e){}
@@ -9123,7 +9133,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
         if (curRid && a0) { var cc0 = a0.get(curRid); el.textContent = cc0 ? a0.dispName(cc0) : ''; }
         return;
       }
-      el.textContent = '对方正在输入…'; el.classList.add('v44-typing');
+      el.textContent = '对方正在输入'; el.classList.add('v44-typing');
     } else {
       el.classList.remove('v44-typing');
       if (!c || !curRid || curRid === String(c.id)) el.textContent = c ? A().dispName(c) : '';
@@ -10134,11 +10144,13 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     var enN = (vv.match(/[A-Za-z]{3,}/g) || []).length;
     var cant = /[\u563f\u5622\u561b\u5514\u7747\u56d7\u5617\u55b3\u55b2\u54ea]/.test(vv);
     if (cnN >= 2 && enN < 2 && !cant) { toast('这句已经是普通话，没有要翻的内容'); return; }
+    m.__v78t = 1; try { paint(c); } catch (e0) { }
     toast('翻译中…');
     var src = t;
     var done = function (out) {
       out = String(out || '').trim();
-      if (!out) { toast('翻译失败，先检查设置里的翻译 API'); return; }
+      try { delete m.__v78t; } catch (e1) { }
+      if (!out) { toast('翻译失败，先检查设置里的翻译 API'); try { paint(c); } catch (e2) { } return; }
       m.zh = out; m.zhOpen = 1; m.zhManual = 1;
       saveAll(); paint(c); renderList();
       /* v76：渲染层若因缓存/条件没画出来，这里直接补一个译文块，保证看得见 */
@@ -12386,6 +12398,12 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
 
   /* ---------------- 译文块 ---------------- */
   function paintZh() {
+    /* v78：气泡内的译文全部停用，译文只走气泡下方的白卡 */
+    try{
+      var _b=document.getElementById('v38Msgs');
+      if(_b){ var _o=_b.querySelectorAll('.v51-zh'); for(var _i=0;_i<_o.length;_i++){ if(_o[_i].parentNode) _o[_i].parentNode.removeChild(_o[_i]); } }
+    }catch(e){}
+    return;
     var box = document.getElementById('v38Msgs');
     var c = contactById(ridNow());
     if (!box || !c || !Array.isArray(c.msgs)) return;
@@ -12410,6 +12428,8 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     var t = e.target;
     if (!t || !t.closest) return;
     if (document.querySelector('#v38Msgs .message-container.multi')) return;
+    /* v78：点击气泡展开译文已停用 */
+    return;
     var row = t.closest('#v38Msgs .message-container');
     if (!row || !row.getAttribute('data-v51zh')) return;
     if (t.closest('.v46-quote') || t.closest('img') || t.closest('.v51-tcard')) return;
@@ -15505,7 +15525,7 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
       if (!c || !el) return;
       var on = Number(c.typingUntil || 0) > Date.now();
       if (on) {
-        if (el.textContent !== '对方正在输入…') { el.textContent = '对方正在输入…'; }
+        if (el.textContent !== '对方正在输入') { el.textContent = '对方正在输入'; }
         el.classList.add('v44-typing');
       } else if (Number(c.typingUntil || 0) === 0 && el.classList.contains('v44-typing')) {
         el.classList.remove('v44-typing');
@@ -16312,9 +16332,9 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     try { if (window.__v55 && window.__v55.myNick) me = window.__v55.myNick() || '你'; } catch (e) { }
     var pool = ['拍了拍我的头', '拍了拍我的肩', '戳了戳我', '拍了拍我的脸', '轻轻拍了拍我', '拍了拍我，没说话', '拍了拍我的手机'];
     var body = pool[Math.floor(Math.random() * pool.length)];
-    var txt = (nm || '对方') + body.replace(/我/g, me);
+    var txt = (nm || '对方') + body;
     c.msgs = Array.isArray(c.msgs) ? c.msgs : [];
-    c.msgs.push({ who: 'pai', text: txt, at: Date.now() });
+    c.msgs.push({ who: 'pai', text: txt, pn: (nm || '对方'), pt: body, at: Date.now() });
     paintRoom(cid);
   }
   function autoReplyPai(cid) {
@@ -16337,7 +16357,6 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
       parts.forEach(function (p, i) { if (p) live.msgs.push({ who: 'ta', text: p, at: base + i * 360 }); });
       try { if (window.__v44typing) window.__v44typing.set(live, false); } catch (e) { }
       paintRoom(cid);
-      if (Math.random() < 0.34) setTimeout(function () { taPai(cid); }, 2400);
     })['catch'](function () {
       try { if (window.__v44typing) window.__v44typing.set(c, false); } catch (e) { }
     });
@@ -16352,7 +16371,11 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     c.msgs = Array.isArray(c.msgs) ? c.msgs : [];
     c.msgs.push({ who: 'pai', text: t, at: Date.now() });
     paintRoom(cid);
-    setTimeout(function () { autoReplyPai(cid); }, 800);
+    setTimeout(function () {
+      /* v78：回拍是按概率来的，不是逢拍必回 */
+      if (Math.random() < 0.45) setTimeout(function () { taPai(cid); }, 900 + Math.random() * 2200);
+      if (Math.random() < 0.7) autoReplyPai(cid);
+    }, 800);
   }
   document.addEventListener('click', function (e) {
     var t = e.target;
@@ -16973,7 +16996,7 @@ html.dark-mode #v38Msgs .v69-fn{color:#E8E8E8}
 /* ============ v70：接收期间顶栏只显示「对方正在输入…」，直到出字 ============ */
 (function(){
   if(window.__v70t) return; window.__v70t=1;
-  var TIP='对方正在输入…';
+  var TIP='对方正在输入';
   var recvUntil=0, pendN=-1, lockTries=0;
   function elRn(){ return document.getElementById('v38Rn'); }
   function roomMsgsN(){
@@ -17169,7 +17192,7 @@ html.dark-mode #v38Msgs .v71-vtr { color:#DDDDDD; }
 /* ============ v71：顶栏「正在输入」单一写入者（止血：一直闪） ============ */
 (function(){
   if(window.__v71t) return; window.__v71t=1;
-  var TIP='\u5bf9\u65b9\u6b63\u5728\u8f93\u5165\u2026';
+  var TIP='\u5bf9\u65b9\u6b63\u5728\u8f93\u5165';
   /* v75：每个会话各自一份「正在输入」状态，互不串 */
   var B={}, lastEl=null, lastTxt='';
   var desc=null;
@@ -17716,8 +17739,8 @@ html.dark-mode #receiveMessageBtn.v73-gen,html.dark-mode #v44ReceiveBtn.v73-gen{
 #v38Msgs .message-container.v45-sel{background:rgba(7,193,96,.06) !important}
 
 /* ===== v76：正在输入动效 ===== */
-#v38Rn.v44-typing::after{content:'\u00b7\u00b7\u00b7';margin-left:2px;display:inline-block;animation:v76dot 1.2s ease-in-out infinite}
-@keyframes v76dot{0%,100%{opacity:.2;transform:translateY(0)}50%{opacity:1;transform:translateY(-1.5px)}}
+#v38Rn.v44-typing::after{content:'\u00b7\u00b7\u00b7';margin-left:1px;display:inline-block;width:1.25em;overflow:hidden;white-space:nowrap;letter-spacing:.8px;line-height:1;vertical-align:baseline;animation:v78dots 1.4s ease-in-out infinite}
+@keyframes v78dots{0%,100%{opacity:.3}50%{opacity:1}}
 
 /* ===== v76：密钥眼睛 ===== */
 .v76-eye-wrap{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
@@ -17752,6 +17775,68 @@ select.v65mm-i{-webkit-appearance:auto;appearance:auto}
     }catch(e){}
   }
   setTimeout(clean,1200); setTimeout(clean,6000);
+})();
+</script>
+
+<style id="v78-css">
+/* ===== v78：时间条（白底小方块，点开显示年月日周几） ===== */
+#v38Msgs .v38-time{align-self:center !important;display:inline-block !important;font-size:11px !important;font-weight:400 !important;line-height:1.5 !important;color:#9A9A9A !important;letter-spacing:.2px;padding:2px 7px !important;border-radius:4px !important;background:rgba(255,255,255,.88) !important;cursor:pointer;max-width:86% !important;text-align:center;box-sizing:border-box}
+html.dark-mode #v38Msgs .v38-time{background:rgba(255,255,255,.10) !important;color:#B9B9B9 !important}
+#v38Msgs .v38-time.v78-topened{color:#6B6B6B !important}
+html.dark-mode #v38Msgs .v38-time.v78-topened{color:#DDDDDD !important}
+
+/* ===== v78：气泡宽度上限，一行最多 21 汉字 / 37 数字 ===== */
+#v38Msgs .v69-col{max-width:min(293px,calc(100vw - 96px)) !important}
+#v38Msgs .message-container .message-bubble{max-width:100% !important;font-weight:400 !important}
+#v38Msgs .message-container .message-bubble span{font-weight:400 !important}
+#v38Msgs .message-container .message-bubble.v55-long{max-width:100% !important}
+
+/* ===== v78：译文只留气泡下方白卡 ===== */
+#v38Msgs .v69-tr{background:#FFFFFF !important;border-radius:8px !important;padding:9px 11px 7px !important;margin-top:8px !important;box-shadow:0 1px 2px rgba(0,0,0,.06) !important;max-width:100% !important;box-sizing:border-box !important}
+html.dark-mode #v38Msgs .v69-tr{background:#2C2C2C !important;box-shadow:none !important}
+#v38Msgs .v69-trt{font-size:13px !important;font-weight:400 !important;line-height:1.45 !important;color:#191919 !important}
+html.dark-mode #v38Msgs .v69-trt{color:#E8E8E8 !important}
+#v38Msgs .v69-trb{font-size:10px !important;font-weight:400 !important;color:#B2B2B2 !important;margin-top:5px !important}
+#v38Msgs .v51-zh{display:none !important}
+
+/* ===== v78：等翻译时的白底转圈方块 ===== */
+#v38Msgs .v78-trload{margin-top:8px;width:54px;height:54px;border-radius:8px;background:#FFFFFF;box-shadow:0 1px 2px rgba(0,0,0,.06);display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+html.dark-mode #v38Msgs .v78-trload{background:#2C2C2C;box-shadow:none}
+#v38Msgs .v78-trload i{width:22px;height:22px;border-radius:50%;border:2px solid #E2E2E2;border-top-color:#BDBDBD;display:block;animation:v78spin .9s linear infinite}
+@keyframes v78spin{to{transform:rotate(360deg)}}
+
+/* ===== v78：拍一拍白底小方块 + 字号粗细层级 ===== */
+#v38Msgs .v61-pai{display:flex !important;justify-content:center !important;margin:10px 0 12px !important}
+#v38Msgs .v61-pai .v78-pill{max-width:82%;padding:5px 11px;border-radius:6px;background:#FFFFFF;box-shadow:0 1px 2px rgba(0,0,0,.06);text-align:center;line-height:1.5;word-break:break-word;box-sizing:border-box}
+html.dark-mode #v38Msgs .v61-pai .v78-pill{background:#2C2C2C;box-shadow:none}
+#v38Msgs .v61-pai span{background:transparent !important;padding:0 !important;border-radius:0 !important;max-width:100% !important;display:inline !important}
+#v38Msgs .v61-pai .v78-pn{font-size:11.5px !important;font-weight:600 !important;color:#111111 !important}
+#v38Msgs .v61-pai .v78-pa{font-size:11.5px !important;font-weight:400 !important;color:#4A4A4A !important}
+html.dark-mode #v38Msgs .v61-pai .v78-pn{color:#F0F0F0 !important}
+html.dark-mode #v38Msgs .v61-pai .v78-pa{color:#C8C8C8 !important}
+</style>
+
+<script id="v78-js">
+/* ===== v78：时间戳点开显示 xx月xx日 周x 时间，再点收回 ===== */
+(function(){
+  if(window.__v78time) return; window.__v78time=1;
+  var WK=['周日','周一','周二','周三','周四','周五','周六'];
+  function pad(n){ return (n<10?'0':'')+n; }
+  function full(at){
+    var d=new Date(Number(at)||Date.now());
+    return (d.getMonth()+1)+'月'+d.getDate()+'日 '+WK[d.getDay()]+' '+pad(d.getHours())+':'+pad(d.getMinutes());
+  }
+  function short(at){
+    var d=new Date(Number(at)||Date.now());
+    return pad(d.getHours())+':'+pad(d.getMinutes());
+  }
+  document.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    var el=t.closest('#v38Msgs .v38-time'); if(!el) return;
+    var at=Number(el.getAttribute('data-v78t')||0);
+    var open=el.classList.toggle('v78-topened');
+    el.textContent = open?full(at):short(at);
+  },false);
 })();
 </script>
 </body>
