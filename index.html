@@ -5687,8 +5687,8 @@ function renderMsgs(c){
     var w=Math.min(210,64+d*9);
     var tr66=(m.voice&&m.voice.tr)?String(m.voice.tr):'';
     return '<div class="v69-voice'+(isMe?' me':'')+'" data-v66vb="'+mi+'" style="width:'+w+'px">'
+      +'<svg class="v69-vw" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8a6 6 0 0 1 0 8"/><path d="M11 5.5a10.5 10.5 0 0 1 0 13"/><path d="M15 3a15 15 0 0 1 0 18"/></svg>'
       +'<span class="v69-vd">'+d+'\u2033</span>'
-      +'<svg class="v69-vw" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h2.4l1.7-4.2 2.3 9.2 2.2-12 2 8.2 1.6-1.2H20"/></svg>'
       +'</div>'
       +(tr66?('<div class="v71-vtr">'+esc(tr66)+'</div>'):'');
   }
@@ -16962,6 +16962,7 @@ html.dark-mode #v38Msgs .v69-trt { color:#B9B9B9 !important; }
 #v38Msgs .message-container.sent .v69-voice { flex-direction:row-reverse; justify-content:flex-start; }
 #v38Msgs .message-container.received .v69-voice { flex-direction:row; }
 #v38Msgs .v69-vw { width:17px !important; height:17px !important; }
+#v38Msgs .message-container.sent .v69-vw { transform:scaleX(-1); }
 #v38Msgs .v69-vd { font-size:13px !important; font-weight:600 !important; }
 #v38Msgs .v71-vtr { margin-top:6px; font-size:13px; line-height:1.5; color:#4A4A4A; white-space:pre-wrap; word-break:break-word; }
 html.dark-mode #v38Msgs .v71-vtr { color:#DDDDDD; }
