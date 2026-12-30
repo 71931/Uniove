@@ -1522,7 +1522,7 @@ document.addEventListener('click',e=>{const menu=$('#addMenu'),plus=$('#plusBtn'
 $('#searchInput').addEventListener('input',()=>{let q=$('#searchInput').value.trim().toLowerCase();let rows=[...$('#chatItems').children];rows.forEach(r=>r.style.display=(r.dataset.name||'').toLowerCase().includes(q)?'flex':'none');$('#chatEmpty').style.display=rows.some(r=>r.style.display!=='none')?'none':'flex'});
 
 /* ---- 上传头像 ---- */
-$('#avatarUpload').onchange=e=>{let f=e.target.files[0];if(!f)return;let reader=new FileReader();reader.onload=()=>{avatarData=reader.result;if(activeMask<0){masks.push({name:'我的面具',image:avatarData});activeMask=0}else masks[activeMask].image=avatarData;renderAvatar();toast('头像已更新');if($('#modal').classList.contains('show'))openMaskPicker()};reader.readAsDataURL(f);e.target.value=''};
+$('#avatarUpload').onchange=e=>{let f=e.target.files[0];if(!f)return;let reader=new FileReader();reader.onload=()=>{v77SetAvatar(reader.result);toast('头像已更新');if($('#modal').classList.contains('show'))openMaskPicker()};reader.readAsDataURL(f);e.target.value=''};
 
 /* ---- 内页（我的） ---- */
 const ICON_PROFILE='<path d="M4.5 20c.5-4 3-6 7.5-6s7 2 7.5 6"/><circle cx="12" cy="8.2" r="3.6"/>';
@@ -1551,8 +1551,16 @@ document.querySelectorAll('.switch').forEach(b=>b.onclick=e=>{e.stopPropagation(
 document.querySelectorAll('[data-toast]').forEach(el=>el.onclick=()=>toast('「'+el.dataset.toast+'」功能待接入'));
 
 function applyAvatar(){renderAvatar();const t=$('#avatarPickThumb');if(t)t.innerHTML=avatarData?'<img src="'+avatarData+'">':''}
+/* v77：头像只属于当前人设，绝不写进别的身份 */
+function v77SetAvatar(data){
+  try{ const p=curProfile(); if(p){ p.avatar=data; pSave(); } }catch(e){}
+  avatarData=data;
+  try{ applyAvatar(); }catch(e){}
+  try{ syncMaskRow(); }catch(e){}
+  try{ if(typeof renderProfileList==='function') renderProfileList(); }catch(e){}
+}
 $('#pickAvatar').onclick=()=>$('#avatarPick').click();
-$('#avatarPick').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{avatarData=r.result;if(activeMask<0){masks.push({name:'我的面具',image:avatarData});activeMask=0}else masks[activeMask].image=avatarData;applyAvatar();syncMaskRow();toast('头像已更新')};r.readAsDataURL(f);e.target.value=''};
+$('#avatarPick').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{v77SetAvatar(r.result);toast('头像已更新')};r.readAsDataURL(f);e.target.value=''};
 $('#pickBg').onclick=()=>$('#bgUpload').click();
 $('#bgUpload').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{$('#bgThumb').innerHTML='<img src="'+r.result+'">';toast('背景图已更新')};r.readAsDataURL(f);e.target.value=''};
 
@@ -1619,7 +1627,8 @@ function renderProfileList(){
   });
   box.innerHTML=html;
   box.querySelectorAll('[data-edit]').forEach(b=>{b.onclick=e=>{e.preventDefault();e.stopPropagation();openIdentityEdit(b.dataset.edit)}});
-  box.querySelectorAll('.idm-card').forEach(b=>{b.onclick=()=>switchProfile(b.dataset.pid)});
+  /* v77：面具管理只做编辑，点卡片不再切换身份 */
+  box.querySelectorAll('.idm-card').forEach(b=>{b.onclick=e=>{ if(e&&e.preventDefault)e.preventDefault(); };});
 }
 function switchProfile(pid){
   if(!pid||pid===currentPid)return;
@@ -14359,22 +14368,37 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     var s = String(raw || '').trim();
     s = s.replace(/^```[a-zA-Z]*\s*/g, '').replace(/```\s*$/g, '').trim();
     var i1 = s.indexOf('{'), i2 = s.lastIndexOf('}');
+    var body = (i1 >= 0 && i2 > i1) ? s.slice(i1, i2 + 1) : s;
     var out = [];
-    if (i1 >= 0 && i2 > i1) {
-      var o = null;
-      try { o = JSON.parse(s.slice(i1, i2 + 1)); } catch (e) { o = null; }
-      if (o && Array.isArray(o.entries)) {
-        o.entries.forEach(function (e) {
-          if (!e || typeof e !== 'object') return;
-          var t = String(e.text || '').trim();
-          if (!t) return;
-          out.push({ cat: String(e.cat || 'diary').toLowerCase(), text: t });
-        });
-      } else if (o && typeof o.text === 'string') {
-        out.push({ cat: String(o.cat || 'diary').toLowerCase(), text: o.text });
+    var o = null;
+    try { o = JSON.parse(body); } catch (e) { o = null; }
+    if (o && Array.isArray(o.entries)) {
+      o.entries.forEach(function (e) {
+        if (!e || typeof e !== 'object') return;
+        var t = String(e.text || '').trim();
+        if (!t) return;
+        out.push({ cat: String(e.cat || 'diary').toLowerCase(), text: t });
+      });
+    } else if (o && typeof o.text === 'string') {
+      out.push({ cat: String(o.cat || 'diary').toLowerCase(), text: o.text });
+    }
+    /* v77：JSON 不合法时，逐条把 text 抠出来，别再整段塞进正文 */
+    if (!out.length) {
+      var re2 = /"cat"\s*:\s*"([a-zA-Z]+)"\s*,\s*"text"\s*:\s*"((?:[^"\\]|\\.)*)"/g, m2;
+      while ((m2 = re2.exec(body))) {
+        var tx = m2[2];
+        try { tx = JSON.parse('"' + m2[2] + '"'); } catch (e2) { }
+        tx = String(tx || '').trim();
+        if (tx) out.push({ cat: String(m2[1]).toLowerCase(), text: tx });
       }
     }
-    if (!out.length && s) out.push({ cat: extraCat || 'diary', text: s });
+    if (!out.length) {
+      /* 看着像 JSON 就整条丢掉，宁可让用户重试，也不把代码写进日记 */
+      var looksJson = /"entries"|"cat"\s*:|^\s*[\[\{][\s\S]*[\]\}]\s*$/.test(s);
+      if (looksJson) return [];
+      var plain = s.replace(/```/g, '').replace(/^\s*[\[\{]|[\]\}]\s*$/g, '').trim();
+      if (plain) out.push({ cat: extraCat || 'diary', text: plain });
+    }
     var legal = { diary: 1, babble: 1, grudge: 1, hate: 1, secret: 1 };
     out = out.filter(function (e) { if (!legal[e.cat]) e.cat = 'diary'; return true; });
     return out;
@@ -15032,7 +15056,22 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     }
   }, true);
 
-  var AUTQ = [];
+  var AUTQ = [], V77TRY = {};
+  function v77MarkDone(cid) {
+    try {
+      var ds2 = dateStr();
+      var done2 = String(localStorage.getItem(AUTO_KEY) || '');
+      var tg = ds2 + '|' + cid;
+      if (done2.indexOf(tg) < 0) writeKey(AUTO_KEY, done2 + tg + ';');
+    } catch (e) { }
+  }
+  function v77HasToday(cid) {
+    try {
+      var c2 = getC(cid);
+      var ds3 = dateStr();
+      return !!(c2 && entries(c2).some(function (e) { return e.date === ds3; }));
+    } catch (e) { return false; }
+  }
   function autoQueue() {
     var cfg = diaryCfg();
     if (!cfg.on) return;
@@ -15051,10 +15090,8 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
       var tag = ds + '|' + c.id;
       if (done.indexOf(tag) >= 0) continue;
       if (AUTQ.indexOf(String(c.id)) >= 0) continue;
-      AUTQ.push(String(c.id));
-      add += tag + ';';
+      if (!(V77TRY[String(c.id)] >= 3)) AUTQ.push(String(c.id));
     }
-    if (add) writeKey(AUTO_KEY, done + add);
   }
   try {
     setInterval(function () {
@@ -15064,6 +15101,16 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
       if (!apiCfg()) { AUTQ = []; return; }
       var cid = AUTQ.shift();
       try { generate(cid, true, null); } catch (e) { }
+      /* v77：写完再看有没有落盘，没写出来就重排队（最多 3 次） */
+      setTimeout(function () {
+        try {
+          if (v77HasToday(cid)) { V77TRY[String(cid)] = 0; v77MarkDone(String(cid)); }
+          else {
+            V77TRY[String(cid)] = (V77TRY[String(cid)] || 0) + 1;
+            if (V77TRY[String(cid)] < 3 && AUTQ.indexOf(String(cid)) < 0) AUTQ.push(String(cid));
+          }
+        } catch (e) { }
+      }, 9000);
     }, 15000);
   } catch (e) { }
 
@@ -17679,5 +17726,33 @@ html.dark-mode #receiveMessageBtn.v73-gen,html.dark-mode #v44ReceiveBtn.v73-gen{
 select.v65mm-i{-webkit-appearance:auto;appearance:auto}
 </style>
 
+<script>
+/* v77：把以前写歪的日记（整段 JSON / 代码）清掉，避免一直露代码 */
+(function(){
+  if(window.__v77clean) return; window.__v77clean=1;
+  function clean(){
+    try{
+      var a=window.__v33; if(!a||!a.contacts) return;
+      var cs=a.contacts()||[], ch=0;
+      for(var i=0;i<cs.length;i++){
+        var c=cs[i]; if(!c||!Array.isArray(c.diary)) continue;
+        var before=c.diary.length;
+        c.diary=c.diary.filter(function(e){
+          var t=String((e&&e.text)||'').trim();
+          if(!t) return false;
+          if(/"entries"\s*:/.test(t)) return false;
+          if(/"cat"\s*:/.test(t)) return false;
+          if(/^[\[\{]/.test(t)) return false;
+          if(/```/.test(t)) return false;
+          return true;
+        });
+        if(c.diary.length!==before) ch++;
+      }
+      if(ch){ try{ if(a.save) a.save(); }catch(e2){} try{ if(a.renderList) a.renderList(); }catch(e3){} }
+    }catch(e){}
+  }
+  setTimeout(clean,1200); setTimeout(clean,6000);
+})();
+</script>
 </body>
 </html>
