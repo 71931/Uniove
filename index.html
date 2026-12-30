@@ -5702,7 +5702,18 @@ function renderMsgs(c){
     }else{
       if(m.img)inner+='<img class="v41-img" src="'+esc(m.img)+'" alt="">';
       if(m.text)inner+=(m.img?'<div class="v41-imgcap">'+esc(m.text)+'</div>':'<span>'+esc(m.text)+'</span>');
-      if(m.zh)inner+='<div class="v65-zh">'+esc(m.zh)+'</div>';
+      if(m.zh){
+        var _zt=String(m.text||''),_zz=String(m.zh||'');
+        var _tradRE=/[週沒這點麼當會後們現裡還讓給聽話鬆幾問題開關間樣誰覺東車買賣邊嗎鐘頭髮臉爺媸歲歷]/;
+        var _kanaRE=/[\u3040-\u30ff\uac00-\ud7af]/;
+        var _cnN=(_zt.match(/[\u4e00-\u9fa5]/g)||[]).length;
+        var _enN=(_zt.match(/[A-Za-z]{3,}/g)||[]).length;
+        var _skipZh=false;
+        if(_cnN>=2&&!_tradRE.test(_zt)&&!_kanaRE.test(_zt)&&_enN<2)_skipZh=true;
+        var _ca=_zt.replace(/\s+/g,''),_cb=_zz.replace(/\s+/g,'');
+        if(_ca&&_cb&&_ca===_cb)_skipZh=true;
+        if(!_skipZh)inner+='<div class="v65-zh"'+(m.zhOpen===0?' style="display:none"':'')+'>'+esc(_zz)+'</div>';
+      }
       if(!inner)inner='<span></span>';
     }
     if(m.who==='ta'){
@@ -7746,29 +7757,44 @@ html.dark-mode .v65-sex{background:rgba(90,150,255,.16);color:#8ab4ff}
       return;
     }
   }
+  function v67simp(t){
+    var v=String(t||'').replace(/\s+/g,'');
+    if(!v) return false;
+    if(/[\u3040-\u30ff\uac00-\ud7af]/.test(v)) return false;
+    if(/[\u9031\u6c92\u9019\u9ede\u9ebc\u7576\u6703\u5f8c\u5011\u73fe\u88e1\u9084\u8b93\u7d66\u807d\u8a71\u9b06\u5e7e\u554f\u984c\u958b\u95dc\u9593\u6a23\u8ab0\u89ba\u6771\u8eca\u8cb7\u8ce3\u908a\u55ce\u9418\u982d\u9aee\u81c9\u723a\u5ab8\u6b72\u6b77]/.test(v)) return false;
+    var cn=(v.match(/[\u4e00-\u9fa5]/g)||[]).length;
+    var en=(v.match(/[A-Za-z]{3,}/g)||[]).length;
+    return cn>=2 && en<2;
+  }
   document.addEventListener('click',function(e){
     var t=e.target; if(!t||!t.closest) return;
-    var b=t.closest('#v38Msgs .message-container.received .message-bubble');
+    var b=t.closest('#v38Msgs .message-container .message-bubble');
     if(!b) return;
-    if(b.closest('.v56-hcard,.v64-card,.v65-file')) return;
+    if(b.closest('.v56-hcard,.v64-card,.v65-file,.v66-txtfile,.v66-vb')) return;
+    var row=b.closest('.message-container'); if(!row) return;
+    var mi=Number(row.getAttribute('data-mi'));
+    if(isNaN(mi)) return;
     var id=rid(); var c=getC(id); if(!c||!Array.isArray(c.msgs)) return;
-    var row=b.closest('.message-container');
-    var txt='';
-    var sp=b.querySelector('span'); if(sp) txt=sp.textContent||'';
-    if(!txt) return;
-    var hit=null;
-    for(var i=c.msgs.length-1;i>=0;i--){ var m=c.msgs[i]; if(m&&m.who==='ta'&&String(m.text||'')===txt){ hit=m; break; } }
-    if(!hit) return;
-    if(hit.zh){
-      var d=b.querySelector('.v65-zh');
-      if(d){ d.style.display=(d.style.display==='none')?'':'none'; }
+    var m=c.msgs[mi];
+    if(!m||m.who!=='ta'||m.file) return;
+    var box=b.querySelector('.v65-zh');
+    if(m.zh&&box){
+      var hidden=(box.style.display==='none');
+      m.zhOpen=hidden?1:0;
+      box.style.display=hidden?'':'none';
+      try{ if(A()&&A().save)A().save(); }catch(e){}
       return;
     }
-    var box=b.querySelector('.v65-zh');
-    if(!box){ box=document.createElement('div'); box.className='v65-zh'; box.textContent='翻译中…'; b.appendChild(box); }
-    trApi(hit.text,function(o){
-      if(!o||o===hit.text){ box.textContent='（这句暂时没翻出来，再点一次试试）'; return; }
-      hit.zh=String(o).trim();
+    if(v67simp(m.text)){
+      try{ if(window.toast) toast('这句就是简体中文，不用翻译'); }catch(e){}
+      return;
+    }
+    var nb=box;
+    if(!nb){ nb=document.createElement('div'); nb.className='v65-zh'; nb.textContent='翻译中…'; b.appendChild(nb); }
+    var _src=String(m.text||'');
+    trApi(_src,function(o){
+      if(!o||o===_src){ nb.textContent='（这句暂时没翻出来，再点一次试试）'; return; }
+      m.zh=String(o).trim(); m.zhOpen=1; m.__v64tr=0;
       try{ if(A()&&A().save)A().save(); }catch(e){}
       if(rid()===String(c.id)){ try{ A().renderMsgs(c); }catch(e){} }
     });
@@ -8817,6 +8843,10 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
         var _fk = String(m.file.kind || 'txt');
         var _clip = _fc.length > 1200 ? (_fc.slice(0, 1200) + '\u2026\uff08\u540e\u9762\u7701\u7565\uff09') : _fc;
         hist.push({ role: m.who === 'ta' ? 'assistant' : 'user', content: '\uff08\u6211\u53d1\u6765\u4e00\u4e2a' + (_fk === 'html' ? 'HTML' : 'TXT') + '\u6587\u4ef6\u300c' + _fn + '\u300d\uff0c\u5185\u5bb9\u5982\u4e0b\uff1a\n' + _clip + '\n\uff09' });
+        return;
+      }
+      if (m.voice && !String(m.text == null ? '' : m.text).trim()) {
+        hist.push({ role: m.who === 'ta' ? 'assistant' : 'user', content: '（' + (m.who === 'ta' ? '对方' : '我') + '发来一条 ' + Math.max(1, Number((m.voice && m.voice.dur) || 1)) + ' 秒的语音）' });
         return;
       }
       var t = String(m.text == null ? '' : m.text).trim();
@@ -16276,6 +16306,133 @@ html.dark-mode #v65mm .v65mm-sw{color:#dfe4ec}
       viewer(String(m2.file.name||'\u6587\u4ef6'), String(m2.file.code||m2.file.raw||''));
       return;
     }
+  },true);
+})();
+</script>
+<style>
+.v67-rec{position:fixed;left:0;right:0;bottom:96px;display:flex;justify-content:center;z-index:99990;pointer-events:none}
+.v67-rec-in{display:flex;align-items:center;gap:8px;background:rgba(28,28,30,.92);color:#fff;font-size:13px;line-height:1.4;padding:9px 16px;border-radius:22px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.v67-rec.cancel .v67-rec-in{background:rgba(198,44,44,.95)}
+.v67-rec-dot{width:8px;height:8px;border-radius:50%;background:#ff5252;animation:v67p 1s infinite}
+@keyframes v67p{0%,100%{opacity:.35}50%{opacity:1}}
+.v67-rec-h{opacity:.75}
+.v66-vb.on{opacity:.55}
+.v66-vb:active{transform:scale(.94)}
+</style>
+<script>
+/* ===== v67: 底栏语音按键录音发语音 + 我方语音播放 ===== */
+(function(){
+  if(window.__v67) return; window.__v67=1;
+  var rec=null,chunks=[],t0=0,cancelled=false,y0=0,bar=null,timer=null;
+  function ready(){ return !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
+  function fmt(ms){ var s=Math.floor(ms/1000); return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2); }
+  function showBar(){
+    if(bar) return;
+    bar=document.createElement('div'); bar.className='v67-rec';
+    bar.innerHTML='<div class="v67-rec-in"><span class="v67-rec-dot"></span><span class="v67-rec-t">0:00</span><span class="v67-rec-h">上滑取消</span></div>';
+    document.body.appendChild(bar);
+    timer=setInterval(function(){
+      if(!bar) return;
+      var tt=bar.querySelector('.v67-rec-t');
+      if(tt) tt.textContent=fmt(Date.now()-t0);
+      if(Date.now()-t0>60000){ if(rec){ cancelled=false; stopRec(); } }
+    },200);
+  }
+  function hideBar(){ if(timer){ clearInterval(timer); timer=null; } if(bar&&bar.parentNode) bar.parentNode.removeChild(bar); bar=null; }
+  function setHint(txt,isCancel){
+    if(!bar) return;
+    var h=bar.querySelector('.v67-rec-h'); if(h) h.textContent=txt;
+    if(isCancel) bar.classList.add('cancel'); else bar.classList.remove('cancel');
+  }
+  function sendVoice(dataUrl,dur){
+    var a=window.__v33; if(!a) return;
+    var rid=''; try{ rid=String(a.roomId()||''); }catch(e){ return; }
+    var c=rid?a.get(rid):null; if(!c||!Array.isArray(c.msgs)) return;
+    var m={who:'me',at:Date.now(),voice:{dur:Math.max(1,dur),src:'rec'},audioData:dataUrl};
+    c.msgs.push(m);
+    try{ a.save(); }
+    catch(e){
+      try{ delete m.audioData; a.save(); if(window.toast) toast('语音已发出（存储空间不足，重启后可能无法回放）'); }catch(e2){}
+    }
+    try{ a.renderMsgs(c); }catch(e){}
+    try{ if(window.__v51&&window.__v51.tick) window.__v51.tick(); }catch(e){}
+  }
+  function stopRec(){
+    if(!rec) return;
+    try{ rec.stop(); }catch(e){ rec=null; hideBar(); }
+  }
+  function startRec(){
+    if(rec) return;
+    if(!ready()){ try{ if(window.toast) toast('这台设备不支持直接录音'); }catch(e){} return; }
+    navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){
+      if(rec){ try{ st.getTracks().forEach(function(k){ k.stop(); }); }catch(e){} return; }
+      chunks=[];
+      var mr=null;
+      try{ mr=new MediaRecorder(st,{mimeType:'audio/webm;codecs=opus',audioBitsPerSecond:24000}); }
+      catch(e){ try{ mr=new MediaRecorder(st,{audioBitsPerSecond:24000}); }catch(e2){ try{ mr=new MediaRecorder(st); }catch(e3){ mr=null; } } }
+      if(!mr){ try{ st.getTracks().forEach(function(k){ k.stop(); }); }catch(e){} try{ if(window.toast) toast('录音启动失败'); }catch(e){} return; }
+      mr.ondataavailable=function(ev){ if(ev.data&&ev.data.size) chunks.push(ev.data); };
+      mr.onstop=function(){
+        var ms=Date.now()-t0, wasCancel=cancelled;
+        cancelled=false;
+        try{ st.getTracks().forEach(function(k){ k.stop(); }); }catch(e){}
+        rec=null; pending=false; hideBar();
+        if(wasCancel) return;
+        if(ms<600){ try{ if(window.toast) toast('说话时间太短'); }catch(e){} return; }
+        var parts=chunks.slice(); chunks=[];
+        if(!parts.length) return;
+        var blob=new Blob(parts,{type:parts[0].type||'audio/webm'});
+        var fr=new FileReader();
+        fr.onload=function(){ sendVoice(String(fr.result||''),Math.round(ms/1000)); };
+        fr.readAsDataURL(blob);
+      };
+      rec=mr; t0=Date.now(); cancelled=false;
+      try{ mr.start(); }catch(e){ rec=null; hideBar(); return; }
+      showBar();
+    }).catch(function(){
+      try{ if(window.toast) toast('没有麦克风权限或被系统拦截'); }catch(e){}
+    });
+  }
+  /* 两种手势都支持：按住说话（松手发送）／轻点开始再点结束 */
+  var pending=false, holdAt=0;
+  document.addEventListener('pointerdown',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    if(!t.closest('.chat-input-plus-btn')) return;
+    if(!document.querySelector('.v38-room.show')) return;
+    e.preventDefault();
+    if(pending){ pending=false; cancelled=false; stopRec(); return; }
+    y0=(e.clientY||0); cancelled=false; holdAt=Date.now();
+    startRec();
+  },true);
+  document.addEventListener('pointermove',function(e){
+    if(!rec||pending) return;
+    if((e.clientY||0)<y0-60){ cancelled=true; setHint('松开取消',true); }
+    else { cancelled=false; setHint('上滑取消',false); }
+  },true);
+  document.addEventListener('pointerup',function(e){
+    if(!rec) return;
+    if(Date.now()-holdAt<800){ pending=true; setHint('再点一下结束',false); return; }
+    pending=false;
+    stopRec();
+  },true);
+  document.addEventListener('pointercancel',function(){ if(rec){ cancelled=true; pending=false; stopRec(); } },true);
+  /* 我方录音语音：点气泡播放本地音频；对方语音仍走 TTS */
+  document.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    var vb=t.closest('[data-v66vb]'); if(!vb) return;
+    var mi=Number(vb.getAttribute('data-v66vb')); if(isNaN(mi)) return;
+    var a=window.__v33; if(!a) return;
+    var rid=''; try{ rid=String(a.roomId()||''); }catch(er){ return; }
+    var c=rid?a.get(rid):null; if(!c||!c.msgs||!c.msgs[mi]) return;
+    var m=c.msgs[mi]; if(!m.audioData) return;
+    e.preventDefault(); e.stopPropagation();
+    try{ if(window.__v67au){ window.__v67au.pause(); } }catch(er){}
+    var au=new Audio(String(m.audioData));
+    window.__v67au=au;
+    vb.classList.add('on');
+    au.onended=function(){ vb.classList.remove('on'); };
+    au.onerror=function(){ vb.classList.remove('on'); try{ if(window.toast) toast('音频无法播放'); }catch(er){} };
+    au.play().catch(function(){ vb.classList.remove('on'); });
   },true);
 })();
 </script>
