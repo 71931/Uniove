@@ -9305,6 +9305,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     var live = a.get(rid); if (!live) return;
     if (!parts.length) return;
     var base = Date.now();
+    var _built = [];
     parts.forEach(function (s, i) {
       var z = window.__v51zhsplit ? window.__v51zhsplit(s) : { text: s, zh: '' };
       var m = { who: 'ta', text: z.text || s, at: base + i * 400 };
@@ -9325,11 +9326,20 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
           if (fobj) m.file = { name: String(fobj.name || '文件'), code: String(fobj.code || ''), size: fobj.size || String(fobj.code || '').length, kind: (/\.html?$/i.test(String(fobj.name || '')) ? 'html' : 'txt') };
         }
       }
-      live.msgs.push(m);
+      _built.push(m);
     });
-    a.save();
-    if (a.roomId() === rid) paint(live);
-    a.renderList();
+    var _pi = 0;
+    function _pushNext() {
+      if (_pi >= _built.length) { a.save(); if (a.roomId() === rid) paint(live); a.renderList(); return; }
+      live.msgs.push(_built[_pi++]);
+      a.save();
+      if (a.roomId() === rid) {
+        paint(live);
+        try { var _bx = document.getElementById('v38Msgs'); if (_bx) _bx.scrollTop = _bx.scrollHeight; } catch (e1) { }
+      }
+      setTimeout(_pushNext, 620 + Math.random() * 520);
+    }
+    _pushNext();
   }
 
   /* ---------------- 主动来信 ---------------- */
@@ -18536,7 +18546,7 @@ html.dark-mode .v81fm-it,html.dark-mode .v81fm-cancel{background:#1E1E1E;color:#
     var id='v81cb'+(++muSeq), done=false, sc=document.createElement('script');
     window[id]=function(j){ if(done) return; done=true; try{ cb(j); }catch(e){} try{ delete window[id]; }catch(e){} if(sc.parentNode) sc.parentNode.removeChild(sc); };
     sc.onerror=function(){ if(done) return; done=true; try{ cb(null); }catch(e){} if(sc.parentNode) sc.parentNode.removeChild(sc); };
-    sc.src='https://itunes.apple.com/search?term='+encodeURIComponent(term)+'&entity=song&limit='+(limit||20)+'&country=cn&callback='+id;
+    sc.src='https://itunes.apple.com/search?term='+encodeURIComponent(term)+'&entity=song&limit='+(limit||20)+'&country=hk&callback='+id;
     document.body.appendChild(sc);
     setTimeout(function(){ if(!done){ done=true; try{ cb(null); }catch(e){} if(sc.parentNode) sc.parentNode.removeChild(sc); } },10000);
   }
@@ -18997,7 +19007,7 @@ html.dark-mode .v81cl-sb input{color:#F0F0F0}
     var id='v82cb'+(++mseq), done=false, sc=document.createElement('script');
     window[id]=function(j){ if(done) return; done=true; try{ cb(j); }catch(e){} try{ delete window[id]; }catch(e){} if(sc.parentNode) sc.parentNode.removeChild(sc); };
     sc.onerror=function(){ if(done) return; done=true; try{ cb(null); }catch(e){} if(sc.parentNode) sc.parentNode.removeChild(sc); };
-    sc.src='https://itunes.apple.com/search?term='+encodeURIComponent(term)+'&entity=song&limit=1&country=cn&callback='+id;
+    sc.src='https://itunes.apple.com/search?term='+encodeURIComponent(term)+'&entity=song&limit=1&country=hk&callback='+id;
     document.body.appendChild(sc);
     setTimeout(function(){ if(!done){ done=true; try{ cb(null); }catch(e){} if(sc.parentNode) sc.parentNode.removeChild(sc); } },9000);
   }
@@ -19276,7 +19286,7 @@ html.dark-mode .v85mini-bar{background:#3A3A3A}
       if(sc.parentNode) sc.parentNode.removeChild(sc);
     };
     sc.onerror=function(){ if(done) return; done=true; toast2('\u6ca1\u627e\u5230\u8bd5\u542c'); if(sc.parentNode) sc.parentNode.removeChild(sc); };
-    sc.src='https://itunes.apple.com/search?term='+encodeURIComponent(String(o.title||'')+' '+(o.artist||''))+'&entity=song&limit=1&country=cn&callback='+id;
+    sc.src='https://itunes.apple.com/search?term='+encodeURIComponent(String(o.title||'')+' '+(o.artist||''))+'&entity=song&limit=1&country=hk&callback='+id;
     document.body.appendChild(sc);
     setTimeout(function(){ if(!done){ done=true; try{ delete window[id]; }catch(e){} if(sc.parentNode) sc.parentNode.removeChild(sc); } },9000);
   }
@@ -19298,6 +19308,255 @@ html.dark-mode .v85mini-bar{background:#3A3A3A}
   st.id='v86-css';
   st.textContent='#v38Msgs .v69-voice .v69-vd{display:none}#v38Msgs .v69-voice .v69-vd:first-of-type{display:inline}';
   document.head.appendChild(st);
+})();
+</script>
+
+<style id="v87-css">
+.v87mini{position:fixed;left:14px;right:14px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:100003;height:58px;border-radius:29px;background:#fff;box-shadow:0 6px 22px rgba(0,0,0,.18);display:flex;align-items:center;gap:8px;padding:0 6px 0 9px;box-sizing:border-box;font-family:system-ui,"HarmonyOS Sans SC","MiSans",-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC",sans-serif}
+.v87mini.off{display:none}
+.v87cv{flex:0 0 auto;width:42px;height:42px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#7ED0A0,#4AA8C8)}
+.v87cv img{width:100%;height:100%;object-fit:cover;display:block}
+.v87in{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:5px}
+.v87t{font-size:12.5px;color:#111;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v87bar{height:3px;border-radius:2px;background:#EDEDED;overflow:hidden}
+.v87bar i{display:block;height:100%;width:0;background:#07C160;border-radius:2px}
+.v87btn{flex:0 0 auto;width:40px;height:40px;border:0;border-radius:50%;background:#F2F2F2;display:grid;place-items:center}
+.v87btn svg{width:19px;height:19px;fill:#111;stroke:none}
+.v87min,.v87x{flex:0 0 auto;border:0;background:transparent;color:#B0B0B0;width:26px;height:40px}
+.v87min svg{width:16px;height:16px;fill:none;stroke:#B0B0B0;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.v87x{font-size:17px;line-height:1}
+.v87ball{position:fixed;right:10px;bottom:calc(140px + env(safe-area-inset-bottom));z-index:100003;width:54px;height:54px;border-radius:50%;background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.22);display:none;align-items:center;justify-content:center;overflow:hidden}
+.v87ball.on{display:flex}
+.v87ball img{width:44px;height:44px;border-radius:50%;object-fit:cover;animation:v87spin 9s linear infinite;display:block}
+.v87ball.pause img{animation-play-state:paused}
+@keyframes v87spin{to{transform:rotate(360deg)}}
+html.dark-mode .v87mini{background:#242424}
+html.dark-mode .v87t{color:#F0F0F0}
+html.dark-mode .v87btn{background:#333}
+html.dark-mode .v87btn svg{fill:#F0F0F0}
+html.dark-mode .v87bar{background:#3A3A3A}
+</style>
+<script id="v87-core">
+/* ===== v87: 音乐播放器重做（胶囊 + 侧边球）/ 数据源换港区 / 预设不再被冲掉 / 逐条出气泡 ===== */
+(function(){
+  if(window.__v87) return; window.__v87=1;
+  var IC_PLAY='<svg viewBox="0 0 24 24"><path d="M8.5 5.6v12.8l10.4-6.4z"/></svg>';
+  var IC_PAUSE='<svg viewBox="0 0 24 24"><rect x="8" y="6" width="2.6" height="12" rx="1"/><rect x="13.4" y="6" width="2.6" height="12" rx="1"/></svg>';
+  var IC_DOWN='<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>';
+  function toast2(t){ try{ if(window.toast) toast(t); }catch(e){} }
+  function esc(x){ return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+
+  var mini=null, ball=null, au=null, playing=false, curObj=null, seq=0;
+  function kill(){
+    if(mini&&mini.parentNode) mini.parentNode.removeChild(mini);
+    if(ball&&ball.parentNode) ball.parentNode.removeChild(ball);
+    mini=null; ball=null;
+    try{ if(au){ au.pause(); au.src=''; au=null; } }catch(e){}
+    playing=false;
+  }
+  function paint(){
+    try{
+      var pct=(au&&au.duration)?(au.currentTime/au.duration*100):0;
+      if(mini){ var b=mini.querySelector('.v87bar i'); if(b) b.style.width=pct+'%'; var btn=mini.querySelector('.v87btn'); if(btn) btn.innerHTML=playing?IC_PAUSE:IC_PLAY; }
+      if(ball){ if(playing) ball.classList.remove('pause'); else ball.classList.add('pause'); }
+    }catch(e){}
+  }
+  function build(o){
+    kill(); curObj=o;
+    mini=document.createElement('div'); mini.className='v87mini';
+    mini.innerHTML='<div class="v87cv">'+(o.cover?('<img src="'+esc(o.cover)+'" alt="">'):'')+'</div>'
+      +'<div class="v87in"><div class="v87t">'+esc(o.title||'')+(o.artist?(' \u00b7 '+esc(o.artist)):'')+'</div>'
+      +'<div class="v87bar"><i></i></div></div>'
+      +'<button type="button" class="v87btn">'+IC_PLAY+'</button>'
+      +'<button type="button" class="v87min">'+IC_DOWN+'</button>'
+      +'<button type="button" class="v87x">\u00d7</button>';
+    document.body.appendChild(mini);
+    ball=document.createElement('div'); ball.className='v87ball'+(o.cover?'':' pause');
+    ball.innerHTML=o.cover?('<img src="'+esc(o.cover)+'" alt="">'):'';
+    document.body.appendChild(ball);
+    mini.addEventListener('click',function(e){
+      var t=e.target; if(!t||!t.closest) return;
+      if(t.closest('.v87x')){ kill(); return; }
+      if(t.closest('.v87min')){ mini.classList.add('off'); ball.classList.add('on'); return; }
+      if(t.closest('.v87btn')){ if(au) switchPlay(); else start(o); return; }
+    },false);
+    ball.addEventListener('click',function(){ ball.classList.remove('on'); mini.classList.remove('off'); },false);
+  }
+  function start(o){
+    if(!o) return;
+    if(!o.preview){ toast2('\u6b63\u5728\u627e\u8bd5\u542c\u2026'); findPrev(o); return; }
+    try{ if(au) au.pause(); }catch(e){}
+    au=new Audio(o.preview);
+    au.addEventListener('timeupdate',paint,false);
+    au.addEventListener('ended',function(){ playing=false; paint(); },false);
+    au.addEventListener('error',function(){ playing=false; paint(); toast2('\u8fd9\u9996\u8bd5\u542c\u5931\u8d25'); },false);
+    var pr=au.play();
+    if(pr&&pr.then){ pr.then(function(){ playing=true; paint(); })['catch'](function(){ playing=false; paint(); toast2('\u64ad\u653e\u5931\u8d25'); }); }
+    else { playing=true; paint(); }
+  }
+  function switchPlay(){
+    if(!au){ if(curObj) start(curObj); return; }
+    if(playing){ try{ au.pause(); }catch(e){} playing=false; paint(); }
+    else { var pr=au.play(); if(pr&&pr.then){ pr.then(function(){ playing=true; paint(); })['catch'](function(){ toast2('\u64ad\u653e\u5931\u8d25'); }); } else { playing=true; paint(); } }
+  }
+  function findPrev(o){
+    var id='v87cb'+(++seq), done=false, sc=document.createElement('script');
+    window[id]=function(j){
+      if(done) return; done=true;
+      try{
+        var r=((j&&j.results)||[])[0];
+        if(r){
+          if(r.artworkUrl100&&!o.cover){ o.cover=String(r.artworkUrl100).replace('100x100','200x200'); if(mini){ var im=mini.querySelector('.v87cv'); if(im) im.innerHTML='<img src="'+esc(o.cover)+'">'; } if(ball) ball.innerHTML='<img src="'+esc(o.cover)+'">'; }
+          if(r.previewUrl){ o.preview=String(r.previewUrl); start(o); }
+          else toast2('\u8fd9\u9996\u6ca1\u6709\u8bd5\u542c');
+        } else toast2('\u6ca1\u627e\u5230\u8fd9\u9996\u7684\u8bd5\u542c');
+      }catch(e){}
+      try{ delete window[id]; }catch(e){}
+      if(sc.parentNode) sc.parentNode.removeChild(sc);
+    };
+    sc.onerror=function(){ if(done) return; done=true; toast2('\u6ca1\u627e\u5230\u8bd5\u542c'); if(sc.parentNode) sc.parentNode.removeChild(sc); };
+    sc.src='https://itunes.apple.com/search?term='+encodeURIComponent(String(o.title||'')+' '+(o.artist||''))+'&entity=song&limit=1&country=hk&callback='+id;
+    document.body.appendChild(sc);
+    setTimeout(function(){ if(!done){ done=true; try{ delete window[id]; }catch(e){} if(sc.parentNode) sc.parentNode.removeChild(sc); } },9000);
+  }
+  window.__v85play=function(o,fromList){
+    if(!o) return;
+    build(o);
+    setTimeout(function(){ start(o); },80);
+  };
+
+  /* 预设：写入时按 id 合并，别让任何一处保存把刚建的冲掉 */
+  try{
+    var PK='airp_api_presets_v24', DK='airp_api_del_v61', BK='airp_api_presets_v81_bak';
+    var oSet=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(k,v){
+      if(k===PK){
+        var merged=null;
+        try{
+          var nv=JSON.parse(String(v)), ov=null, dels={};
+          try{ ov=JSON.parse(this.getItem(k)||'null'); }catch(e){}
+          try{ dels=JSON.parse(this.getItem(DK)||'{}')||{}; }catch(e){}
+          if(nv&&typeof nv==='object'){
+            ['chat','image'].forEach(function(kk){
+              if(!Array.isArray(nv[kk])) return;
+              var oldArr=(ov&&Array.isArray(ov[kk]))?ov[kk]:[];
+              var ids={}; nv[kk].forEach(function(p){ if(p&&p.id) ids[p.id]=1; });
+              var dl=(dels&&Array.isArray(dels[kk]))?dels[kk]:[];
+              oldArr.forEach(function(p){
+                if(!p||!p.id) return;
+                if(ids[p.id]) return;
+                if(dl.indexOf(p.id)>=0) return;
+                nv[kk].push(p);
+              });
+            });
+            v=JSON.stringify(nv); merged=nv;
+          }
+          oSet.call(this,BK,String(v));
+        }catch(e){}
+        var r=oSet.call(this,k,v);
+        try{
+          var m=window.__v24&&window.__v24.store?window.__v24.store():null;
+          if(m&&merged){ ['chat','image'].forEach(function(kk){ if(Array.isArray(merged[kk])) m[kk]=merged[kk]; }); try{ window.__v24.renderList('chat'); window.__v24.renderList('image'); }catch(e){} }
+        }catch(e){}
+        return r;
+      }
+      return oSet.call(this,k,v);
+    };
+  }catch(e){}
+})();
+</script>
+
+<style id="v88-css">
+.v88ci{position:fixed;inset:0;z-index:100003;background:#EDEDED;display:flex;flex-direction:column;font-family:system-ui,"HarmonyOS Sans SC","MiSans",-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC",sans-serif}
+.v88ci-bar{flex:0 0 auto;height:50px;display:flex;align-items:center;padding:0 6px}
+.v88ci-bar button{border:0;background:transparent;width:42px;height:42px;display:grid;place-items:center}
+.v88ci-bar svg{width:22px;height:22px;fill:none;stroke:#111;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.v88ci-body{flex:1;min-height:0;overflow-y:auto;padding:0 12px calc(28px + env(safe-area-inset-bottom))}
+.v88ci-hd{display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0 20px}
+.v88ci-av{width:64px;height:64px;border-radius:8px;overflow:hidden;background:#DCDCDC}
+.v88ci-av img{width:100%;height:100%;object-fit:cover;display:block}
+.v88ci-nm{font-size:15.5px;color:#111;font-weight:600}
+.v88ci-grp{background:#fff;border-radius:12px;overflow:hidden;margin-bottom:12px}
+.v88ci-it{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:0 14px;font-size:15px;color:#111;border-bottom:1px solid #F2F2F2}
+.v88ci-it:last-child{border-bottom:0}
+.v88ci-it:active{background:#F7F7F7}
+.v88ci-it em{font-style:normal;font-size:13px;color:#9A9A9A}
+.v88ci-it.danger{color:#FA5151}
+.v88ci-note{padding:4px 6px 0;font-size:12px;color:#9A9A9A;line-height:1.7}
+html.dark-mode .v88ci{background:#111}
+html.dark-mode .v88ci-bar svg{stroke:#F0F0F0}
+html.dark-mode .v88ci-grp{background:#1E1E1E}
+html.dark-mode .v88ci-it{color:#F0F0F0;border-bottom-color:#2A2A2A}
+html.dark-mode .v88ci-nm{color:#F0F0F0}
+</style>
+<script id="v88-core">
+/* ===== v88: 右上角三个点 → 全屏聊天信息页 ===== */
+(function(){
+  if(window.__v88) return; window.__v88=1;
+  function A(){ return window.__v33||null; }
+  function esc(x){ return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function cur(){ try{ var a=A(), r=a&&a.roomId?a.roomId():''; return (r&&a&&a.get)?a.get(String(r)):null; }catch(e){ return null; } }
+  function toast2(t){ try{ if(window.toast) toast(t); }catch(e){} }
+  var lay=null;
+  function close(){ if(lay&&lay.parentNode) lay.parentNode.removeChild(lay); lay=null; }
+  function fire(sel){
+    var el=document.querySelector(sel);
+    if(!el) return false;
+    close();
+    setTimeout(function(){ try{ el.click(); }catch(e){} }, 70);
+    return true;
+  }
+  function open(){
+    var c=cur(); if(!c){ toast2('\u5148\u8fdb\u4e00\u4e2a\u804a\u5929'); return; }
+    close();
+    var nm='';
+    try{ nm=A().dispName(c)||''; }catch(e){}
+    var av=String(c.avatar||'');
+    lay=document.createElement('div'); lay.className='v88ci';
+    lay.innerHTML='<div class="v88ci-bar"><button type="button" data-ci="close"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button></div>'
+      +'<div class="v88ci-body">'
+      +'<div class="v88ci-hd"><div class="v88ci-av">'+(av?('<img src="'+esc(av)+'" alt="">'):'')+'</div>'
+      +'<div class="v88ci-nm">'+esc(nm||'\u5f53\u524d\u89d2\u8272')+'</div></div>'
+      +'<div class="v88ci-grp">'
+        +'<div class="v88ci-it" data-ci="log">\u67e5\u627e\u804a\u5929\u8bb0\u5f55<em>\u603b\u6570\u7edf\u8ba1\u4e5f\u5728\u91cc\u9762</em></div>'
+        +'<div class="v88ci-it" data-ci="voice">Minimax \u8bed\u97f3\u97f3\u8272<em>'+(esc(c.mmVoice||'\u672a\u8bbe\u7f6e'))+'</em></div>'
+      +'</div>'
+      +'<div class="v88ci-grp">'
+        +'<div class="v88ci-it" data-ci="ctx">\u4e0a\u4e0b\u6587\u8bb0\u5fc6</div>'
+        +'<div class="v88ci-it" data-ci="token">Token \u9884\u4f30</div>'
+        +'<div class="v88ci-it" data-ci="narr">\u65c1\u767d\u6a21\u5f0f</div>'
+        +'<div class="v88ci-it" data-ci="lines">\u53e5\u6570\u7ba1\u7406</div>'
+        +'<div class="v88ci-it" data-ci="auto">\u4e3b\u52a8\u6765\u4fe1</div>'
+      +'</div>'
+      +'<div class="v88ci-grp">'
+        +'<div class="v88ci-it" data-ci="bg">\u80cc\u666f\u56fe\u4e0a\u4f20</div>'
+        +'<div class="v88ci-it" data-ci="bgclear">\u79fb\u9664\u804a\u5929\u80cc\u666f</div>'
+        +'<div class="v88ci-it" data-ci="storage">\u5b58\u50a8\u5360\u7528 / \u6e05\u7406</div>'
+        +'<div class="v88ci-it" data-ci="asrole">\u4ee5\u5bf9\u65b9\u8eab\u4efd\u8bf4\u8bdd</div>'
+      +'</div>'
+      +'<div class="v88ci-note">\u5bfc\u51fa / \u5bfc\u5165 / \u6e05\u7a7a\u804a\u5929\u8bb0\u5f55\u5df2\u79fb\u5230\u300c\u8bbe\u7f6e \u2192 \u6570\u636e\u7ba1\u7406\u300d\u3002</div>'
+      +'</div>';
+    document.body.appendChild(lay);
+    lay.addEventListener('click',function(e){
+      var t=e.target; if(!t||!t.closest) return;
+      if(t.closest('[data-ci="close"]')){ close(); return; }
+      var b=t.closest('[data-ci]'); if(!b) return;
+      var k=b.getAttribute('data-ci');
+      if(k==='log'){ close(); try{ if(window.__v82log) window.__v82log(''); }catch(x){} return; }
+      if(k==='voice'){ close(); try{ if(window.__v83voice) window.__v83voice(); }catch(x){} return; }
+      var map={ ctx:'[data-v44="ctx"]', token:'[data-v44="token"]', narr:'[data-v44="narr"]', lines:'[data-v44="lines"]', auto:'[data-v44="auto"]',
+        bg:'[data-v58="bg"]', bgclear:'[data-v58="bgclear"]', storage:'[data-v43="storage"]', asrole:'[data-v33="asrole"]' };
+      if(map[k]&&!fire(map[k])) toast2('\u6ca1\u627e\u5230\u8fd9\u4e2a\u8bbe\u7f6e');
+    },false);
+  }
+  document.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    var btn=t.closest('.v38-more');
+    if(!btn) return;
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+    try{ var m=document.querySelector('.v38-menu'); if(m) m.classList.remove('show'); }catch(x){}
+    open();
+  },true);
 })();
 </script>
 
