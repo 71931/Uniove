@@ -33,7 +33,7 @@
     'uniove_id_v48': 1,
     'uniove_id_av_v48': 1,
     'uniove_id_av256_v48': 1,
-    'airp_chat_contacts_v33': 1, 'airp_wb28_items': 1, 'airp_api_presets_v24': 1, 'airp_img_prompts_v24': 1, 'airp_api_lock_v59': 1, 'airp_active_chat_v51': 1, 'airp_active_img_v51': 1, 'airp_xs_v51': 1
+    'airp_chat_contacts_v33': 1, 'airp_wb28_items': 1, 'airp_api_presets_v24': 1, 'airp_img_prompts_v24': 1, 'airp_api_lock_v59': 1, 'airp_active_chat_v51': 1, 'airp_active_img_v51': 1, 'airp_xs_v51': 1, 'airp_diary_set_v63': 1, 'airp_diary_auto_v63': 1
   };
 
   var P = null;
@@ -1048,7 +1048,7 @@ html.dark-mode .v53-qwrap .v46-quote{background:rgba(255,255,255,.11) !important
 #v38Msgs .message-container .message-bubble .v46-quote,
 #v38Msgs .message-container .message-bubble > .v46-quote { display: none !important; }
 </style>
-<meta name="uniove-version" content="v62">
+<meta name="uniove-version" content="v63">
 <style id="v55-css">
 /* ===== v55 样式 ===== */
 
@@ -1139,9 +1139,9 @@ html.dark-mode #v38Msgs .v56-hc-n{color:#eceef2}
 
 /* ===== v56：应用内 HTML 全屏预览（带返回 / 保存） ===== */
 #v56view{position:fixed;inset:0;z-index:99999;background:#fff;display:flex;flex-direction:column;
-  opacity:0;transform:translateY(10px);
-  transition:opacity .18s ease,transform .2s cubic-bezier(.2,.7,.2,1)}
-#v56view.show{opacity:1;transform:none}
+  opacity:0;transform:translateY(10px);visibility:hidden;pointer-events:none;
+  transition:opacity .18s ease,transform .2s cubic-bezier(.2,.7,.2,1),visibility .18s linear}
+#v56view.show{opacity:1;transform:none;visibility:visible;pointer-events:auto}
 #v56view.v56-out{opacity:0;transform:translateY(8px)}
 #v56view .v56-bar{flex:0 0 auto;min-height:52px;display:flex;align-items:center;gap:8px;
   padding:0 10px;background:#fff;border-bottom:1px solid #eef0f4;box-sizing:border-box;
@@ -13155,10 +13155,11 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
   position: fixed; inset: 0; z-index: 99970; background: #fff;
   display: flex; flex-direction: column;
   opacity: 0; transform: translateX(12px);
-  transition: opacity .18s ease, transform .2s cubic-bezier(.2, .7, .2, 1);
+  visibility: hidden; pointer-events: none;
+  transition: opacity .18s ease, transform .2s cubic-bezier(.2, .7, .2, 1), visibility .18s linear;
   -webkit-tap-highlight-color: transparent;
 }
-#v59d.show { opacity: 1; transform: none; }
+#v59d.show { opacity: 1; transform: none; visibility: visible; pointer-events: auto; }
 #v59d .v59d-head {
   flex: 0 0 auto; height: 52px; display: flex; align-items: center; gap: 8px;
   padding: 0 8px; padding-top: env(safe-area-inset-top);
@@ -13523,7 +13524,7 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     if (extraCat) {
       u += '【任务】只写一条「' + catOf(extraCat).t + '」，不要写别的类型。\n\n';
     } else {
-      u += '【任务】写今天的一组私人记录：必须有一条「日记」，再从碎碎念/记仇/讨厌/隐秘里挑 1 到 2 条（今天已经写过：'
+      u += '【任务】写今天的一组私人记录：必须有一条「日记」，必须有一条「记仇」或「讨厌」（今天真有让我不舒服的事就写，别硬编），再看情况加一条碎碎念或隐秘（今天已经写过：'
         + (have.length ? have.join('、') : '无') + '）。\n\n';
     }
     u += '【每类的写法】\n';
@@ -13594,7 +13595,11 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     VIEW = 'list'; OPEN_ID = '';
     render();
     var p = buildGenPrompt(c, oneCat);
+    var guard = setTimeout(function () {
+      if (BUSY) { BUSY = false; try { render(); } catch (e) { } }
+    }, 60000);
     callApi(p.sys, p.user).then(function (raw) {
+      clearTimeout(guard);
       var list = parseEntries(raw, oneCat);
       if (!list.length) throw new Error('没有写出来');
       addEntries(c, list, oneCat);
@@ -13603,6 +13608,7 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
       render();
       toast('写好了');
     }).catch(function (err) {
+      clearTimeout(guard);
       BUSY = false;
       render();
       toast((err && err.message) ? err.message : '生成失败，稍后再试');
@@ -13631,13 +13637,16 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     el = document.createElement('div');
     el.id = 'v59d';
     el.innerHTML = '<div class="v59d-head">'
-      + '<button class="v59d-back" data-v59="back" aria-label="返回"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>'
-      + '<div class="v59d-title">日记</div>'
-      + '<button class="v59d-write" data-v59="write">写一篇</button>'
+      + '<button type="button" class="v59d-back" data-v59="back" aria-label="返回"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>'
+      + '<div class="v59d-sp"></div>'
+      + '<button type="button" class="v59d-set" data-v59="setcfg" aria-label="设置"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M19.1 14.4a7.6 7.6 0 0 0 0-4.8l1.7-1.1-1.8-3.1-1.9.8a7.6 7.6 0 0 0-4.1-2.4L12.7 2h-3.4l-.4 1.8A7.6 7.6 0 0 0 4.8 6.2l-1.9-.8L1.1 8.5l1.7 1.1a7.6 7.6 0 0 0 0 4.8L1.1 15.5l1.8 3.1 1.9-.8a7.6 7.6 0 0 0 4.1 2.4l.4 1.8h3.4l.4-1.8a7.6 7.6 0 0 0 4.1-2.4l1.9.8 1.8-3.1-1.8-1.1Z"/></svg></button>'
       + '</div>'
       + '<div class="v59d-body" id="v59dBody"></div>';
     document.body.appendChild(el);
     el.addEventListener('click', onClick);
+    el.addEventListener('touchend', function (e2) {
+      try { onClick.call(el, e2); } catch (er) { }
+    }, { passive: true });
     el.addEventListener('keydown', function (e) {
       if (e.target && e.target.id === 'v59dIn' && e.key === 'Enter') { e.preventDefault(); sendComment(); }
     });
@@ -13819,6 +13828,8 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
       else { DK = ''; VIEW = 'picker'; OPEN_ID = ''; }
     }
     if (DK) { migrate(getC(DK)); VIEW = 'list'; OPEN_ID = ''; }
+    el.style.visibility = 'visible';
+    el.style.pointerEvents = 'auto';
     el.classList.add('show');
     render();
     if (DK) {
@@ -13831,7 +13842,16 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
   }
   function close() {
     var el = $('v59d');
-    if (el) el.classList.remove('show');
+    if (el) {
+      el.classList.remove('show');
+      el.classList.remove('det');
+      el.style.visibility = 'hidden';
+      el.style.pointerEvents = 'none';
+      var lay = $('v63cfg');
+      if (lay && lay.parentNode) lay.parentNode.removeChild(lay);
+      var b0 = $('v59dBody');
+      if (b0) b0.innerHTML = '';
+    }
     VIEW = 'list'; OPEN_ID = ''; BUSY = false;
   }
 
@@ -13840,7 +13860,14 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     return '<div class="ph">' + esc(String(dispName(c) || '？').slice(0, 1)) + '</div>';
   }
 
+  var _v63rq = 0;
   function render() {
+    if (_v63rq) return;
+    _v63rq = 1;
+    var run = function () { _v63rq = 0; try { renderNow(); } catch (e) { } };
+    try { requestAnimationFrame(run); } catch (e) { setTimeout(run, 16); }
+  }
+  function renderNow() {
     var el = ensurePanel();
     try { if (el && el.classList) el.classList.toggle('det', VIEW === 'detail'); } catch (e) { }
     var body = $('v59dBody');
@@ -13917,7 +13944,6 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
       var cat = catOf(e.cat);
       h += '<button type="button" class="v61d-item" data-v59="open" data-id="' + esc(e.id) + '">'
         + '<span class="v61d-t">' + esc(titleOf(e)) + '</span>'
-        + '<span class="v61d-c">' + cat.t + '</span>'
         + '</button>';
     });
     if (box !== null) h += '</div></div>';
@@ -13935,7 +13961,7 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     var h = '<div class="v61dd">';
     h += '<div class="v61dd-bar">'
       + '<button type="button" data-v59="back" aria-label="返回"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>'
-      + '<div class="v61dd-tt">' + esc(cat.t) + '</div>'
+      + '<div class="v61dd-tt"></div>'
       + '<span style="width:34px"></span></div>';
     h += '<div class="v61dd-body">';
     h += '<div class="v61dd-head"><div class="v61dd-av">' + avHTML(c) + '</div>'
@@ -14039,7 +14065,12 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     while (t && t !== this && !(t.getAttribute && t.getAttribute('data-v59'))) t = t.parentNode;
     if (!t || t === this) return;
     var act = t.getAttribute('data-v59');
-    e.preventDefault();
+    var sig = act + '|' + (t.getAttribute('data-id') || '');
+    var now0 = Date.now();
+    if (act !== 'send' && window.__v63sig === sig && now0 - (window.__v63sigAt || 0) < 300) return;
+    window.__v63sig = sig; window.__v63sigAt = now0;
+    try { if (e.cancelable) e.preventDefault(); } catch (er) { }
+    if (act === 'setcfg') { openCfg(); return; }
     if (act === 'back') {
       if (VIEW === 'detail') { VIEW = 'list'; OPEN_ID = ''; render(); }
       else close();
@@ -14054,6 +14085,113 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     if (act === 'send') { sendComment(); return; }
   }
 
+  /* ============ v63：日记设置（每天写日记的时间） ============ */
+  var CFG_KEY = 'airp_diary_set_v63';
+  var AUTO_KEY = 'airp_diary_auto_v63';
+  function p2(n) { n = Number(n) || 0; return (n < 10 ? '0' : '') + n; }
+  function diaryCfg() {
+    var o = parseJ(localStorage.getItem(CFG_KEY));
+    var t = String(o.t || '22:00');
+    if (!/^\d{1,2}:\d{2}$/.test(t)) t = '22:00';
+    var hh = parseInt(t.split(':')[0], 10), mm = parseInt(t.split(':')[1], 10);
+    if (isNaN(hh) || hh < 0 || hh > 23) hh = 22;
+    if (isNaN(mm) || mm < 0 || mm > 59) mm = 0;
+    return { on: (o.on === 0 || o.on === false) ? 0 : 1, t: p2(hh) + ':' + p2(mm) };
+  }
+  function writeKey(k, v) {
+    try { localStorage.setItem(k, v); } catch (e) { }
+    try {
+      if (window.__v44db && window.__v44db.nativeSet) window.__v44db.nativeSet(k, v);
+      if (window.__v44db && window.__v44db.flush) window.__v44db.flush();
+    } catch (e) { }
+  }
+  function saveDiaryCfg(o) {
+    writeKey(CFG_KEY, JSON.stringify({ on: o.on ? 1 : 0, t: o.t }));
+  }
+  function openCfg() {
+    var el = ensurePanel();
+    var old = $('v63cfg');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var c = diaryCfg();
+    var lay = document.createElement('div');
+    lay.id = 'v63cfg';
+    lay.className = 'v63cfg';
+    lay.innerHTML = '<div class="v63cfg-box">'
+      + '<div class="v63cfg-t">日记设置</div>'
+      + '<div class="v63cfg-row"><span>每天写日记的时间</span>'
+      + '<input id="v63cfgT" type="time" value="' + c.t + '"></div>'
+      + '<div class="v63cfg-row"><span>到点自动写</span>'
+      + '<button type="button" id="v63cfgSw" class="v63sw' + (c.on ? ' on' : '') + '" data-v63cfg="sw"><i></i></button></div>'
+      + '<div class="v63cfg-hint">到点后，今天还没写过的角色会自动补上，不用手动点。到点前打开日记也会照常写。</div>'
+      + '<div class="v63cfg-btns"><button type="button" data-v63cfg="no">取消</button>'
+      + '<button type="button" class="solid" data-v63cfg="yes">保存</button></div>'
+      + '</div>';
+    el.appendChild(lay);
+    return lay;
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var b = t.closest('[data-v63cfg]');
+    if (!b) return;
+    try { e.preventDefault(); e.stopPropagation(); } catch (er) { }
+    var act = b.getAttribute('data-v63cfg');
+    if (act === 'sw') { b.classList.toggle('on'); return; }
+    if (act === 'no') {
+      var lay0 = $('v63cfg');
+      if (lay0 && lay0.parentNode) lay0.parentNode.removeChild(lay0);
+      return;
+    }
+    if (act === 'yes') {
+      var ip = $('v63cfgT');
+      var v = ip ? String(ip.value || '') : '';
+      if (!/^\d{1,2}:\d{2}$/.test(v)) v = '22:00';
+      var sw = $('v63cfgSw');
+      saveDiaryCfg({ t: v, on: sw && sw.classList.contains('on') ? 1 : 0 });
+      var lay1 = $('v63cfg');
+      if (lay1 && lay1.parentNode) lay1.parentNode.removeChild(lay1);
+      toast('设置好了：每天 ' + v);
+      try { autoQueue(); } catch (er) { }
+      return;
+    }
+  }, true);
+
+  var AUTQ = [];
+  function autoQueue() {
+    var cfg = diaryCfg();
+    if (!cfg.on) return;
+    var now = new Date();
+    if ((p2(now.getHours()) + ':' + p2(now.getMinutes())) < cfg.t) return;
+    var ds = dateStr();
+    var done = String(localStorage.getItem(AUTO_KEY) || '');
+    var list = myContacts();
+    var add = '';
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (!c || !c.id) continue;
+      var has = false;
+      try { has = entries(c).some(function (e) { return e.date === ds; }); } catch (er) { has = false; }
+      if (has) continue;
+      var tag = ds + '|' + c.id;
+      if (done.indexOf(tag) >= 0) continue;
+      if (AUTQ.indexOf(String(c.id)) >= 0) continue;
+      AUTQ.push(String(c.id));
+      add += tag + ';';
+    }
+    if (add) writeKey(AUTO_KEY, done + add);
+  }
+  try {
+    setInterval(function () {
+      try { autoQueue(); } catch (e) { }
+      if (!AUTQ.length) return;
+      if (BUSY) return;
+      if (!apiCfg()) { AUTQ = []; return; }
+      var cid = AUTQ.shift();
+      try { generate(cid, true, null); } catch (e) { }
+    }, 15000);
+  } catch (e) { }
+
+  window.__v63diary = { cfg: diaryCfg, setCfg: saveDiaryCfg, autoQueue: autoQueue, openCfg: openCfg };
   window.__v59diary = { open: open, close: close, version: V };
   window.__v59 = window.__v59 || {};
   window.__v59.openDiary = open;
@@ -14305,6 +14443,51 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
 #v59d.det .v59d-head{display:none!important}
 #v59d.det .v59d-body{padding-top:0!important}
 
+
+/* ================= v63 ================= */
+#v59d{background:#fff}
+#v59d .v59d-head{position:absolute!important;left:0;right:0;top:0;height:auto!important;min-height:0!important;
+  padding:calc(7px + env(safe-area-inset-top)) 10px 7px!important;background:transparent!important;
+  border-bottom:0!important;display:flex;align-items:center;gap:8px;z-index:8;pointer-events:none!important;
+  border:0!important}
+#v59d .v59d-head>*{pointer-events:auto}
+#v59d .v59d-sp{flex:1 1 auto}
+#v59d .v59d-back,#v59d .v59d-set{width:34px;height:34px;flex:0 0 auto;border:0!important;border-radius:50%!important;
+  background:rgba(24,26,30,.42)!important;color:#fff!important;display:grid;place-items:center;padding:0!important;
+  -webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);box-shadow:0 1px 5px rgba(0,0,0,.16)}
+#v59d .v59d-back svg,#v59d .v59d-set svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;
+  stroke-linecap:round;stroke-linejoin:round}
+#v59d .v59d-back:active,#v59d .v59d-set:active{background:rgba(24,26,30,.64)!important}
+#v59d .v59d-title,#v59d .v59d-write{display:none!important}
+#v59d .v59d-body{padding-top:0!important;background:#fff!important}
+.v61d{padding-bottom:34px;background:#fff}
+.v61d-cover{height:210px}
+.v61d-c{display:none!important}
+.v61d-day,.v61d-item{content-visibility:auto;contain-intrinsic-size:auto 46px}
+.v61dd-bar{background:rgba(255,255,255,.95)!important;border-bottom:0!important;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.v61dd-tt{flex:1}
+/* 设置层 */
+.v63cfg{position:absolute;inset:0;z-index:12;background:rgba(12,14,18,.34);display:flex;align-items:flex-end}
+.v63cfg-box{width:100%;background:#fff;border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));
+  box-sizing:border-box;font-family:inherit;animation:v63up .2s ease}
+@keyframes v63up{from{transform:translateY(18px);opacity:.6}to{transform:none;opacity:1}}
+.v63cfg-t{font-size:16px;font-weight:600;color:#12151a;margin-bottom:6px;letter-spacing:.02em}
+.v63cfg-row{display:flex;align-items:center;justify-content:space-between;padding:13px 0;
+  border-bottom:1px solid #f3f4f6;font-size:14px;color:#20242b}
+.v63cfg-row input[type=time]{border:0;background:#f5f6f8;border-radius:9px;padding:9px 10px;
+  font-size:15px;color:#12151a;font-family:inherit;width:122px;text-align:center}
+.v63cfg-hint{margin:13px 0 0;font-size:11.5px;line-height:1.75;color:#9aa0aa}
+.v63cfg-btns{display:flex;gap:10px;margin-top:18px}
+.v63cfg-btns button{flex:1;height:44px;border:1px solid #e8eaee;border-radius:11px;background:#fff;
+  color:#333;font-size:14px;font-family:inherit}
+.v63cfg-btns button.solid{background:#07c160;border-color:#07c160;color:#fff}
+.v63sw{width:46px;height:27px;border:0;border-radius:14px;background:#e3e6ea;position:relative;padding:0;
+  transition:background .16s}
+.v63sw i{position:absolute;left:2px;top:2px;width:23px;height:23px;border-radius:50%;background:#fff;
+  box-shadow:0 1px 3px rgba(0,0,0,.18);transition:left .16s}
+.v63sw.on{background:#07c160}
+.v63sw.on i{left:21px}
 </style>
 <script id="v61-js">
 (function () {
@@ -14775,21 +14958,77 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
       sendPai(v);
     } else if (mask && mask.parentNode) mask.parentNode.removeChild(mask);
   }, true);
-  var tapAt = 0, tapRow = null;
+  var AV_SEL = '.message-container.received .message-avatar, .message-container.received .avatar-placeholder,'
+    + '.message-container.received .message-avatar img, .message-container.received .avatar-placeholder svg,'
+    + '.message-container.ta .message-avatar, .message-container.ta .avatar-placeholder';
+  function avRowOf(t) {
+    if (!t || !t.closest) return null;
+    var mine = t.closest('.message-container.sent, .message-container.me, .message-container.mine');
+    if (mine) return null;
+    var av = t.closest(AV_SEL);
+    if (!av) return null;
+    return av.closest('.message-container');
+  }
+  var tapAt = 0, tapRow = null, lpTimer = null, lpEv = null, lpFired = false;
+  document.addEventListener('pointerdown', function (e) {
+    lpFired = false;
+    lpEv = null;
+    clearTimeout(lpTimer); lpTimer = null;
+    var row = avRowOf(e.target);
+    if (!row) return;
+    lpEv = e;
+    lpTimer = setTimeout(function () {
+      lpTimer = null;
+      lpFired = true;
+      try { if (lpEv && lpEv.cancelable) lpEv.preventDefault(); } catch (er) { }
+      window.__v63paiAt = Date.now();
+      openPai();
+    }, 600);
+  }, true);
+  document.addEventListener('pointercancel', function () {
+    clearTimeout(lpTimer); lpTimer = null; lpFired = false; lpEv = null;
+  }, true);
   document.addEventListener('pointerup', function (e) {
-    var t = e.target;
-    if (!t || !t.closest) return;
-    var av = t.closest('.message-container.received .message-avatar, .message-container.received .avatar-placeholder');
-    if (!av) { tapAt = 0; tapRow = null; return; }
-    var row = av.closest('.message-container');
+    clearTimeout(lpTimer); lpTimer = null;
+    var row = avRowOf(e.target);
+    if (!row) { tapAt = 0; tapRow = null; return; }
+    if (lpFired) { lpFired = false; lpEv = null; tapAt = 0; tapRow = null; return; }
     var now = Date.now();
-    if (tapRow === row && now - tapAt < 380) {
+    if (tapRow === row && now - tapAt < 460) {
       tapAt = 0; tapRow = null;
+      try { if (e.cancelable) e.preventDefault(); } catch (er) { }
+      window.__v63paiAt = Date.now();
       openPai();
       return;
     }
     tapAt = now; tapRow = row;
   }, true);
+
+  /* 单击头像看大图改为延迟 300ms，给双击留出窗口 */
+  function wrap56() {
+    if (!window.__v56open || window.__v56open.__v63) return false;
+    var orig = window.__v56open;
+    window.__v56open = function (av) {
+      var self = this, args = arguments, now = Date.now();
+      if (now - (window.__v63paiAt || 0) < 700) return;
+      if (window.__v63avEl === av && now - (window.__v63avT || 0) < 460) {
+        window.__v63avT = 0; window.__v63avEl = null;
+        window.__v63paiAt = Date.now();
+        try { openPai(); } catch (e) { }
+        return;
+      }
+      window.__v63avT = now; window.__v63avEl = av;
+      setTimeout(function () {
+        if (window.__v63avEl !== av) return;
+        if (Date.now() - window.__v63avT < 240) return;
+        if (Date.now() - (window.__v63paiAt || 0) < 700) return;
+        try { orig.apply(self, args); } catch (e) { }
+      }, 300);
+    };
+    window.__v56open.__v63 = 1;
+    return true;
+  }
+  try { wrap56(); setInterval(wrap56, 600); } catch (e) { }
 
   /* ============ H. 自检 ============ */
   function boot() {
