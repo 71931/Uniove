@@ -1048,7 +1048,7 @@ html.dark-mode .v53-qwrap .v46-quote{background:rgba(255,255,255,.11) !important
 #v38Msgs .message-container .message-bubble .v46-quote,
 #v38Msgs .message-container .message-bubble > .v46-quote { display: none !important; }
 </style>
-<meta name="uniove-version" content="v61">
+<meta name="uniove-version" content="v62">
 <style id="v55-css">
 /* ===== v55 样式 ===== */
 
@@ -13653,10 +13653,15 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     for (i = 0; i < str.length; i++) { h = (h * 131 + str.charCodeAt(i)) % 360000; }
     return h;
   }
+  var GRADS = [
+    ['#f2ece2', '#d8c8b3'], ['#e8eef1', '#c2cfd8'], ['#f1e9ee', '#d5c2cd'],
+    ['#e9efe7', '#c7d5c1'], ['#efe9e1', '#cec1ad'], ['#e7ecf1', '#bcc7d4'],
+    ['#f0ece6', '#cfc6ba'], ['#eae8f2', '#c4c0d6']
+  ];
   function gradOf(c) {
     var h = hashOf((c && c.id) || 'x');
-    var a = h % 360, b = (a + 42) % 360;
-    return 'linear-gradient(135deg,hsl(' + a + ',32%,42%) 0%,hsl(' + b + ',38%,30%) 100%)';
+    var g = GRADS[h % GRADS.length];
+    return 'linear-gradient(135deg,' + g[0] + ' 0%,' + g[1] + ' 100%)';
   }
   function coverOf(c) {
     var v = c && c.dCover;
@@ -13667,22 +13672,36 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     return { css: gradOf(c) };
   }
   function cleanSign(v) {
-    v = String(v || '').trim();
-    if (!v) return '';
-    if (v.charAt(0) === '{' || v.indexOf('"sanji"') >= 0 || v.indexOf('":"') >= 0) {
-      var mm = v.match(/"(?:sanji|sign|text|content)"\s*:\s*"([^"]*)"/);
-      if (mm && mm[1]) v = mm[1];
-      else {
+    var raw = String(v || '').trim();
+    if (!raw) return '';
+    var out = raw;
+    if (raw.charAt(0) === '{' || raw.indexOf('":') >= 0 || raw.indexOf('":"') >= 0) {
+      out = '';
+      var mm = raw.match(/"(?:sign|signature|text)"\s*:\s*"([^"]*)"/);
+      if (mm && mm[1]) out = mm[1];
+      if (!out) {
         try {
-          var o = JSON.parse(v);
-          v = String(o.sign || o.text || o.sanji || '');
-        } catch (e) { v = ''; }
+          var o = JSON.parse(raw);
+          out = String(o.sign || o.signature || o.text || '');
+        } catch (e) { out = ''; }
+      }
+      if (!out) {
+        var t2 = raw.replace(/"[A-Za-z_]+"\s*:/g, ' ').replace(/[{}[\]"]/g, ' ');
+        var cn = t2.match(/[\u4e00-\u9fa5][\u4e00-\u9fa5，、！？；…—]{3,}/);
+        out = cn ? cn[0] : '';
       }
     }
-    if (v.indexOf('"') >= 0 || v.indexOf('{') >= 0 || v.indexOf(':') >= 0) return '';
-    v = v.replace(/\s+/g, ' ').trim();
-    if (v.length > 42) v = v.slice(0, 42);
-    return v;
+    out = out.replace(/\[[^\]]*\]/g, ' ').replace(/[{}"]/g, ' ');
+    if (out.indexOf(':') >= 0) out = out.split(':').pop();
+    out = out.replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!out) return '';
+    if (out.length > 42) out = out.slice(0, 42);
+    return out;
+  }
+  var SIGN_FALLBACK = ['话不多，但都记得', '慢一点，也不算耽误', '该说的说完就闭嘴', '不太会安慰，只会陪着', '天亮之前都算今天'];
+  function fallbackSign(c) {
+    var h = hashOf((c && c.id) || 'x');
+    return SIGN_FALLBACK[h % SIGN_FALLBACK.length];
   }
   function signOf(c) { return cleanSign(c && c.dSign); }
 
@@ -13724,16 +13743,24 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     saveC();
     var persona = String(c.persona || '').trim() || '按聊天里表现出的性格';
     var sys = '你是「' + dispName(c) + '」本人。写一句只给自己用的个签，第一人称或者无主语都行。';
-    var u = '【我的人设】' + persona + '\n\n写一句个签，10 到 18 个字，要具体、有画面或者有脾气，不要励志鸡汤，不要引号，不要句号结尾，不要解释。';
+    var u = '【我的人设】' + persona + '\n\n写一句个签，10 到 18 个字，要具体、有画面或者有脾气，不要励志鸡汤，不要引号，不要句号结尾，不要解释。只输出这一句个签本身：不要 JSON，不要任何方括号标记，不要心声，不要分行，不要前后缀。';
     callApi(sys, u).then(function (t) {
-      var s2 = String(t || '').replace(/^["“”『』\s]+|["“”『』\s]+$/g, '').split('\n')[0].trim();
-      if (!s2) return;
       var c2 = getC(DK);
       if (!c2) return;
+      var s2 = cleanSign(t);
+      if (!s2) s2 = fallbackSign(c2);
       c2.dSign = s2.slice(0, 40);
+      c2.dSignTried = 1;
       saveC();
-      if (VIEW === 'list' && String(DK) === String(c.id)) render();
-    })['catch'](function () { });
+      if (VIEW === 'list' && String(DK) === String(c2.id)) render();
+    })['catch'](function () {
+      var c3 = getC(DK);
+      if (!c3 || c3.dSign) return;
+      c3.dSign = fallbackSign(c3);
+      c3.dSignTried = 1;
+      saveC();
+      if (VIEW === 'list' && String(DK) === String(c3.id)) render();
+    });
   }
   function genCover(c) {
     if (!c || COVER_TRIED[c.id]) return;
