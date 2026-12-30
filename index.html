@@ -1048,7 +1048,7 @@ html.dark-mode .v53-qwrap .v46-quote{background:rgba(255,255,255,.11) !important
 #v38Msgs .message-container .message-bubble .v46-quote,
 #v38Msgs .message-container .message-bubble > .v46-quote { display: none !important; }
 </style>
-<meta name="uniove-version" content="v59">
+<meta name="uniove-version" content="v60">
 <style id="v55-css">
 /* ===== v55 样式 ===== */
 
@@ -2291,6 +2291,7 @@ function loadAll(){
     if(rp){var a=JSON.parse(rp);prompts=(Array.isArray(a)?a:[]).filter(function(p){return p&&typeof p==='object'&&typeof p.name==='string'}).map(function(p){return {id:(typeof p.id==='string'&&p.id)?p.id:uid(),name:p.name,content:(typeof p.content==='string'?p.content:'')}})}
   }catch(e){prompts=[]}
   ensureActive('chat');ensureActive('image');
+  try{saveAll()}catch(e){}
 }
 function saveAll(){try{localStorage.setItem(STORE_API,JSON.stringify(store))}catch(e){}}
 function ensureActive(kind){
@@ -2379,10 +2380,40 @@ function hookTiles(){
   }
 }
 
+/* ---------- v60：锁定 ID 为最高优先级 ---------- */
+function v59LockMap(){try{return JSON.parse(localStorage.getItem('airp_api_lock_v59')||'{}')||{}}catch(e){return {}}}
+function v59Sync(kind){
+  var lk=v59LockMap(), kinds=kind?[kind]:['chat','image'], ch=false;
+  kinds.forEach(function(k){
+    var id=lk[k]; if(!id)return;
+    var arr=store[k]||[],hit=false,i;
+    for(i=0;i<arr.length;i++)if(arr[i]&&arr[i].id===id)hit=true;
+    if(!hit)return;
+    for(i=0;i<arr.length;i++){var w=!!(arr[i]&&arr[i].id===id);if(arr[i]&&!!arr[i].active!==w){arr[i].active=w;ch=true}}
+    try{localStorage.setItem(k==='image'?'airp_active_img_v51':'airp_active_chat_v51',id)}catch(e){}
+  });
+  if(ch){try{saveAll()}catch(e){}}
+  return ch;
+}
+function v59Del(kind,id){
+  var arr=store[kind]||[],i,idx=-1;
+  for(i=0;i<arr.length;i++)if(arr[i]&&arr[i].id===id)idx=i;
+  if(idx<0)return false;
+  var was=!!arr[idx].active;
+  arr.splice(idx,1);
+  try{var lk=v59LockMap();if(lk[kind]===id){delete lk[kind];localStorage.setItem('airp_api_lock_v59',JSON.stringify(lk))}}catch(e){}
+  if(was&&arr.length)for(i=0;i<arr.length;i++)arr[i].active=(i===0);
+  saveAll();
+  try{localStorage.setItem(kind==='image'?'airp_active_img_v51':'airp_active_chat_v51',(arr[0]&&arr[0].id)||'')}catch(e){}
+  renderList(kind);
+  return true;
+}
+try{window.__v24={syncLock:v59Sync,del:v59Del,store:function(){return store},saveAll:saveAll,renderList:renderList}}catch(e){}
+
 /* ---------- 列表渲染 ---------- */
 function cardHTML(p,kind){
   var on=!!p.active;
-  var h='<div class="v24-card" data-kind="'+kind+'" data-id="'+esc(p.id)+'">';
+  var h='<div class="v59sw" data-kind="'+kind+'" data-id="'+esc(p.id)+'"><button class="v59del" type="button" data-v59del="1">删除</button><div class="v24-card" data-kind="'+kind+'" data-id="'+esc(p.id)+'">';
   var _lk='';try{_lk=(JSON.parse(localStorage.getItem('airp_api_lock_v59')||'{}')||{})[kind]||''}catch(e){}
   h+='<span class="v24-card-name"><span class="v24-nm">'+esc(p.name||'未命名预设')+'</span>'+(_lk===p.id?'<span class="v59-lock">已锁定</span>':'')+'</span>';
   h+='<span class="v24-line"><b>URL</b><span>'+esc(hostOf(p.url))+'</span></span>';
@@ -2391,7 +2422,7 @@ function cardHTML(p,kind){
   if(kind==='image'){h+='<span class="v24-line"><b>提示词</b><span>'+esc(promptName(p.promptId))+'</span></span>'}
   h+='<span class="v24-acts"><button class="v24-act" data-v24="edit" data-kind="'+kind+'" data-id="'+esc(p.id)+'">编辑</button>'
     +'<button class="v24-act solid'+(on?' is-cur':'')+'" data-v24="switch" data-kind="'+kind+'" data-id="'+esc(p.id)+'">'+(on?(_lk===p.id?'已锁定':'使用中'):'切换并锁定')+'</button></span>';
-  return h+'</div>';
+  return h+'</div></div>';
 }
 function switchPreset(kind,id){
   var arr=store[kind]||[],hit=null;
@@ -2405,6 +2436,7 @@ function switchPreset(kind,id){
   tmsg(kind==='image'?'生图已切到这个预设并锁定，不会自动切走':'聊天已切到这个预设并锁定，不会自动切走');
 }
 function renderList(kind){
+  try{v59Sync(kind)}catch(e){}
   var box=$id(kind==='chat'?'v24ChatList':'v24ImgList');
   if(!box)return;
   var arr=store[kind]||[];
@@ -4768,8 +4800,6 @@ function ensureForm(){
       +'<input class="v31-in" id="v31Name" type="text" autocomplete="off" maxlength="40"></div>'
     +'<div class="v31-fg"><label class="v31-fl" for="v31Content">世界书内容</label>'
       +'<textarea class="v31-ta" id="v31Content"></textarea></div>'
-    +'<div class="v31-fg"><label class="v31-fl">归属范围</label>'
-      +'<div class="v31-sw" id="v31Sw" data-value="local"><button data-v31="scope" data-scope="local" class="on">局部</button><button data-v31="scope" data-scope="global">全局</button></div></div>'
     +'<div class="v31-fg"><label class="v31-fl" for="v31Coll">归属合集</label>'
       +'<div class="v31-cg"><select class="v31-sel" id="v31Coll"></select>'
       +'<button class="v31-btn sm" data-v31="newcol" type="button">新建</button></div>'
@@ -4803,7 +4833,8 @@ function setSw(sc){
 }
 function swValue(){
   var sw=$id('v31Sw');
-  return (sw&&sw.getAttribute('data-value')==='global')?'global':'local';
+  if(sw)return (sw.getAttribute('data-value')==='global')?'global':'local';
+  try{return (LV&&LV.scope)==='global'?'global':'local'}catch(e){return 'local'}
 }
 function openForm(rec){
   ensureForm();
@@ -5816,7 +5847,7 @@ document.addEventListener('click',function(e){
     var cc=curContact();
     if(cc&&cc.msgs&&cc.msgs.length){
       if(window.confirm('清空与「'+(cc.name||'对方')+'」的全部聊天记录？')){
-        cc.msgs=[];save();renderMsgs(cc);renderList();toastMsg('已清空');
+        cc.msgs=[];try{window.__v59cleared&&window.__v59cleared(cc.id);window.__v57resetTried&&window.__v57resetTried()}catch(e){}save();renderMsgs(cc);renderList();toastMsg('已清空');
       }
     }
     return;
@@ -6605,7 +6636,7 @@ function presetCfg(){
     var d=JSON.parse(localStorage.getItem(PRESET_KEY)||'{}')||{};
     var arr=Array.isArray(d.chat)?d.chat:[];
     if(!arr.length)return null;
-    var want='';try{want=localStorage.getItem('airp_active_chat_v51')||''}catch(e){}
+    var want='';try{want=window.__v59want('chat')}catch(e){}
     var p=null,i;
     if(want){for(i=0;i<arr.length;i++){if(arr[i]&&arr[i].id===want){p=arr[i];break}}}
     if(!p){for(i=0;i<arr.length;i++){if(arr[i]&&arr[i].active){p=arr[i];break}}}
@@ -7086,7 +7117,7 @@ function imgPreset(){
     var d=JSON.parse(localStorage.getItem(PRESET_KEY)||'{}')||{};
     var arr=Array.isArray(d.image)?d.image:[];
     if(!arr.length)return null;
-    var want='';try{want=localStorage.getItem('airp_active_img_v51')||''}catch(e){}
+    var want='';try{want=window.__v59want('image')}catch(e){}
     var p=null,i;
     if(want){for(i=0;i<arr.length;i++){if(arr[i]&&arr[i].id===want){p=arr[i];break}}}
     if(!p){for(i=0;i<arr.length;i++){if(arr[i]&&arr[i].active){p=arr[i];break}}}
@@ -8943,7 +8974,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
       closeMenu();
       if (!c) return;
       if (window.confirm('清空与「' + (c.name || '对方') + '」的全部聊天记录？')) {
-        c.msgs = []; c.unread = 0; saveAll(); paint(c); A().renderList(); toast('已清空');
+        c.msgs = []; c.unread = 0; try { window.__v59cleared && window.__v59cleared(c.id); window.__v57resetTried && window.__v57resetTried(); } catch (e) { } saveAll(); paint(c); A().renderList(); toast('已清空');
       }
       return;
     }
@@ -11895,6 +11926,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
   }
   /* v57：每条回复落地后，如果这一轮还没有散记，自动补写一次（不用手动点重置） */
   var V57TRIED = {};
+  window.__v57resetTried = function () { for (var k in V57TRIED) { try { delete V57TRIED[k]; } catch (e) { } } };
   function autoFillOne() {
     var c = cur();
     if (!c || !Array.isArray(c.msgs)) return;
@@ -11915,12 +11947,18 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     V57TRIED[key] = 1;
     askSanji(c, last).then(function (o) {
       var cc = cur();
-      if (!cc || String(cc.id || '') !== room || !Array.isArray(cc.msgs)) return;
+      if (!cc || String(cc.id || '') !== room || !Array.isArray(cc.msgs)) {
+        var ar0 = arr(), q0;
+        cc = null;
+        for (q0 = 0; q0 < ar0.length; q0++) if (ar0[q0] && String(ar0[q0].id || '') === room) { cc = ar0[q0]; break; }
+      }
+      if (!cc || !Array.isArray(cc.msgs)) return;
       var mm = findMsg(cc, at);
       if (!mm) return;
       if (mm.sanji && mm.sanji.t) return;
       mm.sanji = { t: o.t, lang: o.lang, db: o.db || [], at: mm.at };
       save(cc);
+      try { if (window.__v33 && window.__v33.renderMsgs) window.__v33.renderMsgs(cc); } catch (e) { }
     }).catch(function () { });
   }
   setInterval(autoFillOne, 3500);
@@ -12031,7 +12069,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
       var a = Array.isArray(d.chat) ? d.chat : [];
       if (!a.length) return null;
       var want = '';
-      try { want = localStorage.getItem('airp_active_chat_v51') || ''; } catch (e) { }
+      try { want = window.__v59want('chat'); } catch (e) { }
       var p = null, i;
       if (want) for (i = 0; i < a.length; i++) if (a[i] && a[i].id === want) { p = a[i]; break; }
       if (!p) for (i = 0; i < a.length; i++) if (a[i] && a[i].active) { p = a[i]; break; }
@@ -12257,6 +12295,8 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
 
   /* ---------------- 4.6) 聊天记录骤减自愈 ---------------- */
   var watch = null;
+  var V60CLEAR = {}, V60BOOT = Date.now();
+  window.__v59cleared = function (id) { if (id) V60CLEAR[String(id)] = Date.now(); };
   function sampleAll() {
     var a = arr(), map = {}, total = 0;
     a.forEach(function (c) {
@@ -12267,6 +12307,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     return { map: map, total: total, data: a };
   }
   function guardTick() {
+    if (Date.now() - V60BOOT > 90000) return;
     var s = sampleAll();
     if (!watch) { watch = { map: s.map, total: s.total, at: Date.now(), data: s.data }; return; }
     if (Date.now() - watch.at > 30000) { watch = { map: s.map, total: s.total, at: Date.now(), data: s.data }; return; }
@@ -12274,7 +12315,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     for (i in old) {
       if (!old.hasOwnProperty(i)) continue;
       var before = old[i] || 0, after = s.map[i] || 0;
-      if (before >= 4 && after < before - 2 && s.map.hasOwnProperty(i)) lost.push(i);
+      if (before >= 4 && after < before - 2 && s.map.hasOwnProperty(i) && !(V60CLEAR[i] && Date.now() - V60CLEAR[i] < 600000)) lost.push(i);
     }
     if (lost.length) {
       var a = arr(), byId = {}, fixed = 0;
@@ -12574,7 +12615,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
       var a = Array.isArray(d.chat) ? d.chat : [];
       if (!a.length) return null;
       var want = '';
-      try { want = localStorage.getItem('airp_active_chat_v51') || ''; } catch (e) { }
+      try { want = window.__v59want('chat'); } catch (e) { }
       var p = null, i;
       if (want) for (i = 0; i < a.length; i++) if (a[i] && a[i].id === want) { p = a[i]; break; }
       if (!p) for (i = 0; i < a.length; i++) if (a[i] && a[i].active) { p = a[i]; break; }
@@ -12706,6 +12747,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
   }
 
   function tick() {
+    try { autoFillOne(); } catch (e) { }
     try { hookHtml(); } catch (e) { }
     try { limitInput(); } catch (e) { }
     try { paintCards(); } catch (e) { }
@@ -13390,7 +13432,7 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     var a = Array.isArray(d.chat) ? d.chat : [];
     if (!a.length) return null;
     var want = '';
-    try { want = localStorage.getItem('airp_active_chat_v51') || ''; } catch (e) { want = ''; }
+    try { want = window.__v59want('chat'); } catch (e) { want = ''; }
     var lk = parseJ(localStorage.getItem(KEY_LOCK));
     if (lk.chat) want = lk.chat;
     var p = null, i;
@@ -13827,6 +13869,114 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     setTimeout(hookTiles, 1200);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+</script>
+<style id="v60-css">
+/* ===== v60 ===== */
+/* 1) 生图提示词卡片：文字不再冲出卡片 */
+#page-prompt .v24-pcard{overflow:hidden!important;max-width:100%!important;box-sizing:border-box!important}
+#page-prompt .v24-pcard .v24-pcontent{display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:1!important;white-space:normal!important;overflow:hidden!important;text-overflow:ellipsis!important;width:100%!important;max-width:100%!important;min-width:0!important;word-break:break-word!important;overflow-wrap:anywhere!important;line-height:1.5!important}
+#page-prompt .v24-pcard .v24-card-name{min-width:0!important;overflow:hidden!important}
+#page-prompt .v24-pcard .v24-nm{min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+
+/* 2) 聊天列表：去掉整行外描边长框，改微信式细分割线 */
+#chatItems .v33-card{background:transparent!important;border-radius:0!important;overflow:visible!important;margin:0!important}
+#chatItems .v33-slide{border:0!important;border-radius:0!important;background:#fff!important;padding:12px 16px!important;box-shadow:inset 0 -1px 0 #F1F1F4!important}
+#chatItems .v33-card:last-child .v33-slide{box-shadow:none!important}
+#chatItems .v33-card .v33-slide:active{background:#FAFAFA!important}
+
+/* 3) 预设卡片左滑删除 */
+#page-chatapi .v59sw,#page-imgapi .v59sw{position:relative;overflow:hidden;border-radius:8px;margin:0}
+#page-chatapi .v59del,#page-imgapi .v59del{position:absolute;top:0;right:0;bottom:0;width:78px;border:0;background:#E4504E;color:#fff;font-size:14px;font-weight:600;letter-spacing:.5px;font-family:inherit;padding:0}
+#page-chatapi .v59sw .v24-card,#page-imgapi .v59sw .v24-card{position:relative;z-index:2;margin:0!important;background:#fff;transition:transform .22s cubic-bezier(.22,.61,.36,1)}
+#page-chatapi .v59sw.sw .v24-card,#page-imgapi .v59sw.sw .v24-card{transform:translateX(-78px)}
+
+</style>
+<script id="v60-js">
+(function () {
+  if (window.__v60) return;
+  window.__v60 = 1;
+
+  /* 锁定 ID 是唯一真源：任何读取都先看锁 */
+  window.__v59want = function (kind) {
+    kind = kind || 'chat';
+    try {
+      var lk = JSON.parse(localStorage.getItem('airp_api_lock_v59') || '{}') || {};
+      if (lk[kind]) return String(lk[kind]);
+    } catch (e) { }
+    try {
+      return localStorage.getItem(kind === 'image' ? 'airp_active_img_v51' : 'airp_active_chat_v51') || '';
+    } catch (e) { return ''; }
+  };
+
+  function keepLock() {
+    try {
+      var o = window.__v24;
+      if (!o || !o.syncLock) return;
+      var ch = o.syncLock();
+      if (!ch) return;
+      var c = document.getElementById('page-chatapi');
+      var i = document.getElementById('page-imgapi');
+      if (c && c.classList.contains('on')) o.renderList('chat');
+      if (i && i.classList.contains('on')) o.renderList('image');
+    } catch (e) { }
+  }
+  setTimeout(keepLock, 300);
+  setInterval(keepLock, 2000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) keepLock(); });
+  document.addEventListener('airp:dbready', function () { setTimeout(keepLock, 150); });
+
+  /* 左滑删除预设 */
+  var suppress = 0, startX = 0, startY = 0, curSw = null, moved = false;
+
+  function closeAll(except) {
+    var all = document.querySelectorAll('.v59sw.sw');
+    for (var i = 0; i < all.length; i++) if (all[i] !== except) all[i].classList.remove('sw');
+  }
+
+  document.addEventListener('pointerdown', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var sw = t.closest('.v59sw');
+    if (!sw) return;
+    if (t.closest('[data-v59del]')) return;
+    curSw = sw; startX = e.clientX; startY = e.clientY; moved = false;
+  }, true);
+
+  document.addEventListener('pointermove', function (e) {
+    if (!curSw) return;
+    var dx = e.clientX - startX, dy = e.clientY - startY;
+    if (Math.abs(dy) > Math.abs(dx) + 8) { curSw = null; return; }
+    if (dx < -18) { moved = true; curSw.classList.add('sw'); closeAll(curSw); }
+    else if (dx > 18 && moved) { curSw.classList.remove('sw'); }
+  }, true);
+
+  document.addEventListener('pointerup', function () {
+    if (curSw && moved) suppress = Date.now() + 420;
+    curSw = null;
+  }, true);
+
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var del = t.closest('[data-v59del]');
+    if (del) {
+      e.preventDefault(); e.stopPropagation();
+      var box = del.closest('.v59sw');
+      if (!box) return;
+      var kind = box.getAttribute('data-kind') || 'chat';
+      var id = box.getAttribute('data-id') || '';
+      var nmEl = box.querySelector('.v24-nm');
+      var nm = nmEl ? nmEl.textContent : '这个预设';
+      if (!window.confirm('删除「' + nm + '」？删除后不能恢复。')) { box.classList.remove('sw'); return; }
+      if (window.__v24 && window.__v24.del) window.__v24.del(kind, id);
+      return;
+    }
+    if (Date.now() < suppress) { e.preventDefault(); e.stopPropagation(); suppress = 0; return; }
+    var sw2 = t.closest('.v59sw');
+    if (!sw2) closeAll(null);
+  }, true);
 })();
 
 </script>
