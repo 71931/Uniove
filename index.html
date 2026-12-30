@@ -19006,5 +19006,117 @@ html.dark-mode .v81cl-sb input{color:#F0F0F0}
 })();
 </script>
 
+<style id="v83-css">
+.v83vo-mask{position:fixed;inset:0;z-index:100007;background:rgba(0,0,0,.4);display:none}
+.v83vo-mask.show{display:block}
+.v83vo{position:fixed;left:0;right:0;bottom:0;z-index:100008;background:#fff;border-radius:16px 16px 0 0;transform:translateY(110%);transition:transform .22s ease;max-height:82vh;display:flex;flex-direction:column;font-family:system-ui,"HarmonyOS Sans SC","MiSans",-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC",sans-serif}
+.v83vo.show{transform:none}
+.v83vo-hd{flex:0 0 auto;padding:16px 16px 8px;text-align:center;font-size:15.5px;font-weight:600;color:#111}
+.v83vo-sub{flex:0 0 auto;padding:0 16px 10px;font-size:12px;color:#9A9A9A;text-align:center;line-height:1.6}
+.v83vo-list{flex:1;min-height:0;overflow-y:auto;padding:0 12px 8px}
+.v83vo-it{display:flex;align-items:center;gap:10px;padding:12px 10px;border-bottom:1px solid #F2F2F2;font-size:14.5px;color:#111}
+.v83vo-it:active{background:#F7F7F7}
+.v83vo-it em{flex:1;font-style:normal;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.v83vo-it i{flex:0 0 auto;font-size:12px;color:#9A9A9A;font-style:normal}
+.v83vo-it.on{color:#07C160}
+.v83vo-it.on i{color:#07C160}
+.v83vo-cus{flex:0 0 auto;padding:10px 16px 0;display:flex;gap:8px}
+.v83vo-cus input{flex:1;min-width:0;height:42px;border:1px solid #E6E6E6;border-radius:9px;padding:0 11px;font-size:14px;color:#111;outline:0;font-family:inherit}
+.v83vo-cus button{flex:0 0 auto;height:42px;padding:0 16px;border:0;border-radius:9px;background:#07C160;color:#fff;font-size:14px;font-family:inherit}
+.v83vo-foot{flex:0 0 auto;padding:12px 16px calc(18px + env(safe-area-inset-bottom))}
+.v83vo-foot button{width:100%;height:46px;border:0;border-radius:10px;background:#F2F2F2;color:#111;font-size:16px;font-family:inherit}
+html.dark-mode .v83vo{background:#1E1E1E}
+html.dark-mode .v83vo-hd,html.dark-mode .v83vo-it{color:#F0F0F0}
+html.dark-mode .v83vo-it{border-bottom-color:#2A2A2A}
+html.dark-mode .v83vo-cus input{background:#2A2A2A;border-color:#333;color:#F0F0F0}
+html.dark-mode .v83vo-foot button{background:#2A2A2A;color:#F0F0F0}
+</style>
+<script id="v83-core">
+/* ===== v83: Minimax 每个角色可选音色 + 自定义语音 ID ===== */
+(function(){
+  if(window.__v83) return; window.__v83=1;
+  var VOICES=[
+    {id:'male-qn-qingse',n:'\u9752\u6da9\u9752\u5e74',t:'\u7537'},
+    {id:'male-qn-jingying',n:'\u7cbe\u82f1\u9752\u5e74',t:'\u7537'},
+    {id:'male-qn-badao',n:'\u9738\u9053\u9752\u5e74',t:'\u7537'},
+    {id:'male-qn-daxuesheng',n:'\u9752\u5e74\u5927\u5b66\u751f',t:'\u7537'},
+    {id:'female-shaonv',n:'\u5c11\u5973',t:'\u5973'},
+    {id:'female-yujie',n:'\u5fa1\u59d0',t:'\u5973'},
+    {id:'female-chengshu',n:'\u6210\u719f\u5973\u6027',t:'\u5973'},
+    {id:'female-tianmei',n:'\u751c\u7f8e\u5973\u6027',t:'\u5973'},
+    {id:'presenter_male',n:'\u7537\u58f0\u4e3b\u6301\u4eba',t:'\u4e3b\u6301'},
+    {id:'presenter_female',n:'\u5973\u58f0\u4e3b\u6301\u4eba',t:'\u4e3b\u6301'},
+    {id:'audiobook_male_1',n:'\u7537\u58f0\u6709\u58f0\u4e66',t:'\u6709\u58f0\u4e66'},
+    {id:'audiobook_female_1',n:'\u5973\u58f0\u6709\u58f0\u4e66',t:'\u6709\u58f0\u4e66'},
+    {id:'robot_armor',n:'\u673a\u5668\u4eba',t:'\u7279\u6b8a'}
+  ];
+  function A(){ return window.__v33||null; }
+  function cur(){ try{ var a=A(), r=a&&a.roomId?a.roomId():''; return (r&&a&&a.get)?a.get(String(r)):null; }catch(e){ return null; } }
+  function toast2(t){ try{ if(window.toast) toast(t); }catch(e){} }
+  function esc(x){ return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  var mask=null, sheet=null;
+  function closeVo(){
+    if(mask&&mask.parentNode) mask.parentNode.removeChild(mask);
+    if(sheet&&sheet.parentNode) sheet.parentNode.removeChild(sheet);
+    mask=null; sheet=null;
+  }
+  function syncDom(v){
+    try{
+      var em=document.querySelector('[data-v40="edit"][data-field="mmVoice"] em');
+      if(em) em.textContent=v||'\u672a\u586b\u5199';
+    }catch(e){}
+  }
+  function openVo(){
+    var c=cur(); if(!c){ toast2('\u5148\u8fdb\u4e00\u4e2a\u804a\u5929'); return; }
+    closeVo();
+    var now=String(c.mmVoice||'');
+    mask=document.createElement('div'); mask.className='v83vo-mask';
+    sheet=document.createElement('div'); sheet.className='v83vo';
+    var h='<div class="v83vo-hd">Minimax \u8bed\u97f3</div>'
+      +'<div class="v83vo-sub">\u8fd9\u4e2a\u8bbe\u7f6e\u53ea\u5bf9\u300c'+esc((c.name||'\u5f53\u524d\u89d2\u8272'))+'\u300d\u751f\u6548\uff0c\u6bcf\u4e2a\u89d2\u8272\u53ef\u4ee5\u5404\u9009\u5404\u7684\u97f3\u8272</div>'
+      +'<div class="v83vo-list">';
+    for(var i=0;i<VOICES.length;i++){
+      var o=VOICES[i];
+      h+='<div class="v83vo-it'+(now===o.id?' on':'')+'" data-v83="'+o.id+'"><em>'+esc(o.n)+'</em><i>'+esc(o.t)+'</i></div>';
+    }
+    if(now&&now.indexOf('male-qn')<0&&now.indexOf('female')<0&&now.indexOf('presenter')<0&&now.indexOf('audiobook')<0&&now!=='robot_armor'){
+      h+='<div class="v83vo-it on" data-v83="'+esc(now)+'"><em>\u5f53\u524d\u81ea\u5b9a\u4e49\uff1a'+esc(now)+'</em><i>\u81ea\u5b9a\u4e49</i></div>';
+    }
+    h+='</div><div class="v83vo-cus"><input id="v83cusIn" placeholder="\u81ea\u5b9a\u4e49\u8bed\u97f3 ID\uff08voice_id\uff09" value="'+(now?esc(now):'')+'">'
+      +'<button type="button" data-v83="cus">\u7528\u8fd9\u4e2a</button></div>'
+      +'<div class="v83vo-foot"><button type="button" data-v83="close">\u5b8c\u6210</button></div>';
+    sheet.innerHTML=h;
+    document.body.appendChild(mask); document.body.appendChild(sheet);
+    setTimeout(function(){ mask.classList.add('show'); sheet.classList.add('show'); },16);
+    mask.addEventListener('click',closeVo,false);
+    sheet.addEventListener('click',function(e){
+      var t=e.target; if(!t||!t.closest) return;
+      if(t.closest('[data-v83="close"]')){ closeVo(); return; }
+      var b=t.closest('[data-v83]'); if(!b) return;
+      var k=b.getAttribute('data-v83');
+      var v='';
+      if(k==='cus'){ var inp=sheet.querySelector('#v83cusIn'); v=String(inp&&inp.value||'').trim(); if(!v){ toast2('\u5148\u586b\u8bed\u97f3 ID'); return; } }
+      else v=k;
+      var cc=cur(); if(!cc) return;
+      cc.mmVoice=v;
+      try{ var a=A(); if(a&&a.save) a.save(); }catch(e){}
+      syncDom(v);
+      try{ var a2=A(); if(a2&&a2.renderMsgs) a2.renderMsgs(cc); }catch(e){}
+      toast2('\u5df2\u5207\u5230\u8be5\u97f3\u8272');
+      closeVo();
+    },false);
+  }
+  /* 拦截朋友资料里的「Minimax 语音 ID」行：改成音色选择面板 */
+  document.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    var rowEl=t.closest('[data-v40="edit"][data-field="mmVoice"]');
+    if(!rowEl) return;
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+    openVo();
+  },true);
+  window.__v83voice=openVo;
+})();
+</script>
+
 </body>
 </html>
