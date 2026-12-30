@@ -10013,6 +10013,17 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     else if (m.who === 'narr') items = [['v55nreset', '重置'], ['multi', '多选'], ['quote', '引用'], ['edit', '编辑'], ['del', '删除']];
     else items = [['multi', '多选'], ['quote', '引用'], ['edit', '编辑'], ['recall', '撤回']];
 
+    /* v73：语音消息多一个「转文字」，和 多选/引用/编辑/撤回 排在同一排 */
+    if (m.voice) {
+      var at = -1;
+      for (var q = 0; q < items.length; q++) if (items[q][0] === 'edit') { at = q; break; }
+      if (at < 0) at = items.length;
+      items.splice(at, 0, ['tr2txt', '转文字']);
+    }
+    try {
+      if (!IC.tr2txt) IC.tr2txt = '<svg viewBox="0 0 24 24"><path d="M4 6.5h9M4 12h6.5M4 17.5h9"/><path d="M16.5 8.5v8"/><path d="m13.6 13.6 2.9 2.9 2.9-2.9"/></svg>';
+    } catch (e0) { }
+
     var pop = ensurePop();
     pop.innerHTML = items.map(function (it) {
       return '<button data-v45="' + it[0] + '" data-i="' + i + '">' + IC[it[0]] + '<span>' + it[1] + '</span></button>';
@@ -10028,6 +10039,23 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     if (top < 72) top = rct.bottom + 8;
     pop.style.left = left + 'px';
     pop.style.top = top + 'px';
+    try {
+      var ax = rct.left + rct.width / 2 - left;
+      ax = Math.max(16, Math.min(w - 16, ax));
+      pop.style.setProperty('--v73ax', ax + 'px');
+    } catch (e1) { }
+  }
+  /* v73：语音的「转文字」 */
+  function voiceTr(i) {
+    var c = room(), m = msgAt(i);
+    if (!c || !m) return;
+    if (!m.voice) { toast('这条不是语音'); return; }
+    var t = String((m.voice && m.voice.tr) || m.text || '').trim();
+    if (!t) { toast('这条语音还没有可转的文字'); return; }
+    m.voice.tr = t;
+    saveAll();
+    paint(c);
+    renderList();
   }
 
   /* ============================================================
@@ -10512,6 +10540,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     if (act === 'reset') { e.preventDefault(); e.stopPropagation(); closePop(); openReset(i); return; }
     if (act === 'multi') { e.preventDefault(); e.stopPropagation(); closePop(); enterMulti(i); return; }
     if (act === 'quote') { e.preventDefault(); e.stopPropagation(); closePop(); setQuote(i); return; }
+    if (act === 'tr2txt') { e.preventDefault(); e.stopPropagation(); closePop(); voiceTr(i); return; }
     if (act === 'edit') { e.preventDefault(); e.stopPropagation(); closePop(); openEdit(i); return; }
     if (act === 'recall') { e.preventDefault(); e.stopPropagation(); closePop(); removeAt(i, '撤回'); return; }
     if (act === 'del') { e.preventDefault(); e.stopPropagation(); closePop(); removeAt(i, '删除'); return; }
@@ -17031,13 +17060,21 @@ html.dark-mode #v38Msgs .v71-vtr { color:#DDDDDD; }
     if(want!==lastTxt){ lastTxt=want; write(el,want); }
   }
   setInterval(tick,120);
-  document.addEventListener('click',function(e){
-    var t=e.target; if(!t||!t.closest) return;
-    if(!t.closest('#receiveMessageBtn')) return;
+  function startBusy(){
     busy=true; baseN=msgsN(); until=Date.now()+90000;
     var el=document.getElementById('v38Rn');
     if(el){ lock(el); lastTxt=TIP; write(el,TIP); }
-  },true);
+  }
+  function stopBusy(){ busy=false; }
+  window.__v71tGo=startBusy; window.__v71tStop=stopBusy;
+  /* v73：挂在 window 捕获阶段，比页面里任何 click 处理都早 */
+  function onRecvClick(e){
+    var t=e.target; if(!t||!t.closest) return;
+    if(!t.closest('#receiveMessageBtn')) return;
+    startBusy();
+  }
+  window.addEventListener('click',onRecvClick,true);
+  window.addEventListener('pointerdown',onRecvClick,true);
 })();
 </script>
 
@@ -17128,7 +17165,7 @@ html.dark-mode #v38Msgs .v71-vtr { color:#DDDDDD; }
       var mi=Number(vb.getAttribute('data-v66vb')); if(!isNaN(mi)) openMenu(mi);
     },true);
   }
-  bind();
+  /* v73：转文字已并入气泡长按菜单，这里不再单独弹 */
 })();
 </script>
 
@@ -17220,13 +17257,16 @@ html.dark-mode #v38Msgs .v72-mus .v72-mus-i b{color:#F0F0F0}
   }
 
   function cardHTML(m){
-    if(m.pay) return '<div class="v72-pay"><div class="v72-pay-top"><div class="v72-pay-ic">\u00a5</div>'
-      +'<div class="v72-pay-t">\u00a5'+esc2(m.pay.amount)+'</div></div>'
-      +(m.pay.note?('<div class="v72-pay-n">'+esc2(m.pay.note)+'</div>'):'')
-      +'<div class="v72-pay-s">\u8f6c\u8d26</div></div>';
-    if(m.music) return '<div class="v72-mus"><div class="v72-mus-c">\u266b</div>'
-      +'<div class="v72-mus-i"><b>'+esc2(m.music.title||'')+'</b><span>'+esc2(m.music.artist||'')+'</span></div>'
-      +'<div class="v72-mus-p">\u25b6</div></div>';
+    /* v73：完全按 v69 的卡片还原（尺寸 260x96 / 260x92） */
+    if(m.pay) return '<div class="v69-pay">'
+      +'<div class="v69-pay-ic"><svg viewBox="0 0 24 24"><path d="M5.5 9.5h13M5.5 14.5h13"/><path d="M9 6.5 5.5 9.5 9 12.5M15 11.5l3.5 3-3.5 3"/></svg></div>'
+      +'<div class="v69-pay-in"><div class="v69-pay-amt">\u00a5'+esc2(m.pay.amount||'')+'</div><div class="v69-pay-d">'+esc2(m.pay.note||'')+'</div></div>'
+      +'</div><div class="v69-pay-f">\u8f6c\u8d26</div>';
+    if(m.music) return '<div class="v69-music">'
+      +'<div class="v69-mu-cv"></div>'
+      +'<div class="v69-mu-in"><div class="v69-mu-t">'+esc2(m.music.title||'')+'</div><div class="v69-mu-a">'+esc2(m.music.artist||'')+'</div></div>'
+      +'<div class="v69-mu-p"><svg viewBox="0 0 24 24"><path d="M8.5 5.6v12.8l10.4-6.4z"/></svg></div>'
+      +'</div>';
     return '';
   }
 
@@ -17314,6 +17354,109 @@ html.dark-mode #v38Msgs .v72-mus .v72-mus-i b{color:#F0F0F0}
       },'\u6b4c\u624b'); },
     decorate:decorate
   };
+})();
+</script>
+
+
+<style id="v73-css">
+/* ===== 头像圆角：8px -> 5px，方一点 ===== */
+#v38Msgs .avatar-placeholder,#v38Msgs .message-avatar{border-radius:5px !important}
+
+/* ===== 单行气泡与头像齐平（高度 40px，上下留白一致） ===== */
+#v38Msgs .message-container .message-bubble{min-height:40px !important;padding:9px 12px !important}
+#v38Msgs .message-container .message-bubble:has(.v69-voice){min-height:40px !important;padding:9px 12px !important}
+
+/* ===== 文件名不再一个字就省略：最多两行 ===== */
+#v38Msgs .v65-ftx b{white-space:normal !important;display:-webkit-box !important;-webkit-line-clamp:2 !important;-webkit-box-orient:vertical !important;overflow:hidden !important;line-height:1.35 !important;font-size:12px !important}
+#v38Msgs .v65-file{width:236px !important;min-width:236px !important;max-width:236px !important;height:auto !important;min-height:72px !important;max-height:none !important}
+
+/* ===== 长按菜单：贴着气泡正上方，带一个小箭头指向气泡 ===== */
+#v45Pop{position:fixed !important;z-index:99001 !important}
+#v45Pop::after{content:'';position:absolute;bottom:-6px;left:var(--v73ax,50%);transform:translateX(-50%);width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:6px solid #2C2C2C;pointer-events:none}
+
+/* ===== 接收按钮：回话中变成暂停 ===== */
+#receiveMessageBtn.v73-gen{
+  background-image:url('data:image/svg+xml;utf8,<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="42" stroke="%232c2c2c" stroke-width="5.5"/><rect x="36" y="33" width="9" height="34" rx="2.5" fill="%232c2c2c"/><rect x="55" y="33" width="9" height="34" rx="2.5" fill="%232c2c2c"/></svg>') !important;
+}
+html.dark-mode #receiveMessageBtn.v73-gen{
+  background-image:url('data:image/svg+xml;utf8,<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="42" stroke="%23cccccc" stroke-width="5.5"/><rect x="36" y="33" width="9" height="34" rx="2.5" fill="%23cccccc"/><rect x="55" y="33" width="9" height="34" rx="2.5" fill="%23cccccc"/></svg>') !important;
+}
+
+/* ===== v69 卡片样式（原样搬回来） ===== */
+#v38Msgs .v69-music{position:relative;width:260px;height:92px;border-radius:6px;overflow:hidden;display:flex;align-items:stretch;background:linear-gradient(135deg,#9c9c9c,#7a7a7a)}
+#v38Msgs .v69-mu-cv{width:92px;flex:0 0 auto;background:#8d8d8d;overflow:hidden}
+#v38Msgs .v69-mu-cv img{width:100%;height:100%;object-fit:cover;display:block}
+#v38Msgs .v69-mu-in{flex:1;min-width:0;padding:14px 8px 14px 12px;display:flex;flex-direction:column;justify-content:center}
+#v38Msgs .v69-mu-t{font-size:16px;color:#fff;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#v38Msgs .v69-mu-a{font-size:13px;color:rgba(255,255,255,.78);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#v38Msgs .v69-mu-p{width:36px;flex:0 0 auto;display:flex;align-items:center;justify-content:center}
+#v38Msgs .v69-mu-p svg{width:22px;height:22px;fill:#fff;stroke:none}
+#v38Msgs .v69-pay{width:260px;height:96px;border-radius:6px;background:#F5A340;display:flex;align-items:center;gap:14px;padding:0 16px 12px;box-sizing:border-box;position:relative}
+#v38Msgs .v69-pay-ic{width:44px;height:44px;flex:0 0 auto;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center}
+#v38Msgs .v69-pay-ic svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#v38Msgs .v69-pay-in{flex:1;min-width:0}
+#v38Msgs .v69-pay-amt{font-size:20px;color:#fff;font-weight:600;line-height:1.2}
+#v38Msgs .v69-pay-d{font-size:13px;color:rgba(255,255,255,.94);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#v38Msgs .v69-pay-f{position:absolute;left:16px;bottom:6px;font-size:11px;color:rgba(255,255,255,.85)}
+#v38Msgs .v69-file,#v38Msgs .v69-music,#v38Msgs .v69-pay{max-width:100%}
+</style>
+
+<script>
+/* ============ v73：回话中把笑脸变暂停，点一下就能中断这次输出 ============ */
+(function(){
+  if(window.__v73) return; window.__v73=1;
+  var gen=0, ctl=null, btn=null;
+  function api(){ return window.__v33||null; }
+  function room(){ try{ var a=api(); if(!a||!a.roomId) return null; return a.get(String(a.roomId()||'')); }catch(e){ return null; } }
+  function paintBtn(){
+    var b=document.getElementById('receiveMessageBtn'); if(!b) return;
+    btn=b;
+    if(gen>0){ if(!b.classList.contains('v73-gen')) b.classList.add('v73-gen'); }
+    else { if(b.classList.contains('v73-gen')) b.classList.remove('v73-gen'); }
+  }
+  function abortNow(){
+    try{ if(ctl) ctl.abort(); }catch(e){}
+    ctl=null; gen=0; paintBtn();
+    try{ if(window.__v71tStop) window.__v71tStop(); }catch(e){}
+    try{
+      var c=room();
+      if(c&&Array.isArray(c.msgs)){
+        c.msgs.push({who:'sys',text:'\u5df2\u6682\u505c\u5bf9\u65b9\u8f93\u51fa',at:Date.now()});
+        var a=api(); if(a&&a.save) a.save();
+        if(typeof renderMsgs==='function') renderMsgs(c);
+      }
+    }catch(e){}
+  }
+  var _f=window.fetch;
+  if(_f){
+    var wf=function(u,o){
+      var url=String((u&&u.url)||u||'');
+      if(!/chat\/completions|\/v1\/messages|generateContent/i.test(url)) return _f.apply(this,arguments);
+      var c2=null;
+      try{ c2=new AbortController(); }catch(e){ c2=null; }
+      var opt=o||{};
+      if(c2){ opt={}; for(var k in o){ if(Object.prototype.hasOwnProperty.call(o,k)) opt[k]=o[k]; } opt.signal=c2.signal; }
+      ctl=c2; gen++; paintBtn();
+      var p=_f.call(this,u,opt);
+      if(p&&p.then){
+        return p.then(function(r){ gen=Math.max(0,gen-1); if(!gen){ctl=null;} paintBtn(); return r; },
+                      function(e){ gen=Math.max(0,gen-1); if(!gen){ctl=null;} paintBtn(); throw e; });
+      }
+      gen=Math.max(0,gen-1); paintBtn(); return p;
+    };
+    wf.__v73=1; window.fetch=wf;
+  }
+  /* 生成中点笑脸 = 暂停 */
+  window.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    if(!t.closest('#receiveMessageBtn')) return;
+    if(gen>0){
+      e.preventDefault(); e.stopPropagation();
+      if(e.stopImmediatePropagation) e.stopImmediatePropagation();
+      abortNow();
+    }
+  },true);
+  setInterval(paintBtn,400);
 })();
 </script>
 
