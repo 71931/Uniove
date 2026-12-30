@@ -7983,6 +7983,31 @@ html.dark-mode .v65mm-i{background:#2c2f36;border-color:rgba(255,255,255,.1);col
 html.dark-mode .v65-narr{color:#8e96a3}
 </style>
 
+
+<style id="v65d-css">
+#v38Msgs .message-bubble.v58-cardonly{background:transparent!important;box-shadow:none!important;padding:0!important;border:0!important}
+#v38Msgs .message-bubble.v58-cardonly::before,#v38Msgs .message-bubble.v58-cardonly::after{display:none!important}
+#v38Msgs .v65-spk{opacity:.5}
+</style>
+<script id="v65d-js">
+(function(){
+  function fix(){
+    var bs=document.querySelectorAll('#v38Msgs .message-bubble');
+    for(var i=0;i<bs.length;i++){
+      var b=bs[i];
+      if(b.querySelector('.v65-file')&&!b.classList.contains('v58-cardonly')){
+        b.classList.add('v58-cardonly');
+        b.classList.add('v55-hascard');
+        b.classList.add('v58-cardonly-fixed');
+      }
+    }
+  }
+  setInterval(fix,800);
+  setTimeout(fix,400);
+  setTimeout(fix,1200);
+})();
+</script>
+
 </body>
 </html>
 
