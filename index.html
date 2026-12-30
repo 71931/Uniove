@@ -14297,7 +14297,7 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
   }
 
   /* ---- API 调用（复用已锁定聊天预设） ---- */
-  function apiCfg() {
+  function apiCfgOld() {
     var d = parseJ(localStorage.getItem('airp_api_presets_v24'));
     var a = Array.isArray(d.chat) ? d.chat : [];
     if (!a.length) return null;
@@ -14315,9 +14315,23 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     if (!mid) return null;
     return { url: String(p.url), key: String(p.key), model: String(mid) };
   }
+  /* v79：写日记用的接口——旧预设读不到时，直接回落到聊天真正在用的那一套，
+     这就是「到点了却一篇日记都没写」的根因（以前这里一拿不到配置就静默放弃） */
+  function apiCfg() {
+    var o = null;
+    try { o = apiCfgOld(); } catch (e) { o = null; }
+    if (o && o.url && o.key && o.model) return o;
+    try {
+      var k = (window.__v41 && window.__v41.cfg) ? window.__v41.cfg() : null;
+      if (k && k.base && k.key && k.model) {
+        return { url: String(k.base), key: String(k.key), model: String(k.model) };
+      }
+    } catch (e2) { }
+    return o;
+  }
   function callApi(sys, user) {
     var cfg = apiCfg();
-    if (!cfg) return Promise.reject(new Error('没有可用的聊天 API，请先去「更多 → 聊天 API」切换一个预设'));
+    if (!cfg) return Promise.reject(new Error('还没有可用的模型接口，请先在设置里配好聊天 API'));
     var url = cfg.url.replace(/\/+$/, '');
     if (!/\/chat\/completions$/.test(url)) url += '/chat/completions';
     return fetch(url, {
@@ -14426,7 +14440,7 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
 
   function addEntries(c, list, cat) {
     var now = Date.now();
-    var ds = dateStr();
+    var ds = (window.__v79date || dateStr());
     list.forEach(function (e, k) {
       entries(c).push({
         id: 'd' + now.toString(36) + k + Math.random().toString(36).slice(2, 4),
@@ -14845,7 +14859,7 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     h += '<div class="v61d-sign">' + (signOf(c) ? esc(signOf(c)) : '') + '</div>';
     if (busy) h += '<div class="v61d-loading"><i></i>正在写今天的记录…</div>';
     if (!all.length) {
-      if (!busy) h += '<div class="v61d-empty">还没有写过<br>点右上角「写一篇」开始</div>';
+      if (!busy) h += '<div class="v61d-empty">还没有写过</div>';
       return h + '</div>';
     }
     var lastDay = '', box = null;
@@ -15077,20 +15091,25 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
   }, true);
 
   var AUTQ = [], V77TRY = {};
-  function v77MarkDone(cid) {
+  function v77MarkDone(cid, d0) {
     try {
-      var ds2 = dateStr();
+      var ds2 = d0 || dateStr();
       var done2 = String(localStorage.getItem(AUTO_KEY) || '');
       var tg = ds2 + '|' + cid;
       if (done2.indexOf(tg) < 0) writeKey(AUTO_KEY, done2 + tg + ';');
     } catch (e) { }
   }
-  function v77HasToday(cid) {
+  function v77HasDay(cid, ds3) {
     try {
       var c2 = getC(cid);
-      var ds3 = dateStr();
       return !!(c2 && entries(c2).some(function (e) { return e.date === ds3; }));
     } catch (e) { return false; }
+  }
+  function v77HasToday(cid) { return v77HasDay(cid, dateStr()); }
+  function v79PrevDays(n) {
+    var out = [];
+    for (var i = 1; i <= n; i++) out.push(dateStr(new Date(Date.now() - i * 86400000)));
+    return out;
   }
   function autoQueue() {
     var cfg = diaryCfg();
@@ -15100,17 +15119,21 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
     var ds = dateStr();
     var done = String(localStorage.getItem(AUTO_KEY) || '');
     var list = myContacts();
-    var add = '';
-    for (var i = 0; i < list.length; i++) {
-      var c = list[i];
-      if (!c || !c.id) continue;
-      var has = false;
-      try { has = entries(c).some(function (e) { return e.date === ds; }); } catch (er) { has = false; }
-      if (has) continue;
-      var tag = ds + '|' + c.id;
-      if (done.indexOf(tag) >= 0) continue;
-      if (AUTQ.indexOf(String(c.id)) >= 0) continue;
-      if (!(V77TRY[String(c.id)] >= 3)) AUTQ.push(String(c.id));
+    /* v79：今天 + 前两天，缺哪天补哪天 */
+    var days = [ds].concat(v79PrevDays(2));
+    for (var d = 0; d < days.length; d++) {
+      var day = days[d];
+      for (var i = 0; i < list.length; i++) {
+        var c = list[i];
+        if (!c || !c.id) continue;
+        if (v77HasDay(c.id, day)) continue;
+        var tag = String(c.id) + '@' + day;
+        if (done.indexOf(day + '|' + c.id) >= 0) continue;
+        if (AUTQ.indexOf(tag) >= 0) continue;
+        if ((V77TRY[tag] || 0) >= 3) continue;
+        AUTQ.push(tag);
+        break;
+      }
     }
   }
   try {
@@ -15118,19 +15141,25 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
       try { autoQueue(); } catch (e) { }
       if (!AUTQ.length) return;
       if (BUSY) return;
-      if (!apiCfg()) { AUTQ = []; return; }
-      var cid = AUTQ.shift();
-      try { generate(cid, true, null); } catch (e) { }
-      /* v77：写完再看有没有落盘，没写出来就重排队（最多 3 次） */
+      if (!apiCfg()) return;
+      var tag2 = AUTQ.shift();
+      var _cid = String(tag2), _dt = '';
+      var _ix = _cid.indexOf('@');
+      if (_ix > 0) { _dt = _cid.slice(_ix + 1); _cid = _cid.slice(0, _ix); }
+      if (!_dt) _dt = dateStr();
+      if (v77HasDay(_cid, _dt)) { v77MarkDone(_cid, _dt); return; }
+      window.__v79date = (_dt === dateStr()) ? '' : _dt;
+      try { generate(_cid, true, null); } catch (e) { window.__v79date = ''; }
       setTimeout(function () {
         try {
-          if (v77HasToday(cid)) { V77TRY[String(cid)] = 0; v77MarkDone(String(cid)); }
+          window.__v79date = '';
+          if (v77HasDay(_cid, _dt)) { V77TRY[tag2] = 0; v77MarkDone(_cid, _dt); }
           else {
-            V77TRY[String(cid)] = (V77TRY[String(cid)] || 0) + 1;
-            if (V77TRY[String(cid)] < 3 && AUTQ.indexOf(String(cid)) < 0) AUTQ.push(String(cid));
+            V77TRY[tag2] = (V77TRY[tag2] || 0) + 1;
+            if (V77TRY[tag2] < 3 && AUTQ.indexOf(tag2) < 0) AUTQ.push(tag2);
           }
         } catch (e) { }
-      }, 9000);
+      }, 12000);
     }, 15000);
   } catch (e) { }
 
@@ -17837,6 +17866,105 @@ html.dark-mode #v38Msgs .v61-pai .v78-pa{color:#C8C8C8 !important}
     var open=el.classList.toggle('v78-topened');
     el.textContent = open?full(at):short(at);
   },false);
+})();
+</script>
+
+<style id="v79-css">
+/* ===== v79：气泡不许越过对面的头像 ===== */
+#v38Msgs .v69-col{max-width:min(252px,calc(100vw - 132px)) !important}
+#v38Msgs .message-container .message-bubble{padding:6px 9px !important;border-radius:6px !important}
+#v38Msgs .message-container .message-bubble span{font-size:13px !important;font-weight:400 !important;line-height:1.45 !important}
+#v38Msgs .message-container .message-bubble{line-height:1.45 !important}
+
+/* ===== v79：时间戳再小一档，带一点灰 ===== */
+#v38Msgs .v38-time{font-size:10.5px !important;color:#ADADAD !important;padding:1px 6px !important;background:rgba(255,255,255,.72) !important;border-radius:4px !important}
+#v38Msgs .v38-time.v78-topened{color:#8F8F8F !important}
+html.dark-mode #v38Msgs .v38-time{background:rgba(255,255,255,.08) !important;color:#9A9A9A !important}
+
+/* ===== v79：拍一拍再小一档，带一点灰 ===== */
+#v38Msgs .v61-pai{margin:8px 0 10px !important}
+#v38Msgs .v61-pai .v78-pill{padding:3px 9px !important;border-radius:5px !important;background:#F4F4F4 !important;box-shadow:none !important}
+#v38Msgs .v61-pai .v78-pn{font-size:10.5px !important;font-weight:400 !important;color:#6E6E6E !important}
+#v38Msgs .v61-pai .v78-pa{font-size:10.5px !important;font-weight:400 !important;color:#9A9A9A !important}
+html.dark-mode #v38Msgs .v61-pai .v78-pill{background:#2A2A2A !important}
+html.dark-mode #v38Msgs .v61-pai .v78-pn{color:#B0B0B0 !important}
+html.dark-mode #v38Msgs .v61-pai .v78-pa{color:#8E8E8E !important}
+</style>
+
+<script id="v79-typing">
+/* ===== v79：顶栏「正在输入」只留一个写入者 =====
+   以前 v44 / v64 / v65 / v70 / v71 五个模块都在写同一个节点，
+   互相覆盖，才一直乱跳。这里把写入口收成一个。 */
+(function(){
+  if(window.__v79typing) return; window.__v79typing=1;
+  var TIP='\u5bf9\u65b9\u6b63\u5728\u8f93\u5165';
+  var S={}, el=null, lastTxt='', d=null;
+  try{ d=Object.getOwnPropertyDescriptor(Node.prototype,'textContent'); }catch(e){ d=null; }
+  function api(){ return window.__v33||null; }
+  function rid(){ try{ var a=api(); return a&&a.roomId?String(a.roomId()||''):''; }catch(e){ return ''; } }
+  function room(id){ try{ var a=api(); return (id&&a&&a.get)?(a.get(String(id))||null):null; }catch(e){ return null; } }
+  function nm(){ var c=room(rid()); try{ var a=api(); return c&&a&&a.dispName?a.dispName(c):''; }catch(e){ return ''; } }
+  function nOf(id){ var c=room(id); return (c&&c.msgs)?c.msgs.length:-1; }
+  function lock(){
+    if(!el||el.__v79lock||!d) return;
+    try{
+      Object.defineProperty(el,'textContent',{
+        configurable:true,
+        get:function(){ return d.get.call(this); },
+        set:function(v){ if(el.__v79own){ d.set.call(this,v); } }
+      });
+      el.__v79lock=1;
+    }catch(e){}
+  }
+  function elRn(){
+    var x=document.getElementById('v38Rn');
+    if(x&&x!==el){ el=x; lastTxt=''; lock(); }
+    return el;
+  }
+  function write(t){ try{ el.__v79own=true; el.textContent=t; }catch(e){} finally{ try{ el.__v79own=false; }catch(e2){} } }
+  function on(id){
+    var r=String(id||rid()||''); if(!r) return;
+    S[r]={until:Date.now()+120000, baseN:nOf(r)};
+  }
+  function off(id){
+    if(id){ delete S[String(id)]; return; }
+    for(var k in S){ if(Object.prototype.hasOwnProperty.call(S,k)) delete S[k]; }
+  }
+  function alive(r){
+    var e=S[r]; if(!e) return false;
+    if(Date.now()>e.until){ delete S[r]; return false; }
+    var n=nOf(r);
+    if(e.baseN>=0&&n>e.baseN){ delete S[r]; return false; }
+    return true;
+  }
+  function paint(){
+    if(!elRn()) return;
+    var r=rid(), a=!!(r&&alive(r));
+    try{
+      if(a){ if(!el.classList.contains('v44-typing')) el.classList.add('v44-typing'); }
+      else if(el.classList.contains('v44-typing')){ el.classList.remove('v44-typing'); }
+    }catch(e){}
+    var want=a?TIP:nm();
+    if(want!==lastTxt){ lastTxt=want; write(want); }
+  }
+  /* 其它模块的开关只改状态，不再自己写 DOM */
+  try{
+    if(window.__v44typing&&window.__v44typing.set){
+      window.__v44typing.set=function(c,o2){ if(o2) on(c&&c.id); else off(c&&c.id); };
+    }
+  }catch(e){}
+  try{ if(window.__v71tGo) window.__v71tGo=function(){}; }catch(e){}
+  document.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    if(t.closest('#receiveMessageBtn')||t.closest('#v44ReceiveBtn')) on(rid());
+  },true);
+  document.addEventListener('pointerdown',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    if(t.closest('#receiveMessageBtn')||t.closest('#v44ReceiveBtn')) on(rid());
+  },true);
+  setInterval(paint,150);
+  setTimeout(paint,300);
+  window.__v79typingOn=on; window.__v79typingOff=off;
 })();
 </script>
 </body>
