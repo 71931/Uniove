@@ -5626,7 +5626,6 @@ function ensureRoom(){
     +'</div>'
     +'<div class="v38-menu">'
       +'<button data-v33="asrole" id="v38AsRole">以对方身份说话</button>'
-      +'<button data-v41="apicfg">聊天 API 设置</button>'
       +'<button data-v43="storage">存储占用 / 清理</button>'
       +'<button data-v33="clear">清空聊天记录</button>'
     +'</div>'
@@ -8062,6 +8061,29 @@ html.dark-mode .v65mm-i{background:#2c2f36;border-color:rgba(255,255,255,.1);col
     speak(txt,voice,b);
   },false);
 
+  /* v76：模型与音色下拉 */
+  function v76ModelOpts(cur){
+    var L=['speech-2.8-hd','speech-2.8-turbo','speech-02-hd','speech-02-turbo','speech-01-hd','speech-01-turbo','speech-01','music-1.5'];
+    var h='';
+    for(var i=0;i<L.length;i++){ h+='<option value="'+L[i]+'"'+(String(cur)===L[i]?' selected':'')+'>'+L[i]+'</option>'; }
+    if(cur&&L.indexOf(String(cur))<0) h='<option value="'+cur+'" selected>'+cur+'</option>'+h;
+    return h;
+  }
+  function v76VoiceOpts(cur){
+    var L=[['male-qn-qingse','青涩青年'],['male-qn-jingying','精英青年'],['male-qn-badao','霸道青年'],['male-qn-daxuesheng','青年大学生'],
+      ['female-shaonv','少女'],['female-yujie','御姐'],['female-chengshu','成熟女性'],['female-tianmei','甜美女性'],
+      ['male-qn-qingse-jingpin','青涩青年·精品'],['female-shaonv-jingpin','少女·精品'],['female-yujie-jingpin','御姐·精品'],
+      ['presenter_male','男主持'],['presenter_female','女主持'],['audiobook_male_1','有声书男声1'],['audiobook_male_2','有声书男声2'],
+      ['audiobook_female_1','有声书女声1'],['audiobook_female_2','有声书女声2'],['clever_boy','聪明少年'],['cute_boy','可爱少年'],
+      ['lovely_girl','萌萌女童'],['bingjiao_didi','病娇弟弟'],['junlang_nanyou','俊朗男友'],['chunzhen_xuedi','纯真学弟'],
+      ['lengdan_xiongzhang','冷淡学长'],['badao_shaoye','霸道少爷'],['tianxin_xiaoling','甜心小玲'],['qiaopi_mengmei','俏皮萌妹'],
+      ['wumei_yujie','妩媚御姐'],['diadia_xuemei','嗲嗲学妹'],['danya_xuejie','淡雅学姐']];
+    var h='';
+    for(var i=0;i<L.length;i++){ h+='<option value="'+L[i][0]+'"'+(String(cur)===L[i][0]?' selected':'')+'>'+L[i][0]+'  ·  '+L[i][1]+'</option>'; }
+    if(cur&&!L.some(function(x){return x[0]===String(cur);})) h='<option value="'+cur+'" selected>'+cur+'</option>'+h;
+    return h;
+  }
+
   /* 配置面板 */
   function openCfg(){
     var old=document.getElementById('v65mm'); if(old&&old.parentNode) old.parentNode.removeChild(old);
@@ -8071,11 +8093,10 @@ html.dark-mode .v65mm-i{background:#2c2f36;border-color:rgba(255,255,255,.1);col
     lay.innerHTML='<div class="v65mm-box">'
       +'<div class="v65mm-hd"><button type="button" class="v65mm-back" id="v65mmClose">\u2039 \u8fd4\u56de</button><div class="v65mm-t">MiniMax \u8bed\u97f3</div><span class="v65mm-sp"></span></div>'
       +'<div class="v65mm-body">'
-      +'<div class="v65mm-r"><span class="v65mm-k">API Key</span><input class="v65mm-i" id="v65mmKey" placeholder="Bearer 后的那串" value="'+(c.key||'')+'"></div>'
-      +'<div class="v65mm-r"><span class="v65mm-k">GroupId</span><input class="v65mm-i" id="v65mmGid" placeholder="可留空" value="'+(c.gid||'')+'"></div>'
-      +'<div class="v65mm-r"><span class="v65mm-k">模型</span><input class="v65mm-i" id="v65mmModel" placeholder="speech-2.8-hd" value="'+(c.model||'speech-2.8-hd')+'"></div>'
-      +'<div class="v65mm-r"><span class="v65mm-k">默认音色</span><input class="v65mm-i" id="v65mmVoice" placeholder="male-qn-qingse" value="'+(c.voice||'male-qn-qingse')+'"></div>'
-      +'<div class="v65mm-r"><span class="v65mm-k">语音气泡</span><label class="v65mm-sw"><input type="checkbox" id="v65mmVB"'+( _vbOn?' checked':'')+'><span>\u5bf9\u65b9\u56de\u8bdd\u663e\u793a\u4e3a\u8bed\u97f3\u6c14\u6ce1</span></label></div>'
+      +'<div class="v65mm-r"><span class="v65mm-k">API Key</span><div class="v76-eye-wrap"><input class="v65mm-i" type="password" id="v65mmKey" placeholder="Bearer 后的那串" value="'+(c.key||'')+'"><button type="button" class="v76-eye" data-eye="v65mmKey">\u770b</button></div></div>'
+      +'<div class="v65mm-r"><span class="v65mm-k">GroupId</span><div class="v76-eye-wrap"><input class="v65mm-i" type="password" id="v65mmGid" placeholder="可留空" value="'+(c.gid||'')+'"><button type="button" class="v76-eye" data-eye="v65mmGid">\u770b</button></div></div>'
+      +'<div class="v65mm-r"><span class="v65mm-k">模型</span><select class="v65mm-i" id="v65mmModel">'+v76ModelOpts(c.model||'speech-2.8-hd')+'</select></div>'
+      +'<div class="v65mm-r"><span class="v65mm-k">默认音色</span><select class="v65mm-i" id="v65mmVoice">'+v76VoiceOpts(c.voice||'male-qn-qingse')+'</select></div>'
       +'<button type="button" class="v65mm-b" id="v65mmTry">\u8bd5\u542c\u4e00\u53e5</button>'
       +'<button type="button" class="v65mm-b" id="v65mmSave">\u4fdd\u5b58</button>'
       +'<div class="v65mm-hint">\u53ea\u6709\u8bed\u97f3\u6c14\u6ce1\u624d\u5e26\u64ad\u653e\u6761\uff0c\u6587\u5b57\u6c14\u6ce1\u4e0d\u518d\u51fa\u73b0\u5587\u53ed\u6309\u952e\u3002\u8bed\u97f3\u53ea\u8bfb\u5f53\u524d\u4eba\u8bbe\u7684\u8f93\u51fa\u6587\u5b57\uff0c\u4e0d\u9884\u8bfb\u7ffb\u8bd1\u3002</div>'
@@ -8084,6 +8105,14 @@ html.dark-mode .v65mm-i{background:#2c2f36;border-color:rgba(255,255,255,.1);col
     lay.addEventListener('click',function(ev){
       var t2=ev.target;
       if(t2===lay||(t2.id==='v65mmClose')){ lay.parentNode.removeChild(lay); return; }
+      if(t2&&t2.getAttribute&&t2.getAttribute('data-eye')){
+        var ei=document.getElementById(t2.getAttribute('data-eye'));
+        if(ei){
+          if(ei.type==='password'){ ei.type='text'; t2.textContent='\u9690'; }
+          else { ei.type='password'; t2.textContent='\u770b'; }
+        }
+        return;
+      }
       if(t2.id==='v65mmTry'){
         var tv=(document.getElementById('v65mmVoice').value||'').trim();
         var mk=(document.getElementById('v65mmKey').value||'').trim();
@@ -10103,7 +10132,21 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
       if (!out) { toast('翻译失败，先检查设置里的翻译 API'); return; }
       m.zh = out; m.zhOpen = 1; m.zhManual = 1;
       saveAll(); paint(c); renderList();
-      try { var v = V(); if (v && v.checkZh) v.checkZh(c); } catch (e2) { }
+      /* v76：渲染层若因缓存/条件没画出来，这里直接补一个译文块，保证看得见 */
+      setTimeout(function () {
+        try {
+          var box = $id('v38Msgs');
+          var row = box ? box.querySelector('[data-mi="' + i + '"]') : null;
+          if (!row || row.querySelector('.v69-tr')) return;
+          var col = row.querySelector('.v69-col') || row;
+          var tr = document.createElement('div');
+          tr.className = 'v69-tr';
+          tr.setAttribute('data-mi', String(i));
+          tr.innerHTML = '<div class="v69-trt"></div><div class="v69-trb"><i></i>由 Uniove 提供翻译支持</div>';
+          var tt = tr.querySelector('.v69-trt'); if (tt) tt.textContent = out;
+          col.appendChild(tr);
+        } catch (e3) { }
+      }, 120);
     };
     try {
       if (window.__v64 && window.__v64.toZh) window.__v64.toZh(t, done);
@@ -17134,6 +17177,10 @@ html.dark-mode #v38Msgs .v71-vtr { color:#DDDDDD; }
     }else{
       clearTypingClass(el);
     }
+    try{
+      if(on){ if(!el.classList.contains('v44-typing')) el.classList.add('v44-typing'); }
+      else { clearTypingClass(el); }
+    }catch(x){}
     var want=on?TIP:nameOf();
     if(want!==lastTxt){ lastTxt=want; write(el,want); }
   }
@@ -17142,7 +17189,7 @@ html.dark-mode #v38Msgs .v71-vtr { color:#DDDDDD; }
     var r=String(id||ridNow()||''); if(!r) return;
     B[r]={baseN:msgsNOf(r), until:Date.now()+120000, t0:Date.now()};
     var el=document.getElementById('v38Rn');
-    if(el&&onNow()){ lock(el); lastTxt=TIP; write(el,TIP); }
+    if(el&&onNow()){ lock(el); lastTxt=TIP; write(el,TIP); try{ el.classList.add('v44-typing'); }catch(x){} }
   }
   function stopBusy(id){
     if(id){ delete B[String(id)]; }
@@ -17564,6 +17611,17 @@ html.dark-mode #receiveMessageBtn.v73-gen,html.dark-mode #v44ReceiveBtn.v73-gen{
     paintBtn();
   }
   setInterval(onRoomChange,250);
+  /* v76：多选态同步到消息区，勾选圈才显示 */
+  setInterval(function(){
+    try{
+      var bar=document.getElementById('v45Bar');
+      var box=document.getElementById('v38Msgs');
+      if(!box) return;
+      var on=!!(bar&&bar.classList.contains('show'));
+      if(on){ if(!box.classList.contains('v75-multi')) box.classList.add('v75-multi'); }
+      else { if(box.classList.contains('v75-multi')) box.classList.remove('v75-multi'); }
+    }catch(e){}
+  },300);
   setInterval(paintBtn,300);
 })();
 </script>
@@ -17600,6 +17658,25 @@ html.dark-mode #receiveMessageBtn.v73-gen,html.dark-mode #v44ReceiveBtn.v73-gen{
 #v38Msgs .v69-pay,#v38Msgs .v69-music{ margin:0 !important; }
 #v38Msgs .m-pay .v69-pay-f{ left:16px; }
 #v38Msgs .m-music .v69-music{ width:236px !important; }
+
+/* ===== v76：多选勾选一定看得见 ===== */
+#v38Msgs .message-container{position:relative !important}
+#v38Msgs .v45-tick{width:20px !important;height:20px !important;border-radius:50% !important;background:#fff !important;border:1.5px solid #C9C9C9 !important;display:none !important;z-index:6 !important;box-sizing:border-box !important}
+#v38Msgs.v75-multi .message-container .v45-tick{display:block !important}
+#v38Msgs .message-container.v45-sel .v45-tick{display:block !important;background:#07C160 !important;border-color:#07C160 !important}
+#v38Msgs .message-container.v45-sel .v45-tick::after{content:'' !important;position:absolute !important;left:6px !important;top:3px !important;width:5px !important;height:9px !important;border:2px solid #fff !important;border-top:0 !important;border-left:0 !important;transform:rotate(42deg) !important}
+#v38Msgs .message-container.v45-sel .message-bubble{box-shadow:0 0 0 2px #07C160 inset !important}
+#v38Msgs .message-container.v45-sel{background:rgba(7,193,96,.06) !important}
+
+/* ===== v76：正在输入动效 ===== */
+#v38Rn.v44-typing::after{content:'\u00b7\u00b7\u00b7';margin-left:2px;display:inline-block;animation:v76dot 1.2s ease-in-out infinite}
+@keyframes v76dot{0%,100%{opacity:.2;transform:translateY(0)}50%{opacity:1;transform:translateY(-1.5px)}}
+
+/* ===== v76：密钥眼睛 ===== */
+.v76-eye-wrap{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+.v76-eye-wrap .v65mm-i{flex:1;min-width:0}
+.v76-eye{border:0;background:#EEF1F5;color:#5B6472;font-size:12px;padding:5px 9px;border-radius:7px;flex:0 0 auto}
+select.v65mm-i{-webkit-appearance:auto;appearance:auto}
 </style>
 
 </body>
