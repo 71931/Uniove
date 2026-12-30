@@ -5689,8 +5689,7 @@ function renderMsgs(c){
     return '<div class="v69-voice'+(isMe?' me':'')+'" data-v66vb="'+mi+'" style="width:'+w+'px">'
       +'<svg class="v69-vw" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8a6 6 0 0 1 0 8"/><path d="M11 5.5a10.5 10.5 0 0 1 0 13"/><path d="M15 3a15 15 0 0 1 0 18"/></svg>'
       +'<span class="v69-vd">'+d+'\u2033</span>'
-      +'</div>'
-      +(tr66?('<div class="v71-vtr">'+esc(tr66)+'</div>'):'');
+      +'</div>';
   }
   function zhOK(m){
     var t=String(m.text||''),z=String(m.zh||'');
@@ -5736,6 +5735,8 @@ function renderMsgs(c){
       quoteHTML='<div class="v69-q">'+esc(qn)+'\uff1a'+esc(String(m.quote.text))+'</div>';
     }
 
+    var vtrHTML='';
+    if(m.voice&&m.voice.tr){ vtrHTML='<div class="v71-vtr">'+esc(String(m.voice.tr))+'</div>'; }
     var body='',kind='text',mtxt=String(m.text||'');
     if(m.file&&(m.file.code||m.file.raw)){
       kind='file'; body=fileCard(m,mi);
@@ -5757,7 +5758,7 @@ function renderMsgs(c){
     }
 
     var bubbleKinds=['text','voice'];
-    var main=((bubbleKinds.indexOf(kind)>=0)?('<div class="message-bubble">'+body+'</div>'):body)+quoteHTML+trHTML;
+    var main=vtrHTML+((bubbleKinds.indexOf(kind)>=0)?('<div class="message-bubble">'+body+'</div>'):body)+quoteHTML+trHTML;
     if(isMe){
       h+='<div class="message-container sent v69 m-'+kind+cont+'" data-mi="'+mi+'"><div class="v69-col">'+main+'</div>'+mine+'</div>';
     }else{
@@ -7404,6 +7405,8 @@ var ICONS={
 };
 var PLUS_ITEMS=[
   {k:'call',n:'通话'},
+  {k:'transfer',n:'转账'},
+  {k:'music',n:'音乐'},
   {k:'gift',n:'礼物'},
   {k:'album',n:'相册'},
   {k:'file',n:'文件'}
@@ -7621,10 +7624,10 @@ document.addEventListener('click',function(e){
     var k=el.getAttribute('data-k');
     closePlus();
     if(k==='album'){pickAlbum();return}
-    if(k==='transfer'){toast('转账：这里先占位，后面接支付');return}
+    if(k==='transfer'){try{ if(window.__v72&&window.__v72.payAsk) window.__v72.payAsk(); }catch(e){} return}
     if(k==='call'){toast('通话：这里先占位，后面接通话界面');return}
     if(k==='gift'){toast('礼物：待接礼物面板');return}
-    if(k==='music'){toast('音乐：待接音乐分享');return}
+    if(k==='music'){try{ if(window.__v72&&window.__v72.musicAsk) window.__v72.musicAsk(); }catch(e){} return}
     if(k==='file'){
       try{ if(window.__v64&&window.__v64.fileMenu){window.__v64.fileMenu();return;} }catch(e){}
       toast('文件');return;
@@ -11501,7 +11504,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
   }, true);
 
   /* ---------------- 给模型的写法约定 ---------------- */
-  var RULE = "【对话里的额外写法，必须遵守】\n1) 引用回复：想引用对方说过的话时，在回复最前面写 [quote]对方原话里的连续片段[/quote]，片段照抄，不超过二十个字。系统会把它放到气泡下面。\n2) 换头像：想把刚收到或刚生成的照片设成头像时，在回复里单独写 [换头像]。\n3) 发照片：要发照片时，在正文里写 [照片：这照片的画面描述]，描述写清人物、长相、动作、穿着、光线、场景、氛围，30～120字。系统会把这段直接变成一张图片，所以正文里不要保留这段描述文字，也不要解释这段描述。\n4) 外语：如果你这一句不是简体中文，就在这一句末尾紧接着写 [zh]这句话的简体中文翻译[/zh]。你是用简体中文说话时不用写。\n5) 旁白：整条回复最多一段旁白，用 <narr></narr> 包住，放在最前面；不要连写两段旁白。旁白一律用简体中文写：不管你这轮用哪门语言说话、角色来自哪个国家，旁白必须是简体中文，不许出现别的语言。\n6) 发 HTML：对方要网页、HTML、代码页面、小工具时，就单独输出一个 ```html 代码块，里面放完整能打开的 HTML（含 <style>），一个代码块就是一张能点开的卡片；不要把 HTML 拆成好几条消息，也不要用文字解释这段代码。这份 HTML 必须有 <title>，<title> 里写这份文件的名字（简短中文，12 字以内，像文件名那样，不要写「HTML 文件」「未命名」「页面」这种空名字）。页面本身要做成精致的手机网页：必须有 <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">；正文 16px、行高 1.7 以上、左右留白不少于 16px；用浅灰底 + 白色圆角卡片（圆角 12～16px、极轻阴影）分区，标题层级清楚（主标题 22～24px、小标题 17px），全页只用一个主色做强调，图片圆角 12px，按钮和输入框都要有圆角和内边距；绝对不要出现默认的黑底白字、不要满屏密密麻麻、不要堆没有样式的表格。\n7) 除以上写法，回复正文里不要出现任何方括号标记，也不要把下面的 JSON 写进正文。\n\n【每一轮回复的最开头，先给系统一段散记（这段不显示给对方）。每一轮都必须写，不管回复长短、不管对方问了什么、不管是不是刚聊过，都不能省略】\n先单独输出一个 JSON 对象，以 {\"t\":\"xinsheng\", 开头，只有三个键，一个都不能少：\n- sanji：这一轮的散记。用第一人称「我」的口吻，写「char」此刻灵魂深处的独白。要写得文艺：像给一封不会寄出的信写的开头，像深夜随手记在水汽玻璃上的字。用具体的物、光、声音、身体感受去承载情绪，不要直说「我很难过」「心跳加速」「呼吸一滞」这类陈词，也不要排比堆砌；宁可写一个很小很怪的动作，也不要用漂亮但空的形容词。120～220字。只写这一轮：不回顾或延续上一轮的散记，不写成对话，不出现对方的名字（可以用「你」「那个人」），不解释这段文字是什么。\n- duibai：这一轮的对白。把「char」心里两个声音写成一对一的短句交锋：一个克制、讲道理、替自己找台阶；另一个情绪化、别扭、不肯认输。至少8句，一句一个意思，每句12～40字，直接写说出来的话（不加引号、不加「他说」、不写旁白、不出现「左」「右」字样），不要提对方的名字。只针对这一轮、这一句回复和对方刚说的话，不要回看前几轮；上一轮的对白一句都不许重复，也不许改写后重复——话题换了，对白必须跟着换成新话题的句子。每两句里至少要有一句能听出这一轮的具体内容。\n- lang：这段散记与对白实际使用的语言代码，例如 zh-CN、zh-HK、zh-TW、en、ja、ko、fr、de、es、it、pt、ru、ar、th、vi、id、ms、tr、hi、nl、pl、uk。必须和正文实际使用的语言一致。\n单独一行输出，形如：{\"t\":\"xinsheng\",\"lang\":\"zh-CN\",\"sanji\":\"…\",\"duibai\":[\"…\",\"…\",\"…\",\"…\",\"…\",\"…\",\"…\",\"…\"]}\nduibai 必须在 JSON 里写成字符串数组，一项一句，至少8项。\n写完这一行 JSON 之后另起一行，再正常输出角色对话。这段 JSON 只给系统读，不要出现在对话正文里，不要用代码块或其他文字包裹，不要解释它。";
+  var RULE = "【对话里的额外写法，必须遵守】\n1) 引用回复：想引用对方说过的话时，在回复最前面写 [quote]对方原话里的连续片段[/quote]，片段照抄，不超过二十个字。系统会把它放到气泡下面。\n2) 换头像：想把刚收到或刚生成的照片设成头像时，在回复里单独写 [换头像]。\n3) 发照片：要发照片时，在正文里写 [照片：这照片的画面描述]，描述写清人物、长相、动作、穿着、光线、场景、氛围，30～120字。系统会把这段直接变成一张图片，所以正文里不要保留这段描述文字，也不要解释这段描述。\n4) 外语：如果你这一句不是简体中文，就在这一句末尾紧接着写 [zh]这句话的简体中文翻译[/zh]。你是用简体中文说话时不用写。\n5) 旁白：整条回复最多一段旁白，用 <narr></narr> 包住，放在最前面；不要连写两段旁白。旁白一律用简体中文写：不管你这轮用哪门语言说话、角色来自哪个国家，旁白必须是简体中文，不许出现别的语言。\n6) 发 HTML：对方要网页、HTML、代码页面、小工具时，就单独输出一个 ```html 代码块，里面放完整能打开的 HTML（含 <style>），一个代码块就是一张能点开的卡片；不要把 HTML 拆成好几条消息，也不要用文字解释这段代码。这份 HTML 必须有 <title>，<title> 里写这份文件的名字（简短中文，12 字以内，像文件名那样，不要写「HTML 文件」「未命名」「页面」这种空名字）。页面本身要做成精致的手机网页：必须有 <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">；正文 16px、行高 1.7 以上、左右留白不少于 16px；用浅灰底 + 白色圆角卡片（圆角 12～16px、极轻阴影）分区，标题层级清楚（主标题 22～24px、小标题 17px），全页只用一个主色做强调，图片圆角 12px，按钮和输入框都要有圆角和内边距；绝对不要出现默认的黑底白字、不要满屏密密麻麻、不要堆没有样式的表格。\n7) 转账：想给对方转钱时，单独写 [转账：金额] 或 [转账：金额|备注]，金额只写数字，系统会把它变成一张转账卡片，正文里不要保留这段文字。\n8) 音乐：想分享一首歌时，单独写 [音乐：歌名 - 歌手]，系统会把它变成一张音乐卡片，正文里不要保留这段文字。\n9) 除以上写法，回复正文里不要出现任何方括号标记，也不要把下面的 JSON 写进正文。\n\n【每一轮回复的最开头，先给系统一段散记（这段不显示给对方）。每一轮都必须写，不管回复长短、不管对方问了什么、不管是不是刚聊过，都不能省略】\n先单独输出一个 JSON 对象，以 {\"t\":\"xinsheng\", 开头，只有三个键，一个都不能少：\n- sanji：这一轮的散记。用第一人称「我」的口吻，写「char」此刻灵魂深处的独白。要写得文艺：像给一封不会寄出的信写的开头，像深夜随手记在水汽玻璃上的字。用具体的物、光、声音、身体感受去承载情绪，不要直说「我很难过」「心跳加速」「呼吸一滞」这类陈词，也不要排比堆砌；宁可写一个很小很怪的动作，也不要用漂亮但空的形容词。120～220字。只写这一轮：不回顾或延续上一轮的散记，不写成对话，不出现对方的名字（可以用「你」「那个人」），不解释这段文字是什么。\n- duibai：这一轮的对白。把「char」心里两个声音写成一对一的短句交锋：一个克制、讲道理、替自己找台阶；另一个情绪化、别扭、不肯认输。至少8句，一句一个意思，每句12～40字，直接写说出来的话（不加引号、不加「他说」、不写旁白、不出现「左」「右」字样），不要提对方的名字。只针对这一轮、这一句回复和对方刚说的话，不要回看前几轮；上一轮的对白一句都不许重复，也不许改写后重复——话题换了，对白必须跟着换成新话题的句子。每两句里至少要有一句能听出这一轮的具体内容。\n- lang：这段散记与对白实际使用的语言代码，例如 zh-CN、zh-HK、zh-TW、en、ja、ko、fr、de、es、it、pt、ru、ar、th、vi、id、ms、tr、hi、nl、pl、uk。必须和正文实际使用的语言一致。\n单独一行输出，形如：{\"t\":\"xinsheng\",\"lang\":\"zh-CN\",\"sanji\":\"…\",\"duibai\":[\"…\",\"…\",\"…\",\"…\",\"…\",\"…\",\"…\",\"…\"]}\nduibai 必须在 JSON 里写成字符串数组，一项一句，至少8项。\n写完这一行 JSON 之后另起一行，再正常输出角色对话。这段 JSON 只给系统读，不要出现在对话正文里，不要用代码块或其他文字包裹，不要解释它。";
 
   (function hookFetch() {
     if (!window.fetch || window.__v49fetch) return;
@@ -17065,8 +17068,13 @@ html.dark-mode #v38Msgs .v71-vtr { color:#DDDDDD; }
       +'<button data-v71v="ed">\u7f16\u8f91\u8f6c\u6587\u5b57</button>';
     document.body.appendChild(box);
     var r={left:0,top:0};
-    try{ var b=document.querySelector('#v38Msgs [data-v66vb="'+mi+'"]'); if(b){ var q=b.getBoundingClientRect(); r={left:Math.max(12,q.left),top:q.bottom+8}; } }catch(e){}
+    try{ var b=document.querySelector('#v38Msgs [data-v66vb="'+mi+'"]'); if(b){ var q=b.getBoundingClientRect(); r={left:Math.max(12,q.left),top:q.bottom+8,above:q.top-8}; } }catch(e){}
     box.style.left=r.left+'px'; box.style.top=r.top+'px';
+    /* v72：贴底时把菜单翻到气泡上方，别掉出屏幕 */
+    try{
+      var bh=box.getBoundingClientRect().height||0;
+      if(r.above!=null && (r.top+bh) > (window.innerHeight-14)) box.style.top=Math.max(14,(r.above-bh))+'px';
+    }catch(e){}
     box.addEventListener('click',function(e){
       var t=e.target.closest('[data-v71v]'); if(!t) return;
       var k=t.getAttribute('data-v71v');
@@ -17121,6 +17129,191 @@ html.dark-mode #v38Msgs .v71-vtr { color:#DDDDDD; }
     },true);
   }
   bind();
+})();
+</script>
+
+
+<style id="v72-css">
+/* ===== 对方头像在左、我方头像在右（之前 order 反了） ===== */
+#v38Msgs .message-container.received .avatar-placeholder,
+#v38Msgs .message-container.received .message-avatar{order:0 !important;margin-left:0 !important;margin-right:14px !important}
+#v38Msgs .message-container.sent .avatar-placeholder,
+#v38Msgs .message-container.sent .message-avatar{order:2 !important;margin-left:14px !important;margin-right:0 !important}
+
+/* ===== 气泡角：旧规则把它 display:none 了，这里重新打开 ===== */
+#v38Msgs .message-container .message-bubble::before,
+#v38Msgs .message-container .message-bubble::after{display:block !important}
+#v38Msgs .message-container.received .message-bubble::before{
+  content:'' !important;position:absolute !important;left:-5.8px !important;top:12px !important;
+  width:0 !important;height:0 !important;border:0 !important;background:none !important;
+  border-top:6px solid transparent !important;border-bottom:6px solid transparent !important;
+  border-right:6px solid var(--msg-bubble-char-triangle,#FFFFFF) !important}
+#v38Msgs .message-container.sent .message-bubble::after{
+  content:'' !important;position:absolute !important;right:-5px !important;top:12px !important;
+  width:0 !important;height:0 !important;border:0 !important;background:none !important;
+  border-top:6px solid transparent !important;border-bottom:6px solid transparent !important;
+  border-left:6px solid var(--msg-bubble-user-triangle,#AAEA7A) !important}
+#v38Msgs .message-container .message-bubble.v72-card::before,
+#v38Msgs .message-container .message-bubble.v72-card::after{display:none !important;content:none !important;border:0 !important}
+
+/* ===== 气泡字号 ===== */
+#v38Msgs .message-container .message-bubble{font-size:12px !important;font-weight:600 !important;line-height:1.45 !important}
+#v38Msgs .message-container .message-bubble span{font-size:12px !important;font-weight:600 !important}
+
+/* ===== 竖排顺序：转文字在最上 → 气泡 → 引用条 → 译文 ===== */
+#v38Msgs .v69-col > *{order:2 !important}
+#v38Msgs .v69-col > .v71-vtr{order:1 !important;align-self:stretch}
+#v38Msgs .v69-col > .v69-q{order:3 !important;margin:6px 0 0 !important}
+#v38Msgs .v69-col > .v69-tr{order:4 !important}
+#v38Msgs .v71-vtr{margin:0 0 6px !important}
+
+/* ===== 转账卡 / 音乐卡 ===== */
+#v38Msgs .message-bubble.v72-card{background:transparent !important;padding:0 !important;border-radius:0 !important}
+#v38Msgs .v72-pay{width:206px;background:#F5A623;border-radius:10px;padding:14px 14px 11px;box-sizing:border-box;color:#fff}
+#v38Msgs .v72-pay .v72-pay-top{display:flex;align-items:center;gap:8px}
+#v38Msgs .v72-pay .v72-pay-ic{width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.92);color:#F5A623;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700}
+#v38Msgs .v72-pay .v72-pay-t{font-size:18px;font-weight:700;letter-spacing:.4px}
+#v38Msgs .v72-pay .v72-pay-n{margin-top:7px;font-size:11px;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v38Msgs .v72-pay .v72-pay-s{margin-top:9px;font-size:10px;opacity:.85;border-top:1px solid rgba(255,255,255,.32);padding-top:7px}
+#v38Msgs .v72-mus{width:214px;display:flex;align-items:center;gap:10px;background:#fff;border-radius:10px;padding:10px 12px;box-sizing:border-box;border:1px solid rgba(0,0,0,.06)}
+html.dark-mode #v38Msgs .v72-mus{background:#2C2C2C;border-color:rgba(255,255,255,.08)}
+#v38Msgs .v72-mus .v72-mus-c{width:38px;height:38px;border-radius:6px;background:linear-gradient(135deg,#7CC7FF,#4A90E2);display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px;flex:0 0 auto}
+#v38Msgs .v72-mus .v72-mus-i{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+#v38Msgs .v72-mus .v72-mus-i b{font-size:12px;font-weight:600;color:#191919;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v38Msgs .v72-mus .v72-mus-i span{font-size:10px;color:#9A9A9A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.dark-mode #v38Msgs .v72-mus .v72-mus-i b{color:#F0F0F0}
+#v38Msgs .v72-mus .v72-mus-p{width:24px;height:24px;border-radius:50%;border:1.4px solid #C9C9C9;color:#8A8A8A;display:flex;align-items:center;justify-content:center;font-size:10px;flex:0 0 auto}
+</style>
+
+<script>
+/* ============ v72：转账卡 / 音乐卡（AI 输出标记 → 卡片，气泡上不带文字标记） ============ */
+(function(){
+  if(window.__v72) return; window.__v72=1;
+  var PAY=/\[\s*转账\s*[:：]\s*([^\]|｜]{1,24})(?:[|｜]([^\]]{0,30}))?\s*\]/g;
+  var MUS=/\[\s*音乐\s*[:：]\s*([^\]|｜]{1,40})(?:[|｜]([^\]]{1,30}))?\s*\]/g;
+  function esc2(x){ return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function api(){ return window.__v33||null; }
+  function curRoom(){ try{ var a=api(); if(!a||!a.roomId) return null; return a.get(String(a.roomId()||''))||null; }catch(e){ return null; } }
+  function persist(){ try{ var a=api(); if(a&&a.save) a.save(); }catch(e){} }
+
+  function parseAll(c){
+    if(!c||!Array.isArray(c.msgs)) return false;
+    var touched=false;
+    for(var i=0;i<c.msgs.length;i++){
+      var m=c.msgs[i]; if(!m||typeof m.text!=='string') continue;
+      if(m.pay||m.music) continue;
+      var t=m.text, hit=false;
+      if(t.indexOf('转账')>-1 && t.indexOf('[')>-1){
+        t=t.replace(PAY,function(_,amt,note){ m.pay={amount:String(amt).trim(),note:String(note||'').trim()}; hit=true; return ''; });
+      }
+      if(t.indexOf('音乐')>-1 && t.indexOf('[')>-1){
+        t=t.replace(MUS,function(_,a1,b1){
+          var title=String(a1||'').trim(), artist=String(b1||'').trim();
+          if(!artist){ var sp=title.split(/\s*[-–—]\s*/); if(sp.length>1){ artist=sp.pop(); title=sp.join(' - '); } }
+          m.music={title:title,artist:artist}; hit=true; return '';
+        });
+      }
+      if(hit){ m.text=t.replace(/\s{2,}/g,' ').trim(); touched=true; }
+    }
+    if(touched) persist();
+    return touched;
+  }
+
+  function cardHTML(m){
+    if(m.pay) return '<div class="v72-pay"><div class="v72-pay-top"><div class="v72-pay-ic">\u00a5</div>'
+      +'<div class="v72-pay-t">\u00a5'+esc2(m.pay.amount)+'</div></div>'
+      +(m.pay.note?('<div class="v72-pay-n">'+esc2(m.pay.note)+'</div>'):'')
+      +'<div class="v72-pay-s">\u8f6c\u8d26</div></div>';
+    if(m.music) return '<div class="v72-mus"><div class="v72-mus-c">\u266b</div>'
+      +'<div class="v72-mus-i"><b>'+esc2(m.music.title||'')+'</b><span>'+esc2(m.music.artist||'')+'</span></div>'
+      +'<div class="v72-mus-p">\u25b6</div></div>';
+    return '';
+  }
+
+  function decorate(){
+    var c=curRoom(); if(!c||!Array.isArray(c.msgs)) return;
+    var box=document.getElementById('v38Msgs'); if(!box) return;
+    for(var i=0;i<c.msgs.length;i++){
+      var m=c.msgs[i]; if(!m||(!m.pay&&!m.music)) continue;
+      var row=box.querySelector('.message-container[data-mi="'+i+'"]'); if(!row) continue;
+      var bb=row.querySelector('.message-bubble');
+      if(!bb){
+        var col=row.querySelector('.v69-col'); if(!col) continue;
+        bb=document.createElement('div'); bb.className='message-bubble v72-card';
+        col.insertBefore(bb, col.firstChild);
+      }
+      if(bb.getAttribute('data-v72')==='1') continue;
+      bb.setAttribute('data-v72','1');
+      bb.classList.add('v72-card');
+      bb.innerHTML=cardHTML(m);
+    }
+  }
+
+  function wrap(){
+    var list=[];
+    try{ if(typeof window.renderMsgs==='function') list.push(['win']); }catch(e){}
+    if(window.__v33&&typeof window.__v33.renderMsgs==='function') list.push(['api']);
+    for(var k=0;k<list.length;k++){
+      (function(which){
+        if(which==='win'){
+          var o=window.renderMsgs;
+          if(o.__v72) return;
+          var w=function(c){ try{ parseAll(c); }catch(e){} var r=o.apply(this,arguments); try{ decorate(); }catch(e){} return r; };
+          w.__v72=1; window.renderMsgs=w;
+        }else{
+          var a=window.__v33, o2=a.renderMsgs;
+          if(o2.__v72) return;
+          var w2=function(c){ try{ parseAll(c); }catch(e){} var r=o2.apply(this,arguments); try{ decorate(); }catch(e){} return r; };
+          w2.__v72=1; a.renderMsgs=w2;
+        }
+      })(list[k][0]);
+    }
+  }
+  var tries=0;
+  var t=setInterval(function(){ wrap(); if(++tries>40) clearInterval(t); },250);
+  document.addEventListener('click',function(){ setTimeout(function(){ try{ decorate(); }catch(e){} },260); },true);
+
+  /* 加号面板：转账 / 音乐 */
+  function push(kind,payload){
+    var c=curRoom(); if(!c) return;
+    var m={who:'me',at:Date.now(),text:''};
+    if(kind==='pay') m.pay=payload; else m.music=payload;
+    c.msgs.push(m); persist();
+    try{ if(typeof renderMsgs==='function') renderMsgs(c); }catch(e){}
+    try{ decorate(); }catch(e){}
+    setTimeout(function(){ try{ decorate(); }catch(e){} },120);
+  }
+  function ask(title,ph,onOk,two){
+    var lay=document.createElement('div');
+    lay.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;';
+    lay.innerHTML='<div style="width:100%;background:#fff;border-radius:14px 14px 0 0;padding:14px">'
+      +'<div style="font-size:15px;font-weight:600;margin-bottom:10px;color:#111">'+title+'</div>'
+      +'<input id="v72a" style="width:100%;height:42px;box-sizing:border-box;border:1px solid #E5E5E5;border-radius:8px;padding:0 10px;font-size:15px;color:#111" placeholder="'+ph+'">'
+      +(two?('<input id="v72b" style="width:100%;height:42px;box-sizing:border-box;border:1px solid #E5E5E5;border-radius:8px;padding:0 10px;font-size:15px;color:#111;margin-top:8px" placeholder="'+two+'">'):'')
+      +'<div style="display:flex;gap:10px;margin-top:12px">'
+      +'<button id="v72x" style="flex:1;height:42px;border:none;border-radius:8px;background:#EFEFEF;font-size:15px">\u53d6\u6d88</button>'
+      +'<button id="v72ok" style="flex:1;height:42px;border:none;border-radius:8px;background:#64C375;color:#fff;font-size:15px">\u53d1\u9001</button>'
+      +'</div></div>';
+    document.body.appendChild(lay);
+    var a=document.getElementById('v72a'), b=document.getElementById('v72b');
+    setTimeout(function(){ try{ a.focus(); }catch(e){} },100);
+    document.getElementById('v72x').onclick=function(){ if(lay.parentNode) lay.parentNode.removeChild(lay); };
+    document.getElementById('v72ok').onclick=function(){
+      var v1=a?String(a.value||'').trim():'', v2=b?String(b.value||'').trim():'';
+      if(!v1) return;
+      if(lay.parentNode) lay.parentNode.removeChild(lay);
+      onOk(v1,v2);
+    };
+  }
+  window.__v72={
+    payAsk:function(){ ask('\u8f6c\u8d26\u91d1\u989d','\u91d1\u989d\uff0c\u5982 52.00',function(v1,v2){
+        push('pay',{amount:v1,note:v2});
+      },'\u5907\u6ce8\uff08\u53ef\u9009\uff09'); },
+    musicAsk:function(){ ask('\u5206\u4eab\u97f3\u4e50','\u6b4c\u540d',function(v1,v2){
+        push('music',{title:v1,artist:v2});
+      },'\u6b4c\u624b'); },
+    decorate:decorate
+  };
 })();
 </script>
 
