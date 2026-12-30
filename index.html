@@ -1287,6 +1287,9 @@ html.dark-mode #v50xs .v52-pop .v52-dblist p{color:#2f2f2f}
 <button class="paper-row" data-info="导入任一面具下全部数据"><span class="set-label">导入任一面具下全部数据</span><svg class="set-arrow" viewBox="0 0 24 24"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></button>
 <button class="paper-row" data-info="云端数据存储"><span class="set-label">云端数据存储</span><svg class="set-arrow" viewBox="0 0 24 24"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></button>
 <button class="paper-row" data-info="云端数据拉取"><span class="set-label">云端数据拉取</span><svg class="set-arrow" viewBox="0 0 24 24"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></button>
+<button class="paper-row" data-info="导出当前聊天记录"><span class="set-label">导出当前聊天记录</span><svg class="set-arrow" viewBox="0 0 24 24"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></button>
+<button class="paper-row" data-info="导入聊天记录"><span class="set-label">导入聊天记录</span><svg class="set-arrow" viewBox="0 0 24 24"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></button>
+<button class="paper-row" data-info="清空当前聊天记录"><span class="set-label">清空当前聊天记录</span><svg class="set-arrow" viewBox="0 0 24 24"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></button>
 </div>
 </section>
 <section class="page" id="page-maskmgr">
@@ -9408,18 +9411,18 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     var o = c || {};
     var pr = o.proactive || defPro();
     return ''
-      + '<button data-v44="stats">聊天总数统计</button>'
       + '<button data-v44="find">查找聊天记录</button>'
+      + '<button data-v44="stats" style="display:none">聊天总数统计</button>'
+      + '<button data-v44="export" style="display:none">导出聊天记录</button>'
+      + '<button data-v44="import" style="display:none">导入聊天记录</button>'
+      + '<button data-v44="clear" style="display:none">清空聊天记录</button>'
       + '<button data-v44="ctx">上下文记忆<em>' + opts().ctxN + ' 条</em></button>'
       + '<button data-v44="token">Token 预估<em>约 ' + estTokens(c) + '</em></button>'
       + '<button data-v44="narr">旁白模式<em class="' + (o.narrator ? 'on' : '') + '">' + (o.narrator ? '已开' : '已关') + '</em></button>'
       + '<button data-v44="lines">句数管理<em>' + (o.minS || 1) + '-' + (o.maxS || 3) + ' 句</em></button>'
       + '<button data-v44="auto">主动来信<em class="' + (pr.on ? 'on' : '') + '">' + (pr.on ? ('每' + pr.every + '分钟') : '已关') + '</em></button>'
-      + '<button data-v44="export">导出聊天记录</button>'
-      + '<button data-v44="import">导入聊天记录</button>'
       + '<button data-v58="bg">背景图上传</button>'
-      + '<button data-v58="bgclear">移除聊天背景</button>'
-      + '<button data-v44="clear">清空聊天记录</button>';
+      + '<button data-v58="bgclear">移除聊天背景</button>';
   }
   function rebuildMenu() {
     var menu = document.querySelector('.v38-menu');
@@ -18809,6 +18812,197 @@ html.dark-mode .v81fm-it,html.dark-mode .v81fm-cancel{background:#1E1E1E;color:#
   window.__v81toZh=toZh;
   window.__v81openPD=openPD;
   window.__v80pay=openPay;
+})();
+</script>
+
+<style id="v82-css">
+.v81cl{position:fixed;inset:0;z-index:100003;background:#fff;display:flex;flex-direction:column;font-family:system-ui,"HarmonyOS Sans SC","MiSans",-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC",sans-serif}
+.v81cl-bar{flex:0 0 auto;height:50px;display:flex;align-items:center;padding:0 6px;border-bottom:1px solid #F0F0F0}
+.v81cl-bar button{border:0;background:transparent;width:42px;height:42px;display:grid;place-items:center}
+.v81cl-bar svg{width:22px;height:22px;fill:none;stroke:#111;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.v81cl-bar .t{flex:1;text-align:center;font-size:16px;font-weight:600;color:#111;margin-right:42px}
+.v81cl-stat{flex:0 0 auto;padding:12px 16px;background:#F7F7F7;font-size:12.5px;color:#7A7A7A;line-height:1.7;border-bottom:1px solid #EFEFEF}
+.v81cl-stat b{color:#111;font-weight:600}
+.v81cl-sb{flex:0 0 auto;margin:10px 14px 8px;height:38px;border-radius:9px;background:#F2F2F2;display:flex;align-items:center;gap:8px;padding:0 11px}
+.v81cl-sb svg{width:16px;height:16px;fill:none;stroke:#9A9A9A;stroke-width:2}
+.v81cl-sb input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:14px;color:#111;font-family:inherit}
+.v81cl-list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:24px}
+.v81cl-it{padding:12px 16px;border-bottom:1px solid #F3F3F3}
+.v81cl-t{font-size:11.5px;color:#A0A0A0;margin-bottom:5px}
+.v81cl-b{font-size:14px;color:#111;line-height:1.55;word-break:break-word}
+.v81cl-b i{font-style:normal;color:#576B95;margin-right:6px}
+.v81cl-hl{color:#FA5151}
+.v81cl-empty{padding:56px 20px;text-align:center;color:#9A9A9A;font-size:13px;line-height:1.8}
+html.dark-mode .v81cl{background:#111}
+html.dark-mode .v81cl-bar svg{stroke:#F0F0F0}
+html.dark-mode .v81cl-bar .t,html.dark-mode .v81cl-b{color:#F0F0F0}
+html.dark-mode .v81cl-stat{background:#1C1C1C;border-bottom-color:#2A2A2A}
+html.dark-mode .v81cl-it{border-bottom-color:#242424}
+html.dark-mode .v81cl-sb{background:#2A2A2A}
+html.dark-mode .v81cl-sb input{color:#F0F0F0}
+</style>
+<script id="v82-core">
+/* ===== v82: 聊天记录全屏页 / 数据管理入口搬家 / 音乐封面补齐 ===== */
+(function(){
+  if(window.__v82) return; window.__v82=1;
+  function A(){ return window.__v33||null; }
+  function esc(x){ return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function cur(){ try{ var a=A(), r=a&&a.roomId?a.roomId():''; return (r&&a&&a.get)?a.get(String(r)):null; }catch(e){ return null; } }
+  function toast2(t){ try{ if(window.toast) toast(t); }catch(e){} }
+  function p2(n){ return n<10?('0'+n):(''+n); }
+  function fmtTime(at){ var d=new Date(Number(at)||Date.now()); return d.getFullYear()+'\u5e74'+(d.getMonth()+1)+'\u6708'+d.getDate()+'\u65e5 '+p2(d.getHours())+':'+p2(d.getMinutes()); }
+  function nameOf(c){ try{ var a=A(); return (c&&a&&a.dispName)?a.dispName(c):''; }catch(e){ return ''; } }
+
+  var logLay=null, logData=null, logKw='';
+  function closeLog(){ if(logLay&&logLay.parentNode) logLay.parentNode.removeChild(logLay); logLay=null; }
+  function openLog(initial){
+    var c=cur(); if(!c){ toast2('\u5148\u8fdb\u4e00\u4e2a\u804a\u5929'); return; }
+    closeLog();
+    logKw='';
+    var msgs=(c.msgs||[]).slice();
+    var me=0,ta=0,nr=0,img=0,chars=0,first=0,last=0;
+    msgs.forEach(function(m){
+      if(m.who==='ta') ta++; else if(m.who==='narr') nr++; else me++;
+      if(m.img) img++;
+      chars+=String(m.text||'').length;
+      var at=Number(m.at||0);
+      if(at&&(!first||at<first)) first=at;
+      if(at>last) last=at;
+    });
+    var days=(first&&last)?Math.max(1,Math.round((last-first)/86400000)):1;
+    logData=msgs;
+    var lay=document.createElement('div'); lay.className='v81cl';
+    lay.innerHTML='<div class="v81cl-bar"><button type="button" data-cl="close"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>'
+      +'<span class="t">\u804a\u5929\u8bb0\u5f55</span></div>'
+      +'<div class="v81cl-stat">\u5171 <b>'+msgs.length+'</b> \u6761 \u00b7 \u6211\u53d1\u7684 <b>'+me+'</b> \u6761 \u00b7 \u5bf9\u65b9 <b>'+ta+'</b> \u6761'
+      +(nr?(' \u00b7 \u65c1\u767d <b>'+nr+'</b> \u6761'):'')
+      +(img?(' \u00b7 \u56fe\u7247 <b>'+img+'</b> \u5f20'):'')
+      +' \u00b7 \u603b\u5b57\u6570 <b>'+chars+'</b> \u5b57 \u00b7 \u8de8\u5ea6 <b>'+days+'</b> \u5929</div>'
+      +'<div class="v81cl-sb"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.4"/><path d="m16 16 4 4"/></svg>'
+      +'<input id="v81clIn" type="search" placeholder="\u641c\u7d22\u804a\u5929\u8bb0\u5f55"></div>'
+      +'<div class="v81cl-list" id="v81clList"></div>';
+    document.body.appendChild(lay); logLay=lay;
+    var inp=lay.querySelector('#v81clIn');
+    if(inp&&initial){ inp.value=String(initial); logKw=String(initial); }
+    renderLog();
+    lay.addEventListener('click',function(e){
+      var t=e.target; if(!t||!t.closest) return;
+      if(t.closest('[data-cl="close"]')){ closeLog(); return; }
+    },false);
+    if(inp){
+      inp.addEventListener('input',function(){ logKw=String(inp.value||'').trim(); renderLog(); },false);
+      setTimeout(function(){ try{ inp.focus(); }catch(e){} },180);
+    }
+  }
+  function renderLog(){
+    if(!logLay) return;
+    var list=logLay.querySelector('#v81clList'); if(!list) return;
+    var c=cur(), nm=nameOf(c)||'\u5bf9\u65b9';
+    var arr=(logData||[]).slice().reverse();
+    if(logKw){
+      var kw=logKw;
+      arr=arr.filter(function(m){ return String(m.text||'').indexOf(kw)>=0; });
+    }
+    if(!arr.length){
+      list.innerHTML='<div class="v81cl-empty">'+(logKw?'\u6ca1\u627e\u5230\u5305\u542b\u300c'+esc(logKw)+'\u300d\u7684\u6d88\u606f':'\u8fd8\u6ca1\u6709\u804a\u5929\u8bb0\u5f55')+'</div>';
+      return;
+    }
+    var h='';
+    for(var i=0;i<arr.length;i++){
+      var m=arr[i];
+      var who= m.who==='ta'?nm:(m.who==='narr'?'\u65c1\u767d':(m.who==='pai'?'\u62cd\u62cd':'\u6211'));
+      var txt=String(m.text||'');
+      if(m.pay) txt='[\u8f6c\u8d26] \u00a5'+(m.pay.amount||'')+(m.pay.note?(' '+m.pay.note):'');
+      else if(m.music) txt='[\u97f3\u4e50] '+(m.music.title||'')+(m.music.artist?(' - '+m.music.artist):'');
+      else if(m.file) txt='[\u6587\u4ef6] '+(m.file.name||'');
+      else if(m.img) txt='[\u56fe\u7247]'+(txt?(' '+txt):'');
+      else if(m.voice) txt='[\u8bed\u97f3]'+(txt?(' '+txt):'');
+      var body=esc(txt);
+      if(logKw){ try{ body=body.split(esc(logKw)).join('<span class="v81cl-hl">'+esc(logKw)+'</span>'); }catch(e){} }
+      h+='<div class="v81cl-it"><div class="v81cl-t">'+fmtTime(m.at)+'</div>'
+        +'<div class="v81cl-b"><i>'+esc(who)+'</i>'+body+'</div></div>';
+    }
+    list.innerHTML=h;
+  }
+
+  /* 三点菜单里的「查找聊天记录」改成全屏页 */
+  document.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    var b=t.closest('.v38-menu [data-v44="find"]');
+    if(b){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+      try{ var a=A(); if(a&&a.closeMenu) a.closeMenu(); }catch(x){}
+      try{ if(window.__v44&&window.__v44.closeMenu) window.__v44.closeMenu(); }catch(x){}
+      openLog(''); return;
+    }
+  },true);
+
+  /* 数据管理：聊天记录三个入口 */
+  function hiddenMenuClick(k){
+    var sel='.v38-menu [data-v44="'+k+'"]';
+    var b=document.querySelector(sel);
+    if(b){ b.click(); return true; }
+    var c=cur();
+    if(!c){ toast2('\u5148\u6253\u5f00\u4e00\u4e2a\u804a\u5929'); return true; }
+    toast2('\u5148\u56de\u5230\u804a\u5929\u9875\u518d\u8bd5\u4e00\u6b21');
+    return true;
+  }
+  document.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    var row=t.closest('#page-datamgr [data-info]');
+    if(!row) return;
+    var v=String(row.getAttribute('data-info')||'');
+    var k='';
+    if(v==='\u5bfc\u51fa\u5f53\u524d\u804a\u5929\u8bb0\u5f55') k='export';
+    else if(v==='\u5bfc\u5165\u804a\u5929\u8bb0\u5f55') k='import';
+    else if(v==='\u6e05\u7a7a\u5f53\u524d\u804a\u5929\u8bb0\u5f55') k='clear';
+    if(!k) return;
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+    hiddenMenuClick(k);
+  },true);
+
+  /* 对方/自己分享的歌：没封面就按歌名补一张封面 */
+  var fixBusy={};
+  function patchCover(){
+    var c=cur(); if(!c||!Array.isArray(c.msgs)) return;
+    for(var i=0;i<c.msgs.length;i++){
+      var m=c.msgs[i];
+      if(!m||!m.music||m.music.cover) continue;
+      continue;
+    }
+  }
+  var mseq=0;
+  function tuneSearch(term,cb){
+    var id='v82cb'+(++mseq), done=false, sc=document.createElement('script');
+    window[id]=function(j){ if(done) return; done=true; try{ cb(j); }catch(e){} try{ delete window[id]; }catch(e){} if(sc.parentNode) sc.parentNode.removeChild(sc); };
+    sc.onerror=function(){ if(done) return; done=true; try{ cb(null); }catch(e){} if(sc.parentNode) sc.parentNode.removeChild(sc); };
+    sc.src='https://itunes.apple.com/search?term='+encodeURIComponent(term)+'&entity=song&limit=1&country=cn&callback='+id;
+    document.body.appendChild(sc);
+    setTimeout(function(){ if(!done){ done=true; try{ cb(null); }catch(e){} if(sc.parentNode) sc.parentNode.removeChild(sc); } },9000);
+  }
+  setInterval(function(){
+    var c=cur(); if(!c||!Array.isArray(c.msgs)) return;
+    for(var i=0;i<c.msgs.length;i++){
+      var m=c.msgs[i];
+      if(!m||!m.music||m.music.cover||!m.music.title) continue;
+      if(fixBusy[i]) continue;
+      fixBusy[i]=1;
+      (function(mm,idx){
+        tuneSearch(String(mm.music.title)+' '+(mm.music.artist||''),function(j){
+          try{
+            var r=((j&&j.results)||[])[0];
+            if(r&&r.artworkUrl100){
+              mm.music.cover=String(r.artworkUrl100).replace('100x100','200x200');
+              if(!mm.music.preview&&r.previewUrl) mm.music.preview=String(r.previewUrl);
+              try{ var a=A(); if(a&&a.save) a.save(); }catch(e){}
+              try{ var a2=A(); if(a2&&a2.renderMsgs) a2.renderMsgs(c); }catch(e){}
+            }
+          }catch(e){}
+        });
+      })(m,i);
+    }
+  },2500);
+
+  window.__v82log=openLog;
 })();
 </script>
 
