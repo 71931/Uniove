@@ -5646,6 +5646,7 @@ function timeLabel(at){
   return (h<10?'0':'')+h+':'+(m<10?'0':'')+m;
 }
 function renderMsgs(c){
+  try{ if(window.__v72parse) window.__v72parse(c); }catch(e){}
   var box=$id('v38Msgs');
   var nm=$id('v38Rn');if(nm&&!window.__v69title)nm.textContent=dispName(c);
   if(!box)return;
@@ -5689,6 +5690,21 @@ function renderMsgs(c){
     return '<div class="v69-voice'+(isMe?' me':'')+'" data-v66vb="'+mi+'" style="width:'+w+'px">'
       +'<svg class="v69-vw" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8a6 6 0 0 1 0 8"/><path d="M11 5.5a10.5 10.5 0 0 1 0 13"/><path d="M15 3a15 15 0 0 1 0 18"/></svg>'
       +'<span class="v69-vd">'+d+'\u2033</span>'
+      +'</div>';
+  }
+  function payCardHTML(m){
+    var p=(m&&m.pay)||{};
+    return '<div class="v69-pay">'
+      +'<div class="v69-pay-ic"><svg viewBox="0 0 24 24"><path d="M5.5 9.5h13M5.5 14.5h13"/><path d="M9 6.5 5.5 9.5 9 12.5M15 11.5l3.5 3-3.5 3"/></svg></div>'
+      +'<div class="v69-pay-in"><div class="v69-pay-amt">\u00a5'+esc(p.amount||'')+'</div><div class="v69-pay-d">'+esc(p.note||'')+'</div></div>'
+      +'</div><div class="v69-pay-f">\u8f6c\u8d26</div>';
+  }
+  function musicCardHTML(m){
+    var u=(m&&m.music)||{};
+    return '<div class="v69-music">'
+      +'<div class="v69-mu-cv"></div>'
+      +'<div class="v69-mu-in"><div class="v69-mu-t">'+esc(u.title||'')+'</div><div class="v69-mu-a">'+esc(u.artist||'')+'</div></div>'
+      +'<div class="v69-mu-p"><svg viewBox="0 0 24 24"><path d="M8.5 5.6v12.8l10.4-6.4z"/></svg></div>'
       +'</div>';
   }
   function zhOK(m){
@@ -5738,7 +5754,9 @@ function renderMsgs(c){
     var vtrHTML='';
     if(m.voice&&m.voice.tr){ vtrHTML='<div class="v71-vtr">'+esc(String(m.voice.tr))+'</div>'; }
     var body='',kind='text',mtxt=String(m.text||'');
-    if(m.file&&(m.file.code||m.file.raw)){
+    if(m.pay){ kind='pay'; body=payCardHTML(m); }
+    else if(m.music){ kind='music'; body=musicCardHTML(m); }
+    else if(m.file&&(m.file.code||m.file.raw)){
       kind='file'; body=fileCard(m,mi);
     }else if(m.img){
       kind='img';
@@ -10013,6 +10031,17 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     else if (m.who === 'narr') items = [['v55nreset', '重置'], ['multi', '多选'], ['quote', '引用'], ['edit', '编辑'], ['del', '删除']];
     else items = [['multi', '多选'], ['quote', '引用'], ['edit', '编辑'], ['recall', '撤回']];
 
+    /* v74：翻译也放进长按菜单 */
+    (function () {
+      var at2 = -1;
+      for (var q2 = 0; q2 < items.length; q2++) if (items[q2][0] === 'edit') { at2 = q2; break; }
+      if (at2 < 0) at2 = items.length;
+      items.splice(at2, 0, ['translate', '翻译']);
+      try {
+        if (!IC.translate) IC.translate = '<svg viewBox="0 0 24 24"><path d="M4 6.2h8.6M8.3 4.2v2M9.8 6.2c0 3.6-2.4 6.6-5.6 8"/><path d="M6.2 9.8c1 2.2 2.8 3.8 5.2 4.6"/><path d="M12.6 19.4l3.4-8.2 3.4 8.2M13.8 17h4.4"/></svg>';
+      } catch (e3) { }
+    })();
+
     /* v73：语音消息多一个「转文字」，和 多选/引用/编辑/撤回 排在同一排 */
     if (m.voice) {
       var at = -1;
@@ -10045,6 +10074,29 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
       pop.style.setProperty('--v73ax', ax + 'px');
     } catch (e1) { }
   }
+  /* v74：菜单里的「翻译」 */
+  function translateAt(i) {
+    var c = room(), m = msgAt(i);
+    if (!c || !m) return;
+    if (m.zh) {
+      m.zhOpen = (Number(m.zhOpen) === 0) ? 1 : 0;
+      saveAll(); paint(c);
+      return;
+    }
+    var t = String(m.text || '').trim();
+    if (!t) { toast('这条没有文字可翻译'); return; }
+    toast('翻译中…');
+    var done = function (out) {
+      if (!out) { toast('翻译失败，先看下 API 设置'); return; }
+      m.zh = out; m.zhOpen = 1;
+      saveAll(); paint(c); renderList();
+    };
+    try {
+      if (window.__v64 && window.__v64.toZh) window.__v64.toZh(t, done);
+      else toast('翻译未就绪');
+    } catch (e) { toast('翻译失败'); }
+  }
+
   /* v73：语音的「转文字」 */
   function voiceTr(i) {
     var c = room(), m = msgAt(i);
@@ -10540,6 +10592,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     if (act === 'reset') { e.preventDefault(); e.stopPropagation(); closePop(); openReset(i); return; }
     if (act === 'multi') { e.preventDefault(); e.stopPropagation(); closePop(); enterMulti(i); return; }
     if (act === 'quote') { e.preventDefault(); e.stopPropagation(); closePop(); setQuote(i); return; }
+    if (act === 'translate') { e.preventDefault(); e.stopPropagation(); closePop(); translateAt(i); return; }
     if (act === 'tr2txt') { e.preventDefault(); e.stopPropagation(); closePop(); voiceTr(i); return; }
     if (act === 'edit') { e.preventDefault(); e.stopPropagation(); closePop(); openEdit(i); return; }
     if (act === 'recall') { e.preventDefault(); e.stopPropagation(); closePop(); removeAt(i, '撤回'); return; }
@@ -17070,7 +17123,7 @@ html.dark-mode #v38Msgs .v71-vtr { color:#DDDDDD; }
   /* v73：挂在 window 捕获阶段，比页面里任何 click 处理都早 */
   function onRecvClick(e){
     var t=e.target; if(!t||!t.closest) return;
-    if(!t.closest('#receiveMessageBtn')) return;
+    if(!t.closest('#receiveMessageBtn') && !t.closest('#v44ReceiveBtn')) return;
     startBusy();
   }
   window.addEventListener('click',onRecvClick,true);
@@ -17270,24 +17323,7 @@ html.dark-mode #v38Msgs .v72-mus .v72-mus-i b{color:#F0F0F0}
     return '';
   }
 
-  function decorate(){
-    var c=curRoom(); if(!c||!Array.isArray(c.msgs)) return;
-    var box=document.getElementById('v38Msgs'); if(!box) return;
-    for(var i=0;i<c.msgs.length;i++){
-      var m=c.msgs[i]; if(!m||(!m.pay&&!m.music)) continue;
-      var row=box.querySelector('.message-container[data-mi="'+i+'"]'); if(!row) continue;
-      var bb=row.querySelector('.message-bubble');
-      if(!bb){
-        var col=row.querySelector('.v69-col'); if(!col) continue;
-        bb=document.createElement('div'); bb.className='message-bubble v72-card';
-        col.insertBefore(bb, col.firstChild);
-      }
-      if(bb.getAttribute('data-v72')==='1') continue;
-      bb.setAttribute('data-v72','1');
-      bb.classList.add('v72-card');
-      bb.innerHTML=cardHTML(m);
-    }
-  }
+  function decorate(){ /* v74：卡片已由渲染层直接输出，这里不再后置插卡 */ }
 
   function wrap(){
     var list=[];
@@ -17319,9 +17355,12 @@ html.dark-mode #v38Msgs .v72-mus .v72-mus-i b{color:#F0F0F0}
     var m={who:'me',at:Date.now(),text:''};
     if(kind==='pay') m.pay=payload; else m.music=payload;
     c.msgs.push(m); persist();
-    try{ if(typeof renderMsgs==='function') renderMsgs(c); }catch(e){}
-    try{ decorate(); }catch(e){}
-    setTimeout(function(){ try{ decorate(); }catch(e){} },120);
+    function redraw(){
+      try{ var a=api(); if(a&&typeof a.renderMsgs==='function'){ a.renderMsgs(c); return; } }catch(e){}
+      try{ if(typeof renderMsgs==='function') renderMsgs(c); }catch(e){}
+    }
+    redraw();
+    setTimeout(redraw,180);
   }
   function ask(title,ph,onOk,two){
     var lay=document.createElement('div');
@@ -17345,6 +17384,7 @@ html.dark-mode #v38Msgs .v72-mus .v72-mus-i b{color:#F0F0F0}
       onOk(v1,v2);
     };
   }
+  window.__v72parse=parseAll;
   window.__v72={
     payAsk:function(){ ask('\u8f6c\u8d26\u91d1\u989d','\u91d1\u989d\uff0c\u5982 52.00',function(v1,v2){
         push('pay',{amount:v1,note:v2});
@@ -17375,10 +17415,10 @@ html.dark-mode #v38Msgs .v72-mus .v72-mus-i b{color:#F0F0F0}
 #v45Pop::after{content:'';position:absolute;bottom:-6px;left:var(--v73ax,50%);transform:translateX(-50%);width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:6px solid #2C2C2C;pointer-events:none}
 
 /* ===== 接收按钮：回话中变成暂停 ===== */
-#receiveMessageBtn.v73-gen{
+#receiveMessageBtn.v73-gen,#v44ReceiveBtn.v73-gen{
   background-image:url('data:image/svg+xml;utf8,<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="42" stroke="%232c2c2c" stroke-width="5.5"/><rect x="36" y="33" width="9" height="34" rx="2.5" fill="%232c2c2c"/><rect x="55" y="33" width="9" height="34" rx="2.5" fill="%232c2c2c"/></svg>') !important;
 }
-html.dark-mode #receiveMessageBtn.v73-gen{
+html.dark-mode #receiveMessageBtn.v73-gen,html.dark-mode #v44ReceiveBtn.v73-gen{
   background-image:url('data:image/svg+xml;utf8,<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="42" stroke="%23cccccc" stroke-width="5.5"/><rect x="36" y="33" width="9" height="34" rx="2.5" fill="%23cccccc"/><rect x="55" y="33" width="9" height="34" rx="2.5" fill="%23cccccc"/></svg>') !important;
 }
 
@@ -17409,7 +17449,7 @@ html.dark-mode #receiveMessageBtn.v73-gen{
   function api(){ return window.__v33||null; }
   function room(){ try{ var a=api(); if(!a||!a.roomId) return null; return a.get(String(a.roomId()||'')); }catch(e){ return null; } }
   function paintBtn(){
-    var b=document.getElementById('receiveMessageBtn'); if(!b) return;
+    var b=document.getElementById('v44ReceiveBtn')||document.getElementById('receiveMessageBtn'); if(!b) return;
     btn=b;
     if(gen>0){ if(!b.classList.contains('v73-gen')) b.classList.add('v73-gen'); }
     else { if(b.classList.contains('v73-gen')) b.classList.remove('v73-gen'); }
@@ -17449,7 +17489,7 @@ html.dark-mode #receiveMessageBtn.v73-gen{
   /* 生成中点笑脸 = 暂停 */
   window.addEventListener('click',function(e){
     var t=e.target; if(!t||!t.closest) return;
-    if(!t.closest('#receiveMessageBtn')) return;
+    if(!t.closest('#receiveMessageBtn') && !t.closest('#v44ReceiveBtn')) return;
     if(gen>0){
       e.preventDefault(); e.stopPropagation();
       if(e.stopImmediatePropagation) e.stopImmediatePropagation();
@@ -17459,6 +17499,35 @@ html.dark-mode #receiveMessageBtn.v73-gen{
   setInterval(paintBtn,400);
 })();
 </script>
+
+
+<style id="v74-css">
+/* ===== 气泡文字真正垂直居中（之前是 padding 顶部固定，下方显空） ===== */
+#v38Msgs .message-container .message-bubble{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  min-height:40px !important;
+  padding:0 12px !important;
+  box-sizing:border-box !important;
+  font-size:12px !important;
+  font-weight:600 !important;
+  line-height:1.4 !important;
+}
+#v38Msgs .message-container .message-bubble > span{
+  display:block;
+  font-size:12px !important;
+  line-height:1.4 !important;
+  padding:0 !important;
+  width:100%;
+}
+#v38Msgs .message-container .message-bubble:has(.v69-voice){ padding:0 12px !important; }
+
+/* 卡片自身不带气泡壳 */
+#v38Msgs .v69-pay,#v38Msgs .v69-music{ margin:0 !important; }
+#v38Msgs .m-pay .v69-pay-f{ left:16px; }
+#v38Msgs .m-music .v69-music{ width:236px !important; }
+</style>
 
 </body>
 </html>
