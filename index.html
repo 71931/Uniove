@@ -1326,16 +1326,16 @@ document.addEventListener('click',function(e){
 <section class="page active" id="page-chat"><div id="chatItems"></div><div class="empty" id="chatEmpty"><div class="empty-mark"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l-2 2v-9.5A7.5 7.5 0 0 1 10.5 4"/></svg></div><strong>还没有聊天</strong><span>点击右上角 + 开始新的对话</span></div></section>
 
 <section class="page" id="page-list">
-<div class="seg" id="listSeg"><button class="seg-item active" data-seg="group">分组</button><button class="seg-item" data-seg="friend">好友</button><button class="seg-item" data-seg="room">群聊</button></div>
-<div class="seg-pane active" id="pane-group"><div class="empty"><div class="empty-mark"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7.6" height="7.6" rx="2"/><rect x="12.9" y="3.5" width="7.6" height="7.6" rx="2"/><rect x="3.5" y="12.9" width="7.6" height="7.6" rx="2"/><rect x="12.9" y="12.9" width="7.6" height="7.6" rx="2"/></svg></div><strong>还没有分组</strong><span>创建分组后可批量整理联系人</span></div></div>
-<div class="seg-pane" id="pane-friend"><div class="empty"><div class="empty-mark"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 2.7-6 6.5-6 2.1 0 3.7.6 4.8 1.8M17 8v8M13 12h8"/></svg></div><strong>好友列表为空</strong><span>添加好友后会显示在这里</span></div></div>
+<div class="seg" id="listSeg"><button class="seg-item active" data-seg="friend">好友</button><button class="seg-item" data-seg="room">群聊</button><button class="seg-item" data-seg="group">分组</button></div>
+<div class="seg-pane" id="pane-group"><div class="empty"><div class="empty-mark"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7.6" height="7.6" rx="2"/><rect x="12.9" y="3.5" width="7.6" height="7.6" rx="2"/><rect x="3.5" y="12.9" width="7.6" height="7.6" rx="2"/><rect x="12.9" y="12.9" width="7.6" height="7.6" rx="2"/></svg></div><strong>还没有分组</strong><span>创建分组后可批量整理联系人</span></div></div>
+<div class="seg-pane active" id="pane-friend"><div class="empty"><div class="empty-mark"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 2.7-6 6.5-6 2.1 0 3.7.6 4.8 1.8M17 8v8M13 12h8"/></svg></div><strong>好友列表为空</strong><span>添加好友后会显示在这里</span></div></div>
 <div class="seg-pane" id="pane-room"><div class="empty"><div class="empty-mark"><svg viewBox="0 0 24 24"><circle cx="9.5" cy="8.5" r="3.2"/><circle cx="16.9" cy="9.9" r="2.3"/><path d="M3 19.5c.4-3.6 2.5-5.5 6.5-5.5s6.1 1.9 6.5 5.5M16.5 14.7c2.8 0 4.3 1.5 4.5 4.2"/></svg></div><strong>还没有群聊</strong><span>创建群聊后会显示在这里</span></div></div>
 </section>
 
 <section class="page" id="page-features"><div class="tiles">
 <button class="tile" data-open="工作台"><span class="tile-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M3.5 9.6h17M9.4 9.6v10.4"/></svg></span><span class="tile-t">工作台</span></button>
 <button class="tile" data-open="论坛"><span class="tile-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M20.6 7.2a2.1 2.1 0 0 0-2.1-2.1H5.5a2.1 2.1 0 0 0-2.1 2.1v7.6a2.1 2.1 0 0 0 2.1 2.1h1.9v3.3l4-3.3h7.1a2.1 2.1 0 0 0 2.1-2.1z"/><path d="M8.2 9.2h7.6M8.2 12.4h4.8"/></svg></span><span class="tile-t">论坛</span></button>
-<button class="tile" data-open="朋友圈"><span class="tile-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 3.6v5.2m0 6.4v5.2M3.6 12h5.2m6.4 0h5.2M6.1 6.1l3.7 3.7m4.4 4.4 3.7 3.7M17.9 6.1l-3.7 3.7m-4.4 4.4-3.7 3.7"/></svg></span><span class="tile-t">日记</span></button>
+<button class="tile" data-open="信箱"><span class="tile-ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 3.6v5.2m0 6.4v5.2M3.6 12h5.2m6.4 0h5.2M6.1 6.1l3.7 3.7m4.4 4.4 3.7 3.7M17.9 6.1l-3.7 3.7m-4.4 4.4-3.7 3.7"/></svg></span><span class="tile-t">信箱</span></button>
 <button class="tile" data-open="小剧场"><span class="tile-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="m10.2 8.6 5.6 3.4-5.6 3.4z"/></svg></span><span class="tile-t">小剧场</span></button>
 <button class="tile" data-open="线下"><span class="tile-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M19 10.2c0 4.9-7 10.8-7 10.8S5 15.1 5 10.2a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10.2" r="2.2"/></svg></span><span class="tile-t">线下</span></button>
 </div></section>
@@ -19954,32 +19954,35 @@ html.dark-mode .v89f-btn.ghost{background:#2C2C2C;color:#E8E8E8;border-color:#3a
     var p=page(), h='';
     if(key==='persona'){
       h=head('朋友人设')
-        +'<div class="v40-body"><div class="v89f">'
+        +'<div class="v40-body v92full"><div class="v89f v92pane">'
         +'<div class="v89f-lb">写这位角色的身份、性格、说话方式、和你的关系</div>'
-        +'<textarea class="v89f-ta" id="v89Persona" placeholder="例如：你叫小燃，25 岁，表面很冷，熟了很黏人。说话很短，不喜欢解释。">'+esc(c.persona||'')+'</textarea>'
+        +'<textarea class="v89f-ta v92fill" id="v89Persona" placeholder="例如：你叫小燃，25 岁，表面很冷，熟了很黏人。说话很短，不喜欢解释。">'+esc(c.persona||'')+'</textarea>'
         +'<div class="v89f-tip">这段会拼进系统提示词，优先级高于通用规则。</div>'
         +'<button class="v89f-btn" data-v89s="savePersona">保存</button>'
         +'</div></div>';
     }else if(key==='refimg'){
+      var _sl=function(n,v){
+        return '<div class="v92slot'+(v?' has':'')+'" data-v92slot="'+n+'">'
+          +(v?('<img src="'+esc(v)+'" alt=""><i class="v92del" data-v92del="'+n+'">\u00d7</i>'):('<b>+</b><em>\u56fe'+n+'</em>'))
+          +'</div>';
+      };
       h=head('生图形象参考')
-        +'<div class="v40-body"><div class="v89f">'
-        +'<div class="v89f-lb">生成这位角色的照片时，会参考这张图</div>'
-        +(c.refImg?('<div class="v89-imgprev"><img src="'+esc(c.refImg)+'" alt=""></div>'):'<div class="v89f-tip">还没上传参考图。</div>')
-        +'<button class="v89f-btn" data-v89s="upRef">上传 / 更换图片</button>'
-        +(c.refImg?'<button class="v89f-btn ghost" data-v89s="delRef">移除参考图</button>':'')
+        +'<div class="v40-body v92full"><div class="v89f v92pane">'
+        +'<div class="v89f-lb">最多放三张参考图，生成照片时会参考这些形象</div>'
+        +'<div class="v92grid">'+_sl(1,c.refImg||'')+_sl(2,c.refImg2||'')+_sl(3,c.refImg3||'')+'</div>'
+        +'<div class="v89f-lb" style="margin-top:16px">形象描述（选填）</div>'
+        +'<textarea class="v89f-ta v92fill" id="v92RefDesc" placeholder="例如：短发、圆框眼镜、米色风衣、笑起来有梨涡">'+esc(c.refDesc||'')+'</textarea>'
+        +'<button class="v89f-btn" data-v92save="refdesc">保存描述</button>'
         +'</div></div>';
     }else if(key==='mmvoice'){
       var now=String(c.mmVoice||'');
-      var rows=VOICES.map(function(v){
-        return '<div class="v89f-item'+(now===v[0]?' on':'')+'" data-v89s="pickVoice" data-val="'+esc(v[0])+'"><span class="t">'+esc(v[1])+'</span><span class="s">'+esc(v[0])+'</span></div>';
-      }).join('');
+      var isCus=!!now;
       h=head('Minimax 语音')
-        +'<div class="v40-body"><div class="v89f">'
-        +'<div class="v89f-lb">自定义语音 ID（voice_id）</div>'
-        +'<input class="v89f-in" id="v89Voice" placeholder="填入该角色的 voice_id" value="'+esc(now)+'">'
+        +'<div class="v40-body v92full"><div class="v89f v92pane">'
+        +'<div class="v92opt'+(isCus?'':' on')+'" data-v92mode="def"><span class="t">默认音色</span><span class="s">不指定，用系统默认</span></div>'
+        +'<div class="v92opt'+(isCus?' on':'')+'" data-v92mode="cus"><span class="t">自定义语音 ID</span><span class="s">填入 voice_id</span></div>'
+        +'<div id="v92Cus" style="display:'+(isCus?'block':'none')+'"><input class="v89f-in" id="v89Voice" placeholder="填入该角色的 voice_id" value="'+esc(now)+'"></div>'
         +'<div class="v89f-tip">粤语、外语会按句子自动选语言，不会用普通话口音念。</div>'
-        +'<div class="v89f-lb" style="margin-top:14px">常用音色</div>'
-        +'<div class="v89f-list">'+rows+'</div>'
         +'<button class="v89f-btn" data-v89s="saveVoice">保存</button>'
         +'<button class="v89f-btn ghost" data-v89s="tryVoice">试听一句</button>'
         +'</div></div>';
@@ -20757,6 +20760,270 @@ button:active,.v69-mu-p:active,.v56-tab:active,.v24-sw:active{transition:transfo
   }
   setInterval(sweep,4000);
   document.addEventListener('click',function(){ sweep(); },true);
+})();
+</script>
+
+<style id="v92-css">
+/* 报错条：彻底不显示（要排查时点版本号看） */
+.v89-errbar{display:none !important}
+/* 朋友人设 / 参考图 / 语音：全屏铺满，不留空 */
+#v40Detail .v40-body.v92full, .v92full{height:calc(100% - 44px) !important;display:flex !important;flex-direction:column !important;padding-bottom:8px !important;box-sizing:border-box}
+#v40Detail .v89f.v92pane, .v89f.v92pane{flex:1 1 auto !important;display:flex !important;flex-direction:column !important;height:100% !important;min-height:0 !important;overflow:auto !important}
+.v92fill{flex:1 1 auto !important;min-height:42vh !important;height:auto !important;resize:none !important}
+/* 三张参考图 */
+.v92grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}
+.v92slot{position:relative;aspect-ratio:1/1;border-radius:10px;background:#F2F3F5;border:1px dashed #D8D9DC;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;color:#A8A9AD}
+.v92slot.has{border:0;background:#EEE}
+.v92slot b{font-size:20px;font-weight:300;line-height:1}
+.v92slot em{font-size:9px;font-style:normal;margin-top:3px}
+.v92slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.v92del{position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.45);
+  color:#fff;font-size:12px;font-style:normal;line-height:18px;text-align:center}
+/* 语音两个选项 */
+.v92opt{border:1px solid #E6E7E9;border-radius:10px;padding:11px 12px;margin-bottom:8px;background:#fff}
+.v92opt .t{display:block;font-size:14px;font-weight:600;color:#111}
+.v92opt .s{display:block;font-size:11px;color:#9A9DA3;margin-top:2px}
+.v92opt.on{border-color:#07C160;background:#F2FBF6}
+.v92opt.on .t{color:#07A653}
+/* 头像离屏幕边再近一点 */
+#v38Msgs .message-container{padding-left:2px !important;padding-right:2px !important}
+#v38Msgs .v69-col{max-width:min(258px,calc(100vw - 118px)) !important}
+/* 新音乐胶囊 */
+.v91pill.v92pill{height:40px;padding:3px 8px 3px 3px;border-radius:20px;gap:8px;max-width:none;width:auto;
+  background:rgba(255,255,255,.96);box-shadow:0 6px 22px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.06)}
+.v92pill .v91disc{width:34px;height:34px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.06)}
+.v92pill .v91tt{font-size:11.5px;font-weight:500;max-width:104px}
+.v92pill .v91meta{flex:0 1 auto}
+.v92pill .v91pp{width:26px;height:26px;background:#07C160;box-shadow:0 2px 6px rgba(7,193,96,.35)}
+.v92pill .v91pp svg{width:12px;height:12px}
+.v92pill .v91sh{width:20px;height:20px;color:#9a9a9a}
+.v92x{width:22px;height:22px;flex:0 0 auto;border:0;border-radius:50%;background:#F2F3F5;color:#8A8D92;
+  font-size:13px;line-height:1;display:grid;place-items:center;padding:0;font-weight:400}
+.v92x:active{background:#E7E8EA}
+.v91pill.v92pill.cd{width:54px;height:54px;padding:0;border-radius:50%}
+.v91pill.v92pill.cd .v91disc{width:54px;height:54px}
+.v91pill.v92pill.cd .v92x{display:none}
+/* 版本号 */
+.v92ver{padding:14px 0 22px;text-align:center;font-size:11px;color:#B9BBBF;letter-spacing:.3px}
+/* 信箱 */
+.v92mail{position:fixed;inset:0;z-index:100050;background:#F7F7F8;display:flex;flex-direction:column}
+.v92mail-h{height:48px;flex:0 0 auto;display:flex;align-items:center;padding:0 12px;background:#fff;border-bottom:1px solid #EDEDED}
+.v92mail-h b{flex:1;text-align:center;font-size:16px;font-weight:600;color:#111}
+.v92mail-b{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#B0B3B8;gap:8px}
+.v92mail-b i{font-size:34px;font-style:normal;opacity:.5}
+.v92mail-b span{font-size:12px}
+.v92api{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 8px);z-index:100060;
+  background:rgba(255,246,224,.98);color:#8A6D1F;border:1px solid rgba(0,0,0,.06);border-radius:10px;
+  padding:8px 12px;font-size:12px;max-width:86vw;box-shadow:0 4px 14px rgba(0,0,0,.08);line-height:1.4}
+.v92api b{display:block;font-weight:600;margin-bottom:2px}
+</style>
+<script id="v92-core">
+/* v92: 时间戳统一展开、参考图三槽、语音两选项、信箱、版本号、API 未配置提示 */
+(function(){
+  if(window.__v92c) return; window.__v92c=1;
+  var WK=['周日','周一','周二','周三','周四','周五','周六'];
+  function pad(n){ return (n<10?'0':'')+n; }
+  function fullT(at){ var d=new Date(Number(at)||Date.now()); return (d.getMonth()+1)+'月'+d.getDate()+'日 '+WK[d.getDay()]+' '+pad(d.getHours())+':'+pad(d.getMinutes()); }
+  function shortT(at){ var d=new Date(Number(at)||Date.now()); return pad(d.getHours())+':'+pad(d.getMinutes()); }
+  function T(x){ try{ if(window.toast) toast(x); }catch(e){} }
+  function J(s){ try{ return JSON.parse(s||'null'); }catch(e){ return null; } }
+
+  /* ---- 1 时间戳：点任意一个，全部一起展开 / 一起收回 ---- */
+  document.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    var el=t.closest('#v38Msgs .v38-time'); if(!el) return;
+    if(e.stopPropagation) e.stopPropagation();
+    if(e.preventDefault) e.preventDefault();
+    var open=!el.classList.contains('v78-topened');
+    var nodes=document.querySelectorAll('#v38Msgs .v38-time');
+    for(var i=0;i<nodes.length;i++){
+      var n=nodes[i], at=Number(n.getAttribute('data-v78t')||0);
+      if(open){ n.classList.add('v78-topened'); n.textContent=fullT(at); }
+      else { n.classList.remove('v78-topened'); n.textContent=shortT(at); }
+    }
+  },true);
+
+  /* ---- 2 联系人读写（参考图三槽 / 描述） ---- */
+  function contacts(){ var a=J(localStorage.getItem('airp_chat_contacts_v33')); return Array.isArray(a)?a:null; }
+  function activeId(){ try{ return localStorage.getItem('airp_active_chat_v51')||''; }catch(e){ return ''; } }
+  function patchContact(fn){
+    var cs=contacts(); if(!cs) return null;
+    var id=activeId(), hit=null;
+    for(var i=0;i<cs.length;i++){ if(cs[i]&&String(cs[i].id)===String(id)){ hit=cs[i]; break; } }
+    if(!hit && cs.length) hit=cs[0];
+    if(!hit) return null;
+    fn(hit);
+    try{ localStorage.setItem('airp_chat_contacts_v33', JSON.stringify(cs)); }catch(e){}
+    try{ if(window.__v33&&window.__v33.reload) window.__v33.reload(); }catch(e){}
+    try{ if(window.__v33&&window.__v33.renderList) window.__v33.renderList(); }catch(e){}
+    return hit;
+  }
+
+  /* ---- 3 子页面里的点击：语音两选项 / 参考图槽 / 保存描述 ---- */
+  document.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+
+    var mo=t.closest('[data-v92mode]');
+    if(mo){
+      e.preventDefault(); e.stopPropagation();
+      var mode=mo.getAttribute('data-v92mode');
+      var wrap=mo.parentNode, opts=wrap.querySelectorAll('.v92opt');
+      for(var i=0;i<opts.length;i++) opts[i].classList.remove('on');
+      mo.classList.add('on');
+      var cus=document.getElementById('v92Cus');
+      var inp=document.getElementById('v89Voice');
+      if(cus) cus.style.display=(mode==='cus'?'block':'none');
+      if(mode==='def' && inp) inp.value='';
+      if(mode==='cus' && inp){ try{ inp.focus(); }catch(x){} }
+      return;
+    }
+
+    var sv=t.closest('[data-v92save="refdesc"]');
+    if(sv){
+      e.preventDefault(); e.stopPropagation();
+      var ta=document.getElementById('v92RefDesc');
+      var v=ta?String(ta.value||'').trim():'';
+      var r=patchContact(function(c){ c.refDesc=v; });
+      T(r?'形象描述已保存':'没找到联系人');
+      return;
+    }
+
+    var dl=t.closest('[data-v92del]');
+    if(dl){
+      e.preventDefault(); e.stopPropagation();
+      var n=dl.getAttribute('data-v92del');
+      patchContact(function(c){
+        if(n==='1') c.refImg=''; else c['refImg'+n]='';
+      });
+      try{ window.__v89sub('refimg'); }catch(x){}
+      T('已移除');
+      return;
+    }
+
+    var sl=t.closest('[data-v92slot]');
+    if(sl){
+      e.preventDefault(); e.stopPropagation();
+      if(sl.classList.contains('has')) return;
+      window.__v92slot=sl.getAttribute('data-v92slot')||'1';
+      var f=document.getElementById('v40File');
+      if(f) f.click(); else T('上传入口未就绪');
+      return;
+    }
+  },true);
+
+  /* ---- 4 上传后把图放进对应槽位 ---- */
+  document.addEventListener('change',function(e){
+    var t=e.target;
+    if(!t||!t.id||t.id!=='v40File') return;
+    var slot=window.__v92slot||'1';
+    setTimeout(function(){
+      var cs=contacts(); if(!cs) return;
+      var id=activeId(), c=null;
+      for(var i=0;i<cs.length;i++){ if(cs[i]&&String(cs[i].id)===String(id)){ c=cs[i]; break; } }
+      if(!c&&cs.length) c=cs[0];
+      if(!c) return;
+      var data=String(c.refImg||'');
+      if(!data) return;
+      c['refImg'+(slot==='1'?'':slot)]=data;
+      if(slot!=='1') c.refImg='';
+      try{ localStorage.setItem('airp_chat_contacts_v33', JSON.stringify(cs)); }catch(x){}
+      window.__v92slot=null;
+      try{ window.__v89sub('refimg'); }catch(x){}
+      T('已放入第 '+slot+' 张');
+    },700);
+  },true);
+
+  /* ---- 5 信箱 ---- */
+  document.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    var el=t.closest('[data-open="信箱"]');
+    if(!el) return;
+    e.preventDefault(); e.stopPropagation();
+    if(document.getElementById('v92Mail')) return;
+    var d=document.createElement('div');
+    d.className='v92mail'; d.id='v92Mail';
+    d.innerHTML='<div class="v92mail-h"><button type="button" style="width:46px;height:36px;border:0;background:transparent;color:#07C160;font-size:15px">返回</button><b>信箱</b><span style="width:46px"></span></div>'
+      +'<div class="v92mail-b"><i>✉</i><span>还没有来信</span></div>';
+    document.body.appendChild(d);
+    d.addEventListener('click',function(ev){
+      if(ev.target.closest('.v92mail-h')||ev.target===d){ d.parentNode.removeChild(d); }
+    },false);
+  },true);
+
+  /* ---- 6 版本号 + 打开时报错自查 ---- */
+  function addVer(){
+    try{
+      var more=document.getElementById('page-more');
+      if(!more||document.getElementById('v92Ver')) return;
+      var d=document.createElement('div');
+      d.className='v92ver'; d.id='v92Ver'; d.textContent='当前版本 v92';
+      d.addEventListener('click',function(){
+        var a=(window.__v89err||[]);
+        if(!a.length){ T('v92 · 没有记录到报错'); return; }
+        var last=String(a[a.length-1]);
+        T('v92 · 最近报错：'+last.slice(0,60));
+      },false);
+      more.appendChild(d);
+    }catch(e){}
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',addVer); else addVer();
+  setTimeout(addVer,1200);
+
+  /* ---- 7 聊天 API 没配就直说，不要让窗口一直空等 ---- */
+  function checkApi(){
+    try{
+      var p=J(localStorage.getItem('airp_api_presets_v24'));
+      var chat=(p&&Array.isArray(p.chat))?p.chat:[];
+      var has=false;
+      for(var i=0;i<chat.length;i++){ if(chat[i]&&chat[i].key) has=true; }
+      var old=document.getElementById('v92Api');
+      if(has){ if(old&&old.parentNode) old.parentNode.removeChild(old); return; }
+      if(old) return;
+      var d=document.createElement('div');
+      d.className='v92api'; d.id='v92Api';
+      d.innerHTML='<b>聊天 API 还没配置</b>所以在窗口里发消息不会有回复。到「更多 - 聊天API」里填好地址 / 模型 / 密钥，保存后回来说一句就行。';
+      document.body.appendChild(d);
+      setTimeout(function(){ try{ if(d.parentNode) d.parentNode.removeChild(d); }catch(e){} }, 12000);
+    }catch(e){}
+  }
+  setTimeout(checkApi,1500);
+  document.addEventListener('airp:dbready',function(){ setTimeout(checkApi,600); });
+})();
+</script>
+<script id="v92-music">
+/* v92: 胶囊重做（更精致 + 关闭键），沿用 v91 的完整歌曲播放逻辑 */
+(function(){
+  if(window.__v92m) return; window.__v92m=1;
+  var orig=window.__v85play;
+  if(!orig) return;
+  function T(x){ try{ if(window.toast) toast(x); }catch(e){} }
+  function decorate(){
+    var pill=document.querySelector('.v91pill');
+    if(!pill||pill.getAttribute('data-v92')) return;
+    pill.setAttribute('data-v92','1');
+    pill.classList.add('v92pill');
+    var x=document.createElement('button');
+    x.type='button'; x.className='v92x'; x.textContent='×';
+    x.addEventListener('click',function(ev){
+      ev.preventDefault(); ev.stopPropagation();
+      try{
+        var pp=pill.querySelector('.v91pp');
+        var disc=pill.querySelector('.v91disc');
+        var spinning=disc&&disc.classList.contains('spin');
+        if(spinning&&pp) pp.click();
+      }catch(e){}
+      try{ pill.parentNode.removeChild(pill); }catch(e){}
+      try{ localStorage.setItem('airp_v91cd','0'); }catch(e){}
+      T('已关闭');
+    },false);
+    pill.appendChild(x);
+  }
+  window.__v85play=function(o,f){
+    orig(o,f);
+    setTimeout(decorate,30);
+    setTimeout(decorate,300);
+  };
 })();
 </script>
 </body>
