@@ -5869,7 +5869,7 @@ function renderMsgs(c){
   var h='', lastAt=0, lastWho='';
   c.msgs.forEach(function(m,mi){
     var at=Number(m.at||0);
-    if(!lastAt||at-lastAt>300000){
+    if(lastAt&&at-lastAt>300000){
       h+='<div class="v38-time" data-v78t="'+at+'">'+timeLabel(at)+'</div>';
       lastWho='';
     }
@@ -6964,7 +6964,7 @@ function buildMessages(c){
   var msgs=[];
   var s=sysFor(c);
   if(s)msgs.push({role:'system',content:s});
-  var hist=(c.msgs||[]).slice(-24);
+  var hist=(c.msgs||[]).slice(-16);
   hist.forEach(function(m){
     var txt=String(m.text==null?'':m.text).trim();
     if(!txt)return;
@@ -6980,42 +6980,78 @@ function endpoints(b){
   if(!/\/v\d+$/.test(u))out.push(u+'/v1/chat/completions');
   return out;
 }
-function tryOnce(url,k,msgs){
+function tryOnce(url,k,msgs,onDelta){
   return new Promise(function(resolve,reject){
     var ctl=null,to=null;
-    var opt={method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+k.key},body:JSON.stringify({model:k.model,messages:msgs,temperature:k.temp,stream:false})};
-    try{ctl=new AbortController();opt.signal=ctl.signal;to=setTimeout(function(){try{ctl.abort()}catch(e){}},70000)}catch(e){}
-    fetch(url,opt).then(function(r){
-      if(to)clearTimeout(to);
-      return r.text().then(function(t){return {ok:r.ok,status:r.status,t:t}});
-    }).then(function(o){
-      if(!o.ok){reject({status:o.status});return}
-      var d=null;
-      try{d=JSON.parse(o.t)}catch(e){}
+    var stream=(typeof onDelta==='function');
+    var opt={method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+k.key},
+      body:JSON.stringify({model:k.model,messages:msgs,temperature:k.temp,stream:stream})};
+    try{ctl=new AbortController();opt.signal=ctl.signal;to=setTimeout(function(){try{ctl.abort()}catch(e){}},45000)}catch(e){}
+    function done(){ if(to){ try{clearTimeout(to);}catch(e){} to=null; } }
+    function parsePlain(t){
+      var d=null; try{d=JSON.parse(t)}catch(e){}
       var txt='';
       if(d&&d.choices&&d.choices[0]){
         var m=d.choices[0].message||{};
         txt=String(m.content||'');
         if(!txt&&d.choices[0].text)txt=String(d.choices[0].text);
       }
-      if(!txt&&d&&d.error)reject({status:0,msg:String(d.error.message||d.error)});
-      else resolve(txt.trim());
+      if(!txt&&d&&d.error) throw {status:0,msg:String((d.error&&d.error.message)||d.error)};
+      return txt.trim();
+    }
+    fetch(url,opt).then(function(r){
+      if(!r.ok){ return r.text().then(function(t){ done(); throw {status:r.status}; }); }
+      var ct='';
+      try{ ct=String((r.headers&&r.headers.get&&r.headers.get('content-type'))||''); }catch(e){}
+      if(!stream||ct.indexOf('event-stream')<0){
+        return r.text().then(function(t){ done(); return parsePlain(t); });
+      }
+      var rd=r.body.getReader(), dec=new TextDecoder(), buf='', full='';
+      function pump(){
+        return rd.read().then(function(res){
+          if(res.done){ done(); return full.trim(); }
+          buf+=dec.decode(res.value,{stream:true});
+          var parts=buf.split('\n'); buf=parts.pop()||'';
+          for(var i=0;i<parts.length;i++){
+            var ln=parts[i]; if(ln&&ln.charAt(ln.length-1)==='\r') ln=ln.slice(0,-1);
+            if(!ln||ln.indexOf('data:')!==0) continue;
+            var dj=ln.slice(5).trim();
+            if(!dj||dj==='[DONE]') continue;
+            try{
+              var j=JSON.parse(dj), ch=j&&j.choices&&j.choices[0], add='';
+              if(ch){ var dl=ch.delta||{}; add=String(dl.content||''); if(!add&&ch.text) add=String(ch.text); }
+              if(add){ full+=add; try{ onDelta(full); }catch(e){} }
+            }catch(e){}
+          }
+          return pump();
+        });
+      }
+      return pump();
+    }).then(function(txt){
+      done();
+      if(typeof txt==='string'){ resolve(txt); return; }
+      reject({status:-3,msg:'没有解析到内容'});
     }).catch(function(e){
-      if(to)clearTimeout(to);
-      var s2=String(e&&e.name||'')+' '+String(e&&e.message||'');
-      if(/abort/i.test(s2))reject({status:-1,msg:'超时'});
+      done();
+      if(e&&e.status!==undefined&&e.status!==null&&e.status!==-1&&e.status!==-2){ reject(e); return; }
+      var s2=String((e&&e.name)||'')+' '+String((e&&e.message)||'');
+      if(e&&e.status===-1){ reject({status:-1,msg:'超时（45 秒）'}); return; }
+      if(e&&e.status===-2){ reject({status:-2,msg:String(e.msg||'网络失败，可能被跨域拦截')}); return; }
+      if(/abort/i.test(s2)) reject({status:-1,msg:'超时（45 秒）'});
+      else if(e&&e.msg) reject(e);
       else reject({status:-2,msg:'网络失败，可能被跨域拦截'});
     });
   });
 }
-function fetchAI(k,msgs){
+function fetchAI(k,msgs,onDelta){
   var list=endpoints(k.base);
   if(!list.length)return Promise.reject('接口地址为空');
   function step(i){
     if(i>=list.length)return Promise.reject('接口地址不对（404），检查是否要带 /v1');
-    return tryOnce(list[i],k,msgs).catch(function(err){
+    return tryOnce(list[i],k,msgs,onDelta).catch(function(err){
       var st=(err&&err.status)||0;
       if(st===404&&i+1<list.length)return step(i+1);
+      if((st===400||st===422)&&onDelta) return tryOnce(list[i],k,msgs,null);
       throw err;
     });
   }
@@ -7134,7 +7170,7 @@ function replyOnce(c){
     if(busySet[bk]){reject('这个会话正在接收中');return}
     busySet[bk]=1;
     showTyping(c,true);
-    fetchAI(k,buildMessages(c)).then(function(txt){
+    fetchAI(k,buildMessages(c),function(part){ try{ if(window.__v93part) window.__v93part(c,part); }catch(e){} }).then(function(txt){
       delete busySet[bk];showTyping(c,false);
       if(!txt){try{window.__v65sys(c,'这次对方没有返回内容（空回复），再点一次接收试试');}catch(e){} reject('AI 没返回内容');return}
       resolve(txt);
@@ -9098,15 +9134,17 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
   function buildMsgs(c, mode) {
     var a = A();
     var nm = a ? a.dispName(c) : '对方';
-    var s = sysBase();
+    var base0 = sysBase();
     var per = (c.persona ? ('角色设定补充（作者设定，优先级高于上面的通用要求）：' + c.persona) : '（没有额外设定，按上面的通用要求自然发挥）');
-    s = s.split('{{persona}}').join(per).split('{{char}}').join(nm).split('{{user}}').join('我');
+    var hadPh = base0.indexOf('{{persona}}') >= 0;
+    var s = base0.split('{{persona}}').join(per).split('{{char}}').join(nm).split('{{user}}').join('我');
     var wb = wbText(c);
-    if (wb) s += '\n\n【挂载世界书（作者设定，优先级高）】\n' + wb;
+    if (wb) s = '【世界书 · 硬设定，优先级最高，与人设或通用规则冲突时一律以本段为准】\n' + wb + '\n\n' + s;
+    if (!hadPh && c.persona) s = '【角色设定 · 作者设定，优先级高】\n' + String(c.persona) + '\n\n' + s;
     var mn = Math.max(1, Number(c.minS || 1));
     var mx = Math.max(mn, Number(c.maxS || 3));
     var _rs = !!c.randS;
-    s += '\n\n【本次输出要求】\n0. 始终以角色身份说话：不要出戏，不要解释自己是程序、模型或机器，不要写大段心理分析，不要复述设定。\n1. 一句一个气泡：每句话之间用换行分开，不要把几句塞进同一段。\n2. 这次回 ' + (_rs ? ('随机 ' + mn + ' 到 ' + mx) : (mn + ' 到 ' + mx)) + ' 句（真有小作文要讲的除外）。每句尽量不超过 40 字。\n3. 如果确实要发文件给对方，用这个格式：\n[file name="笔记.txt"]文件全文\n[/file]\n文件名后缀按需要写 .txt / .docx / .html；发送时不要把文件全文再重复说一遍。';
+    s += '\n\n【本次输出要求】\n0. 始终以角色身份说话：不要出戏，不要解释自己是程序、模型或机器，不要写大段心理分析，不要复述设定。\n1. 一句一个气泡：每句话之间用换行分开，不要把几句塞进同一段。\n2. 这次回 ' + (_rs ? '不固定几句，可以一两句，也可以五六句，看当下的情绪和语境，不要每轮都一样长' : (mn + ' 到 ' + mx + ' 句')) + '（真有小作文要讲的除外）。每句尽量不超过 40 字。\n3. 对方发来的歌、文件或图片，你只需要知道它是什么，绝对不要评价、解读或评论这首歌，不写听后感，不分析歌词和情绪。\n4. 如果确实要发文件给对方，用这个格式：\n[file name="笔记.txt"]文件全文\n[/file]\n文件名后缀按需要写 .txt / .docx / .html；发送时不要把文件全文再重复说一遍。';
     if (c.narrator) {
       s += '\n3. 在对话之前先输出一段正好 150 字的旁白（字数硬性要求：正好 150 字，少于 140 字就必须补足，超过 160 字就必须删短），用 <narr></narr> 包住：写环境、动作、气氛或心里那点动静，第三人称，不要写成消息，不要出现引号和冒号对白。\n示例：<narr>窗外的雨没停，她把杯子推到一边，指尖在桌面上轻轻敲了两下，眼睛却没离开屏幕。</narr>\n4. 旁白之后换行输出对话，对话不要加引号、不要加任何标签。';
     }
@@ -10362,7 +10400,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
           var tr = document.createElement('div');
           tr.className = 'v69-tr';
           tr.setAttribute('data-mi', String(i));
-          tr.innerHTML = '<div class="v69-trt"></div><div class="v69-trb"><i></i>由 Uniove 提供翻译支持</div><div class="v89-dlwrap"><button type="button" class="v89-dl">下载翻译</button></div>';
+          tr.innerHTML = '<div class="v69-trt"></div><div class="v69-trb"><i></i>由 Uniove 提供翻译支持</div>';
           var tt = tr.querySelector('.v69-trt'); if (tt) tt.textContent = out;
           col.appendChild(tr);
         } catch (e3) { }
@@ -21024,6 +21062,45 @@ button:active,.v69-mu-p:active,.v56-tab:active,.v24-sw:active{transition:transfo
     setTimeout(decorate,30);
     setTimeout(decorate,300);
   };
+})();
+</script>
+
+<style id="v93-css">
+/* 胶囊不再有减号，点封面缩小成唱片 */
+.v91pill .v91sh{display:none !important}
+/* 生成中的实时预览 */
+.v41-typing.v93stream{font-size:13px;color:#8C8C8C;max-width:210px;word-break:break-all;white-space:normal;line-height:1.45;padding:7px 10px;text-align:left}
+.v41-typing.v93stream i{display:none !important}
+.v41-typing.v93stream em{font-style:normal}
+</style>
+<script id="v93-core">
+(function(){
+  if(window.__v93c) return; window.__v93c=1;
+  /* 生成中把已生成的内容显示在“正在输入”气泡里 */
+  window.__v93part=function(c,txt){
+    try{
+      var t=document.getElementById('v41Typing');
+      if(!t) return;
+      var b=t.querySelector('.v41-typing');
+      if(!b) return;
+      b.classList.add('v93stream');
+      var lines=String(txt||'').split('\n'), last='';
+      for(var i=lines.length-1;i>=0;i--){ if(String(lines[i]).trim()){ last=String(lines[i]).trim(); break; } }
+      if(!last) last=String(txt||'').slice(-40);
+      b.textContent=last.slice(-56);
+    }catch(e){}
+  };
+  /* 点胶囊封面 / 歌名 -> 缩成圆形唱片，再点展开 */
+  document.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    var pill=t.closest('.v91pill'); if(!pill) return;
+    if(t.closest('.v92x')||t.closest('.v91pp')||t.closest('.v91sh')) return;
+    if(!t.closest('.v91disc')&&!t.closest('.v91meta')) return;
+    if(e.preventDefault) e.preventDefault();
+    if(e.stopPropagation) e.stopPropagation();
+    var on=pill.classList.toggle('cd');
+    try{ localStorage.setItem('airp_v91cd',on?'1':'0'); }catch(x){}
+  },true);
 })();
 </script>
 </body>
