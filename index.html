@@ -978,6 +978,95 @@ html.dark-mode .v51-tpop .b button{background:#2c2c2e;color:#e8e8e8}
 </style>
 
 <meta name="uniove-version" content="v95">
+<style id="v52-css">
+/* ===== v52 散记（取代 v50 的五个折叠区） ===== */
+.message-bubble.v52-prose{background:transparent !important;box-shadow:none !important;border:none !important;padding:0 !important}
+
+.v52-sjwrap{width:100%;box-sizing:border-box;padding:0 2px}
+.v52-sj{width:100%;box-sizing:border-box;background:transparent;padding:2px 0;cursor:pointer;margin:2px 0 6px}
+.v52-sj > summary{display:flex;align-items:center;gap:6px;list-style:none;outline:none;white-space:nowrap;
+  color:#000000;font-family:"Songti SC","SimSun","Noto Serif CJK SC",serif;font-size:14px;font-weight:bold;letter-spacing:1px}
+html.dark-mode .v52-sj > summary{color:#e8e8e8}
+.v52-sj > summary::-webkit-details-marker{display:none}
+.v52-sj > summary .tp{flex:0 0 auto}
+.v52-sj > summary .ln{flex:1;min-width:0;height:1px;background:rgba(0,85,255,.22)}
+html.dark-mode .v52-sj > summary .ln{background:rgba(122,167,255,.26)}
+.v52-sjtxt{margin-top:8px;padding:6px 2px 2px;background:transparent;border-top:1px solid rgba(0,85,255,.18);
+  font-family:"Songti SC","SimSun","Noto Serif CJK SC",serif;font-size:14px;color:#333;line-height:1.9;
+  text-align:justify;text-indent:2em;white-space:pre-wrap;word-break:break-word}
+html.dark-mode .v52-sjtxt{color:#d7d7d7;border-top-color:rgba(122,167,255,.2)}
+
+/* 重置散记：右上角小圆按钮 */
+.v52-rst{flex:0 0 auto;width:20px;height:20px;padding:0;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;
+  opacity:.75;border-radius:50%}
+.v52-rst:active{background:rgba(0,85,255,.12);opacity:1}
+.v52-rst svg{width:14px;height:14px;stroke:#0055ff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html.dark-mode .v52-rst svg{stroke:#0055ff}
+.v52-rst.busy svg{animation:v52spin .9s linear infinite}
+@keyframes v52spin{to{transform:rotate(360deg)}}
+
+/* 头像点开的小弹窗 */
+#v50xs .v52-pop{width:100%;max-width:386px;max-height:74vh;overflow-y:auto;box-sizing:border-box;
+  padding:16px 18px 18px;background:#ffffff !important;color:#111 !important;border-radius:22px;
+  box-shadow:0 20px 60px rgba(0,0,0,.34);-webkit-overflow-scrolling:touch}
+html.dark-mode #v50xs .v52-pop{background:#ffffff !important;color:#111 !important}
+#v50xs .v52-head{display:flex;align-items:center;gap:10px;padding-right:30px;position:relative}
+#v50xs .v52-pop .v50-close{position:absolute;top:2px;right:0}
+#v50xs .v52-av{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:0 0 auto;background:#ccc}
+#v50xs .v52-avph{display:grid;place-items:center;font-size:15px;font-weight:600;color:#fff;background:#8a8a8a}
+#v50xs .v52-who b{display:block;font-size:14.5px;font-weight:700;line-height:1.2;color:#111}
+html.dark-mode #v50xs .v52-who b{color:#111}
+#v50xs .v52-who span{display:block;font-size:11px;color:#8a8a8a;margin-top:2px}
+#v50xs .v52-tit{margin-top:14px;display:flex;align-items:center;gap:6px;white-space:nowrap;
+  color:#000000;font-family:"Songti SC","SimSun","Noto Serif CJK SC",serif;font-size:14px;font-weight:bold;letter-spacing:1px}
+html.dark-mode #v50xs .v52-tit{color:#000000}
+#v50xs .v52-tit .ln{flex:1;height:1px;background:rgba(0,85,255,.22)}
+#v50xs .v52-body{margin-top:10px;padding-top:8px;border-top:1px solid rgba(0,85,255,.18);
+  font-family:"Songti SC","SimSun","Noto Serif CJK SC",serif;font-size:14.5px;line-height:1.95;color:#333;
+  text-align:justify;text-indent:2em;white-space:pre-wrap;word-break:break-word;max-height:52vh;overflow-y:auto}
+html.dark-mode #v50xs .v52-body{color:#333;border-top-color:rgba(0,85,255,.18)}
+#v50xs .v52-empty{font-size:13px;color:#8a8a8a;line-height:1.7;padding:8px 0}
+#v50xs .v52-foot{display:flex;justify-content:flex-end;margin-top:12px}
+#v50xs .v52-again{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid rgba(0,85,255,.3);
+  background:rgba(0,85,255,.07);color:#0055ff;font-size:12.5px;cursor:pointer}
+#v50xs .v52-again svg{width:13px;height:13px;stroke:#0055ff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html.dark-mode #v50xs .v52-again{color:#0055ff;border-color:rgba(0,85,255,.3);background:rgba(0,85,255,.07)}
+html.dark-mode #v50xs .v52-again svg{stroke:#0055ff}
+
+/* 数据找回按钮 */
+.v38-menu [data-v52="restore"]{color:#e6a23c}
+
+
+/* ===== v53 对白 · 左右 ===== */
+#v50xs .v52-db{margin-top:14px;padding-top:10px;border-top:1px solid rgba(0,85,255,.18)}
+#v50xs .v52-dbt{font-family:"Songti SC","SimSun","Noto Serif CJK SC",serif;font-size:13.5px;font-weight:bold;
+  color:#000000;letter-spacing:1px;white-space:nowrap}
+html.dark-mode #v50xs .v52-dbt{color:#000000}
+#v50xs .v52-dblist{margin-top:9px;display:flex;flex-direction:column;gap:7px}
+#v50xs .v52-dblist p{margin:0;max-width:88%;box-sizing:border-box;padding:7px 11px;border-radius:13px;
+  font-family:"Songti SC","SimSun","Noto Serif CJK SC",serif;font-size:13.8px;line-height:1.85;color:#2f2f2f;
+  text-align:justify;word-break:break-word}
+#v50xs .v52-dblist p.L{align-self:flex-start;background:#f1f3f7}
+#v50xs .v52-dblist p.R{align-self:flex-end;background:#eaf1ff;text-align:right}
+html.dark-mode #v50xs .v52-dblist p.L{background:#f1f3f7;color:#2f2f2f}
+html.dark-mode #v50xs .v52-dblist p.R{background:#eaf1ff;color:#2f2f2f}
+
+/* ===== v53 引用条独立在气泡外面 ===== */
+.v53-qwrap{display:flex;box-sizing:border-box;width:100%;padding:0 12px;margin:3px 0 1px}
+.v53-qwrap.sent{justify-content:flex-end}
+.v53-qwrap.received{justify-content:flex-start;padding-left:50px}
+.v53-qwrap .v46-quote{max-width:78%;width:auto;display:inline-block;box-sizing:border-box;
+  margin:0 !important;padding:5px 10px !important;border:0 !important;border-radius:10px !important;
+  background:rgba(0,0,0,.065) !important;box-shadow:none !important;
+  font-size:12.5px !important;line-height:1.55 !important;color:#6b6b6b !important;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+html.dark-mode .v53-qwrap .v46-quote{background:rgba(255,255,255,.11) !important;color:#b9b9b9 !important}
+
+/* v53：引用只在气泡外的独立条里出现，气泡内外任何残留引用一律隐藏 */
+#v38Msgs .message-container > .v46-quote,
+#v38Msgs .message-container .message-bubble .v46-quote,
+#v38Msgs .message-container .message-bubble > .v46-quote { display: none !important; }
+</style>
 <style id="v55-css">
 /* ===== v55 样式 ===== */
 
@@ -1113,6 +1202,19 @@ html.dark-mode #v56view .v56-name{color:#eceef2}
 }
 html.dark-mode #v50xs .v52-pop .v52-dblist p{color:#2f2f2f}
 
+</style>
+
+<style id="v96-css">
+#v50xs .v52-av, .v52-sjwrap .v52-av{width:28px !important;height:28px !important;border-radius:7px !important;object-fit:cover !important}
+#v50xs .v52-av img, .v52-sjwrap .v52-av img{width:28px !important;height:28px !important;border-radius:7px !important;object-fit:cover !important}
+#v89Sub .v89f-list{max-height:56vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.v96vo{display:flex;flex-direction:column;gap:0;margin-top:6px;background:#fff;border-radius:12px;overflow:hidden;max-height:56vh;overflow-y:auto}
+html.dark-mode .v96vo{background:#2C2C2C}
+.v96vo-item{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:50px;padding:0 14px;font-size:14.5px;color:#111;border-bottom:1px solid #F2F2F2;cursor:pointer}
+html.dark-mode .v96vo-item{color:#E8E8E8;border-bottom-color:#333}
+.v96vo-item:last-child{border-bottom:0}
+.v96vo-item.on{color:#07C160;font-weight:600}
+.v96vo-item .s{font-size:11.5px;color:#9a9a9a;max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 </head>
 <body><script id="v89-early">
@@ -8164,7 +8266,7 @@ html.dark-mode .v65mm-i{background:#2c2f36;border-color:rgba(255,255,255,.1);col
       text:t,
       stream:false,
       voice_setting:{ voice_id: voice||c.voice||'male-qn-qingse', speed:1, vol:1, pitch:0 },
-      language_boost: v89boost(t),
+      language_boost: (window.__v96boost?window.__v96boost(t,c):v89boost(t)),
       audio_setting:{ sample_rate:32000, bitrate:128000, format:'mp3', channel:1 },
       output_format:'hex'
     };
@@ -8242,7 +8344,8 @@ html.dark-mode .v65mm-i{background:#2c2f36;border-color:rgba(255,255,255,.1);col
       +'<div class="v65mm-r"><span class="v65mm-k">API Key</span><div class="v76-eye-wrap"><input class="v65mm-i" type="password" id="v65mmKey" placeholder="Bearer 后的那串" value="'+(c.key||'')+'"><button type="button" class="v76-eye" data-eye="v65mmKey">\u770b</button></div></div>'
       +'<div class="v65mm-r"><span class="v65mm-k">GroupId</span><div class="v76-eye-wrap"><input class="v65mm-i" type="password" id="v65mmGid" placeholder="可留空" value="'+(c.gid||'')+'"><button type="button" class="v76-eye" data-eye="v65mmGid">\u770b</button></div></div>'
       +'<div class="v65mm-r"><span class="v65mm-k">模型</span><select class="v65mm-i" id="v65mmModel">'+v76ModelOpts(c.model||'speech-2.8-hd')+'</select></div>'
-      +'<div class="v65mm-r"><span class="v65mm-k">默认音色</span><select class="v65mm-i" id="v65mmVoice">'+v76VoiceOpts(c.voice||'male-qn-qingse')+'</select></div>'
+      +'<div class="v65mm-r"><span class="v65mm-k">音色</span><select class="v65mm-i" id="v65mmVoice" style="display:none">'+v76VoiceOpts(c.voice||'male-qn-qingse')+'</select></div>'
+       +'<div class="v96vo" id="v96VoWrap65"><div style="padding:12px 14px;font-size:12.5px;color:#9a9a9a">正在加载音色…</div></div>'
       +'<button type="button" class="v65mm-b" id="v65mmTry">\u8bd5\u542c\u4e00\u53e5</button>'
       +'<button type="button" class="v65mm-b" id="v65mmSave">\u4fdd\u5b58</button>'
       +'<div class="v65mm-hint">\u53ea\u6709\u8bed\u97f3\u6c14\u6ce1\u624d\u5e26\u64ad\u653e\u6761\uff0c\u6587\u5b57\u6c14\u6ce1\u4e0d\u518d\u51fa\u73b0\u5587\u53ed\u6309\u952e\u3002\u8bed\u97f3\u53ea\u8bfb\u5f53\u524d\u4eba\u8bbe\u7684\u8f93\u51fa\u6587\u5b57\uff0c\u4e0d\u9884\u8bfb\u7ffb\u8bd1\u3002</div>'
@@ -8325,6 +8428,153 @@ html.dark-mode .v65-narr{color:#8e96a3}
 })();
 </script>
 
+
+
+<script id="v96-core">
+(function(){
+  var M={'English':'英语','日本語':'日语','한국어':'韩语','Français':'法语','Deutsch':'德语','Español':'西班牙语',
+    'Русский':'俄语','Português':'葡萄牙语','Italiano':'意大利语','ไทย':'泰语','Tiếng Việt':'越南语',
+    'Vietnamese':'越南语','Indonesian':'印尼语','Malay':'马来语','Turkish':'土耳其语','Hindi':'印地语',
+    'Dutch':'荷兰语','Polish':'波兰语','Ukrainian':'乌克兰语','Arabic':'阿拉伯语','Thai':'泰语',
+    'Japanese':'日语','Korean':'韩语','French':'法语','German':'德语','Spanish':'西班牙语','Russian':'俄语',
+    'Portuguese':'葡萄牙语','Italian':'意大利语'};
+  var ZH={'默认（不限制）':1,'简体中文':1,'繁体中文':1,'粤语':1,'普通话':1,'英语':1,'日语':1,'韩语':1,'法语':1,'德语':1,
+    '西班牙语':1,'俄语':1,'葡萄牙语':1,'意大利语':1,'阿拉伯语':1,'泰语':1,'越南语':1,'印尼语':1,'马来语':1,
+    '土耳其语':1,'印地语':1,'荷兰语':1,'波兰语':1,'乌克兰语':1};
+  window.__v96langZh=function(v){
+    v=String(v==null?'':v).trim();
+    if(!v) return '';
+    if(ZH[v]) return v;
+    return M[v]||v;
+  };
+  var BOOST={'粤语':'Chinese,Yue','英语':'English','日语':'Japanese','韩语':'Korean','法语':'French','德语':'German',
+    '西班牙语':'Spanish','葡萄牙语':'Portuguese','意大利语':'Italian','俄语':'Russian','阿拉伯语':'Arabic',
+    '泰语':'Thai','越南语':'Vietnamese','印尼语':'Indonesian','马来语':'Malay','土耳其语':'Turkish',
+    '印地语':'Hindi','荷兰语':'Dutch','波兰语':'Polish','乌克兰语':'Ukrainian',
+    '简体中文':'Chinese','繁体中文':'Chinese','普通话':'Chinese'};
+  window.__v96boost=function(t,c){
+    var lang=window.__v96langZh(c&&c.lang||'');
+    if(BOOST[lang]) return BOOST[lang];
+    return 'auto';
+  };
+  /* 清理内存保护关键备份 */
+  var PROTECT=/airp_api_presets_v91_bak|airp_img_prompts_v91_bak|airp_api_presets_v81_bak|airp_img_prompts_v89_bak|airp_api_presets|airp_img_prompts/i;
+  window.__v96cleanMem=function(){
+    var freed=0,i,k;
+    try{
+      for(i=localStorage.length-1;i>=0;i--){
+        k=localStorage.key(i);
+        if(!k) continue;
+        if(PROTECT.test(k)) continue;
+        if(/^airp_(api|img|c|contact|msg|list|set)/i.test(k)) continue;
+        if(/bak|backup|_tmp|^tmp_|cache|legacy/i.test(k)){
+          var v=localStorage.getItem(k)||''; freed+=(k.length+v.length)*2; localStorage.removeItem(k);
+        }
+      }
+    }catch(e){}
+    try{ window.__v89err=[]; }catch(e){}
+    ['#v94Typing','#v41Typing','.v89-errbar','.v92x','.v90mini','.v90ball','.v87mini','.v87ball'].forEach(function(sel){
+      document.querySelectorAll(sel).forEach(function(el){ try{el.remove();}catch(e){} });
+    });
+    return freed;
+  };
+})();
+</script>
+
+
+<script id="v96-vo">
+(function(){
+  function fill65(){
+    var wrap=document.getElementById('v96VoWrap65');
+    var sel=document.getElementById('v65mmVoice');
+    if(!wrap||!sel) return;
+    if(wrap.getAttribute('data-built')==='1' && wrap.getAttribute('data-cur')===sel.value) return;
+    var cur=sel.value||'';
+    var html='';
+    for(var i=0;i<sel.options.length;i++){
+      var o=sel.options[i];
+      html+='<div class="v96vo-item'+(o.value===cur?' on':'')+'" data-v96vo="'+o.value+'"><span class="t">'+o.textContent+'</span><span class="s">'+o.value+'</span></div>';
+    }
+    wrap.innerHTML=html;
+    wrap.setAttribute('data-built','1');
+    wrap.setAttribute('data-cur',cur);
+  }
+  document.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    var it=t.closest('[data-v96vo]');
+    if(!it) return;
+    var wrap=it.parentNode;
+    if(!wrap||wrap.id!=='v96VoWrap65') return;
+    e.preventDefault(); e.stopPropagation();
+    var v=it.getAttribute('data-v96vo')||'';
+    var sel=document.getElementById('v65mmVoice');
+    if(sel){ sel.value=v; }
+    wrap.querySelectorAll('.v96vo-item').forEach(function(el){ el.classList.toggle('on', el===it); });
+    wrap.setAttribute('data-cur',v);
+    try{ if(window.toast) window.toast('已选音色：'+(it.querySelector('.t')?it.querySelector('.t').textContent:v)); }catch(er){}
+  },false);
+  setInterval(function(){ try{ fill65(); }catch(e){} }, 700);
+  window.__v96fill65=fill65;
+})();
+</script>
+
+
+<script id="v96-volist">
+(function(){
+  var VO=[
+  ['male-qn-qingse','青涩男年'],['male-qn-jingying','精英男年'],['male-qn-badao','霸道男年'],
+  ['male-qn-daxuesheng','青年大学生'],['female-shaonv','少女'],['female-yujie','御姐'],
+  ['female-chengshu','成熟女性'],['female-tianmei','甜美女性'],['presenter_male','男性主持人'],
+  ['presenter_female','女性主持人'],['audiobook_male_1','男有声书 1'],['audiobook_male_2','男有声书 2'],
+  ['audiobook_female_1','女有声书 1'],['audiobook_female_2','女有声书 2'],['clever_boy','聪明男童'],
+  ['cute_boy','可爱男童'],['lovely_girl','萌萌女童'],['cartoon_pig','卡通猪小琪'],
+  ['bingjiao_didi','病娇弟弟'],['junlang_nanyou','俊朗男友'],['chunzhen_xuedi','纯真学弟'],
+  ['lengdan_xiongzhang','冷淡学长'],['badao_shaoye','霸道少爷'],['tianxin_xiaoling','甜心小玲'],
+  ['qiaopi_mengmei','俏皮萌妹'],['wumei_yujie','妩媚御姐'],['diadia_xuemei','嗒嗒学妹'],
+  ['danya_xuejie','淡雅学姐'],['Cantonese_ProfessionalHost（F）','粤语专业女主持'],
+  ['Cantonese_ProfessionalHost（M）','粤语专业男主持'],['ProfessionalHost（F）','专业女主持'],
+  ['ProfessionalHost（M）','专业男主持'],['Santa_Claus','圣诞老人'],['Grinch','格林奇'],
+  ['Rudolph','鲁道夫'],['Arnold','阿诺德'],['Charming_Santa','魅力圣诞老人'],
+  ['Charming_Lady','魅力女士'],['Sweet_Girl','甜美女孩'],['Cute_Elf','可爱精灵'],
+  ['Attractive_Girl','迷人女孩'],['Serene_Woman','沉静女士']
+  ];
+  window.__v96VO=VO;
+  function render(host, cur, onPick){
+    var html='';
+    for(var i=0;i<VO.length;i++){
+      html+='<div class="v96vo-item'+(VO[i][0]===cur?' on':'')+'" data-v96mm="'+VO[i][0]+'"><span class="t">'+VO[i][1]+'</span><span class="s">'+VO[i][0]+'</span></div>';
+    }
+    host.innerHTML=html;
+    host.setAttribute('data-cur',cur||'');
+  }
+  function fillMM(){
+    var host=document.getElementById('v96VoWrapMM');
+    var inp=document.getElementById('v89Voice');
+    if(!host||!inp) return;
+    var cur=(inp.value||'').trim();
+    if(host.getAttribute('data-built')==='1' && host.getAttribute('data-cur')===cur) return;
+    render(host, cur);
+    host.setAttribute('data-built','1');
+  }
+  document.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    var it=t.closest('[data-v96mm]');
+    if(!it) return;
+    e.preventDefault(); e.stopPropagation();
+    var v=it.getAttribute('data-v96mm')||'';
+    var inp=document.getElementById('v89Voice');
+    if(inp) inp.value=v;
+    var host=document.getElementById('v96VoWrapMM');
+    if(host){
+      host.querySelectorAll('.v96vo-item').forEach(function(el){ el.classList.toggle('on', el===it); });
+      host.setAttribute('data-cur',v);
+    }
+    var btn=document.querySelector('[data-v89s="saveVoice"]');
+    if(btn) btn.click();
+  },false);
+  setInterval(function(){ try{ fillMM(); }catch(e){} }, 700);
+})();
+</script>
 
 </body>
 </html>
@@ -9838,8 +10088,14 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
       e.preventDefault();
       var _fr = 0;
       try { _fr = (window.__v95cleanMem ? window.__v95cleanMem() : 0); } catch (err) { }
-      closeSheet();
-      setTimeout(function () { try { openStorageInfo(); } catch (err) { } }, 220);
+      try {
+        var _sh = $id('v44Sheet');
+        if (_sh) {
+          var _st = _sh.scrollTop || 0;
+          _sh.innerHTML = '<h3>存储占用</h3>' + storageInfo() + '<div class="v44-btns"><button data-v44="cleanMem" class="primary">清理多余内存</button></div>';
+          _sh.scrollTop = _st;
+        }
+      } catch (err2) { }
       toast(_fr > 0 ? ('已清理 ' + Math.round(_fr / 1024) + ' KB 多余内存') : '已清理多余内存');
       return;
     }
@@ -10015,7 +10271,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
     }, true);
   }
   function openStorageInfo() {
-    sheet('存储占用', storageInfo() + '<div class="v44-btns"><button data-v44="cleanMem" class="primary">清理多余内存</button><button data-v44="openClean">压缩图片</button></div>');
+    sheet('存储占用', storageInfo() + '<div class="v44-btns"><button data-v44="cleanMem" class="primary">清理多余内存</button></div>');
   }
   function storageInfo() {
     var d = window.__v44db || {};
@@ -19789,14 +20045,16 @@ html.dark-mode .v89f-btn.ghost{background:#2C2C2C;color:#E8E8E8;border-color:#3a
   }
   function openLines(c){
     var mn=Math.max(1,Number(c.minS||1)), mx=Math.max(mn,Number(c.maxS||3));
-    dlg('\u53e5\u6570\u7ba1\u7406',
-      '<div class="v89-row"><span>\u6700\u5c11\u53e5\u6570</span><input id="v89Mn" type="number" min="1" max="12" value="'+mn+'"></div>'
-      +'<div class="v89-row"><span>\u6700\u591a\u53e5\u6570</span><input id="v89Mx" type="number" min="1" max="12" value="'+mx+'"></div>'
+    dlg(c.randS?'\u53e5\u6570\u7ba1\u7406\uff08\u968f\u673a\uff09':'\u53e5\u6570\u7ba1\u7406',
+      '<div class="v89-row v96mn"'+(c.randS?' style="display:none"':'')+'><span>\u6700\u5c11\u53e5\u6570</span><input id="v89Mn" type="number" min="1" max="12" value="'+mn+'"></div>'
+      +'<div class="v89-row v96mx"'+(c.randS?' style="display:none"':'')+'><span>\u6700\u591a\u53e5\u6570</span><input id="v89Mx" type="number" min="1" max="12" value="'+mx+'"></div>'
       +'<div class="v89-row"><span>\u968f\u673a\u53e5\u6570</span><span class="v89-sw'+(c.randS?' on':'')+'" id="v89Rand"></span></div>'
       +'<div class="v89-btns"><button class="v89-cancel" id="v89LinesCancel">\u53d6\u6d88</button><button class="v89-ok" id="v89LinesSave">\u4fdd\u5b58</button></div>',
       function(m){
         var sw=m.querySelector('#v89Rand'), on=!!c.randS;
-        sw.addEventListener('click',function(){ on=!on; sw.classList.toggle('on',on); },false);
+        sw.addEventListener('click',function(){ on=!on; sw.classList.toggle('on',on);
+          try{ m.querySelectorAll('.v96mn,.v96mx').forEach(function(r){ r.style.display = on?'none':''; }); }catch(er){}
+        },false);
         m.querySelector('#v89LinesCancel').addEventListener('click',function(){ closeModal(); },false);
         m.querySelector('#v89LinesSave').addEventListener('click',function(){
           var a=Math.max(1,Math.min(12,Number((m.querySelector('#v89Mn')||{}).value||1)));
@@ -19919,7 +20177,7 @@ html.dark-mode .v89f-btn.ghost{background:#2C2C2C;color:#E8E8E8;border-color:#3a
   function save(){ try{ var a=A(); if(a&&a.save) a.save(); }catch(e){} }
   function toast2(t){ try{ if(window.toast) toast(t); }catch(e){} }
   function J(k,d){ try{ var v=JSON.parse(localStorage.getItem(k)||'null'); return v==null?d:v; }catch(e){ return d; } }
-  var LANGS=[['','默认（不限制）'],['简体中文','简体中文'],['繁体中文','繁体中文'],['粤语','粤语'],['English','English'],['日本語','日本語'],['한국어','한국어'],['Français','Français'],['Deutsch','Deutsch'],['Español','Español'],['Русский','Русский'],['Português','Português'],['Italiano','Italiano'],['ไทย','ไทย'],['Tiếng Việt','Tiếng Việt']];
+  var LANGS=[['','默认（不限制）'],['简体中文','简体中文'],['繁体中文','繁体中文'],['粤语','粤语'],['英语','英语'],['日语','日语'],['韩语','韩语'],['法语','法语'],['德语','德语'],['西班牙语','西班牙语'],['俄语','俄语'],['葡萄牙语','葡萄牙语'],['意大利语','意大利语'],['阿拉伯语','阿拉伯语'],['泰语','泰语'],['越南语','越南语'],['印尼语','印尼语'],['马来语','马来语'],['土耳其语','土耳其语'],['印地语','印地语'],['荷兰语','荷兰语'],['波兰语','波兰语'],['乌克兰语','乌克兰语']];
   var VOICES=[['male-qn-qingse','青涩青年'],['female-shaonv','少女'],['female-yujie','御姐'],['female-chengshu','成熟女声'],['male-qn-jingying','精英青年'],['male-qn-badao','霸道青年'],['presenter_male','男主持'],['presenter_female','女主持'],['Cantonese_ProfessionalHost（F）','粤语女声'],['Cantonese_ProfessionalHost（M）','粤语男声']];
   function page(){
     var p=$('v89Sub');
@@ -19967,15 +20225,14 @@ html.dark-mode .v89f-btn.ghost{background:#2C2C2C;color:#E8E8E8;border-color:#3a
       var isCus=!!now;
       h=head('Minimax 语音')
         +'<div class="v40-body v92full"><div class="v89f v92pane">'
-        +'<div class="v92opt'+(isCus?'':' on')+'" data-v92mode="def"><span class="t">默认音色</span><span class="s">不指定，用系统默认</span></div>'
-        +'<div class="v92opt'+(isCus?' on':'')+'" data-v92mode="cus"><span class="t">自定义语音 ID</span><span class="s">填入 voice_id</span></div>'
-        +'<div id="v92Cus" style="display:'+(isCus?'block':'none')+'"><input class="v89f-in" id="v89Voice" placeholder="填入该角色的 voice_id" value="'+esc(now)+'"></div>'
-        +'<div class="v89f-tip">粤语、外语会按句子自动选语言，不会用普通话口音念。</div>'
+        +'<div id="v92Cus" style="display:none"><input class="v89f-in" id="v89Voice" placeholder="填入该角色的 voice_id" value="'+esc(now)+'"></div>'
+        +'<div class="v89f-tip">下面列表里点一个就是这个角色的发音人。</div>'
+        +'<div class="v96vo" id="v96VoWrapMM"></div>'
         +'<button class="v89f-btn" data-v89s="saveVoice">保存</button>'
         +'<button class="v89f-btn ghost" data-v89s="tryVoice">试听一句</button>'
         +'</div></div>';
     }else if(key==='lang'){
-      var curL=String(c.lang||'');
+      var curL=String(window.__v96langZh(c.lang||''));
       var lr=LANGS.map(function(L){
         return '<div class="v89f-item'+(curL===L[0]?' on':'')+'" data-v89s="pickLang" data-val="'+esc(L[0])+'"><span class="t">'+esc(L[1])+'</span></div>';
       }).join('');
@@ -20093,6 +20350,7 @@ html.dark-mode .v89f-btn.ghost{background:#2C2C2C;color:#E8E8E8;border-color:#3a
       e.preventDefault(); e.stopPropagation();
       var v=b.getAttribute('data-val')||'';
       var inp=$('v89Voice'); if(inp) inp.value=v;
+      try{ c.mmVoice=String(v||''); save(); sync('mmVoice', c.mmVoice); }catch(er){}
       var items=b.parentNode.querySelectorAll('.v89f-item');
       for(var i2=0;i2<items.length;i2++) items[i2].classList.remove('on');
       b.classList.add('on');
@@ -20109,7 +20367,7 @@ html.dark-mode .v89f-btn.ghost{background:#2C2C2C;color:#E8E8E8;border-color:#3a
       e.preventDefault(); e.stopPropagation();
       var iv2=$('v89Voice');
       var vid=String((iv2&&iv2.value)||c.mmVoice||'').trim();
-      var yue=String(c.lang||'')==='粤语';
+      var yue=String(window.__v96langZh(c.lang||''))==='粤语';
       var sample= yue ? '你好，我係小燃，今日得闲同你聊兩句。' : '你好，我是'+((A()&&A().dispName)?A().dispName(c):'我')+'，这是现在的音色。';
       if(window.__v65speak) window.__v65speak(sample, vid, b); else toast2('语音未就绪');
       return;
@@ -20125,10 +20383,10 @@ html.dark-mode .v89f-btn.ghost{background:#2C2C2C;color:#E8E8E8;border-color:#3a
     }
     if(k==='saveLang'){
       e.preventDefault(); e.stopPropagation();
-      c.lang=String(window.__v89langPick==null?(c.lang||''):window.__v89langPick);
+      c.lang=String(window.__v89langPick==null?(window.__v96langZh(c.lang||'')):window.__v89langPick);
       window.__v89langPick=null;
       save();
-      try{ var em2=document.querySelector('#v40Detail [data-v45="lang"] .v40-right em'); if(em2) em2.textContent=c.lang||'默认'; }catch(x){}
+      try{ var em2=document.querySelector('#v40Detail [data-v45="lang"] .v40-right em'); if(em2) em2.textContent=window.__v96langZh(c.lang)||'默认'; }catch(x){}
       toast2('对方输出语言已保存'); back(); return;
     }
     if(k==='toggleWb'){
