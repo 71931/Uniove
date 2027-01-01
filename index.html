@@ -2471,6 +2471,7 @@ function buildPages(){
     +'<div class="v24-head"><button class="v24-back" data-v24="back" data-page="page-more" data-title="更多">'+backSvg()+'<span>聊天预设API</span></button>'
     +'<button class="v24-add" data-v24="create" data-kind="chat" aria-label="新建聊天预设">'+plusSvg()+'</button></div>'
     +'<div class="v24-tip">点击「编辑」修改预设，点击「切换」设为当前使用</div>'
+    +'<button class="v24-create" data-v100="testapi" style="margin:0 0 10px">测试当前连接</button>'
     +'<div class="v24-list" id="v24ChatList"></div>'
     +'</div></section>';
   h+='<section class="page" id="page-imgapi"><div class="v24-paper">'
@@ -6986,13 +6987,21 @@ function presetCfg(){
     var p=null,i;
     if(want){for(i=0;i<arr.length;i++){if(arr[i]&&arr[i].id===want){p=arr[i];break}}}
     if(!p){for(i=0;i<arr.length;i++){if(arr[i]&&arr[i].active){p=arr[i];break}}}
-    if(!p){for(i=0;i<arr.length;i++){if(arr[i]&&arr[i].model&&arr[i].model.id){p=arr[i];break}}}
     if(!p)p=arr[0];
     if(!p)return null;
-    var mid=(p.model&&p.model.id)||'';
-    if(!mid&&Array.isArray(p.models)&&p.models[0])mid=p.models[0].id||'';
-    if(!p.url||!p.key||!mid)return null;
-    return {base:String(p.url),key:String(p.key),model:String(mid),temp:0.9,src:'preset',label:String(p.name||mid)};
+    var mid='';
+    if(typeof p.model==='string')mid=p.model;
+    else if(p.model&&p.model.id)mid=String(p.model.id);
+    if(!mid&&typeof p.modelId==='string')mid=p.modelId;
+    if(!mid&&Array.isArray(p.models)&&p.models.length){var m0=p.models[0]||{};mid=String(m0.id||m0.name||'')}
+    mid=String(mid||'').trim();
+    var label=String(p.name||(p.model&&p.model.name)||mid||'未命名预设');
+    var miss='';
+    if(!p.url)miss='接口地址';
+    else if(!p.key)miss='API Key';
+    else if(!mid)miss='模型名';
+    if(miss)return {bad:true,label:label,missing:miss,base:String(p.url||''),key:String(p.key||''),model:'',temp:0.9,src:'preset'};
+    return {base:String(p.url),key:String(p.key),model:mid,temp:0.9,src:'preset',label:label};
   }catch(e){return null}
 }
 function cfg(){
@@ -7355,6 +7364,10 @@ function replyOnce(c){
     if(!c){reject('没有会话');return}
     if(c.blocked){reject('对方在黑名单里');return}
     var k=cfg();
+    if(k&&k.bad){
+      reject('预设「'+k.label+'」缺'+k.missing+'，去「更多 → 聊天 API」补上再试');
+      return;
+    }
     if(!k.base||!k.key||!k.model){
       if(!warned){warned=true;toast('还没配置聊天 API：更多 → 聊天 API')}
       reject('未配置 API');return;
@@ -8808,6 +8821,58 @@ html.dark-mode .v97wb .t i{color:#9A9DA3}
   if(box && window.MutationObserver){
     try{ new MutationObserver(function(){ stripCur(); dots(); }).observe(box,{childList:true,subtree:false}); }catch(e){}
   }
+})();
+</script>
+
+<script id="v100-js">
+(function(){
+  if(window.__v100) return; window.__v100=1;
+  function curCfg(){
+    try{ if(typeof window.cfg==='function') return window.cfg(); }catch(e){}
+    return null;
+  }
+  function run(){
+    var k=curCfg();
+    if(!k){ alert('读不到聊天配置'); return; }
+    if(k.bad){ alert('当前预设「'+k.label+'」缺'+k.missing+'，请点「编辑」补上'); return; }
+    if(!k.base||!k.key||!k.model){ alert('还没有可用的聊天配置：先在「更多 → 聊天 API」新建预设并点「切换并锁定」'); return; }
+    var head='当前使用：'+(k.label||k.model)+'\n地址：'+k.base+'\n模型：'+k.model+'\n\n正在测试…';
+    alert(head);
+    var url=k.base.replace(/\/+$/,'');
+    if(!/\/chat\/completions$/.test(url)) url=url+'/chat/completions';
+    var ctl=null,to=null,opt={method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+k.key},
+      body:JSON.stringify({model:k.model,messages:[{role:'user',content:'你好'}],stream:false})};
+    try{ ctl=new AbortController(); opt.signal=ctl.signal; to=setTimeout(function(){try{ctl.abort()}catch(e){}},40000); }catch(e){}
+    fetch(url,opt).then(function(r){
+      return r.text().then(function(t){ return {ok:r.ok,status:r.status,t:t}; });
+    }).then(function(o){
+      if(to){try{clearTimeout(to)}catch(e){}}
+      if(!o.ok){
+        var why='';
+        try{ var d=JSON.parse(o.t); why=String((d.error&&(d.error.message||d.error.type))||d.error||d.message||''); }catch(e){ why=String(o.t||'').slice(0,160); }
+        alert('连接失败（HTTP '+o.status+'）\n\n服务端原话：\n'+(why||'（没有返回说明）'));
+        return;
+      }
+      var txt='';
+      try{ var j=JSON.parse(o.t);
+        if(j.choices&&j.choices[0]){ var m=j.choices[0].message||{}; txt=String(m.content||j.choices[0].text||''); }
+      }catch(e){}
+      alert(txt?('连接正常，模型有回话：\n\n'+txt.slice(0,80)):('请求通了（HTTP 200），但返回里没有文字。\n返回片段：\n'+String(o.t||'').slice(0,160)));
+    })['catch'](function(e){
+      if(to){try{clearTimeout(to)}catch(e2){}}
+      var m=String((e&&e.name)||'')+' '+String((e&&e.message)||'');
+      if(/abort/i.test(m)) alert('连接失败：40 秒没响应（可能地址不对、被跨域拦截，或这个模型特别慢）');
+      else alert('连接失败：'+m+'\n多半是接口地址写错或被跨域拦截');
+    });
+  }
+  document.addEventListener('click',function(e){
+    var t=e.target;
+    if(!t||!t.closest) return;
+    var b=t.closest('[data-v100="testapi"]');
+    if(!b) return;
+    e.preventDefault(); e.stopPropagation();
+    try{ run(); }catch(err){ alert('测试出错：'+err); }
+  },true);
 })();
 </script>
 
