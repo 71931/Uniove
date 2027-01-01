@@ -3664,7 +3664,7 @@ function listHTML(){
     var h='';
     d.ind.forEach(function(w){
       var rc=refCols(sc,w.id).length;
-      h+='<button class="v24-card w26-card" data-v26="open" data-id="'+esc(w.id)+'">'
+      h+='<button class="v24-card w26-card" data-v26="view" data-id="'+esc(w.id)+'">'
         +'<span class="v24-card-name"><span class="v24-nm">'+esc(w.name||'未命名世界书')+'</span><span class="v24-cv">›</span></span>'
         +'<span class="v24-line"><b>触发</b><span>'+esc(trigText(w.trigger))+(w.trigger==='keyword'&&w.kw.length?(' · '+esc(w.kw.join('、'))):'')+'</span></span>'
         +'<span class="v24-line"><b>注入</b><span>'+esc(posText(w))+'</span></span>'
@@ -3679,7 +3679,7 @@ function listHTML(){
   var h2='';
   d.col.forEach(function(c){
     var names=c.members.map(function(id){var w=findEntry(sc,id);return w?(w.name||'未命名世界书'):''}).filter(Boolean);
-    h2+='<button class="v24-card w26-card" data-v26="opencol" data-id="'+esc(c.id)+'">'
+    h2+='<button class="v24-card w26-card" data-v26="viewcol" data-id="'+esc(c.id)+'">'
       +'<span class="v24-card-name"><span class="v24-nm">'+esc(c.name||'未命名合集')+'</span>'
       +'<span class="w26-chip'+(c.enabled?'':' off')+'">'+(c.enabled?'已启用':'已停用')+'</span><span class="v24-cv">›</span></span>'
       +'<span class="v24-line"><b>引用</b><span>'+c.members.length+' 本世界书（只引用不复制正文）</span></span>'
@@ -3748,8 +3748,7 @@ function entryHTML(d){
   }
   pb+=condBlock(d,isL?'与作用域绑定叠加生效，取交集':'角色 / 场景 / 轮次需全部满足');
   h+=fieldBlock(++n,'优先级与抑制',pb,isL?'局部默认优先级高于全局；只有优先级更高时覆盖与抑制才生效。':'全局默认优先级较低，被动接受局部条目的覆盖或抑制。');
-  h+='<div class="v24-btns"><button class="v24-btn" data-v26="cancel">取消</button><button class="v24-btn solid" data-v26="save">保存</button></div>';
-  if(d.existing)h+='<button class="w26-del" data-v26="del">删除这本世界书</button>';
+  h+='<div class="v24-btns">'+(d.existing?'<button class="v24-btn v97-delbtn" data-v26="del">删除</button>':'<button class="v24-btn" data-v26="cancel">取消</button>')+'<button class="v24-btn solid" data-v26="save">保存</button></div>';
   return h;
 }
 function targetList(d){
@@ -3776,6 +3775,39 @@ function snapEntry(){
   var a=$id('w26Name');if(a)draft.name=a.value;
   var b=$id('w26Content');if(b)draft.content=b.value;
   var c=$id('w26CondTurn');if(c)draft.condTurn=c.value;
+}
+function viewEntry(id){
+  var sc=UI.scope,w=id?findEntry(sc,id):null;
+  if(!w){tmsg('这本世界书已不存在');paintHome();return}
+  var rc=refCols(sc,w.id).length;
+  var body=String(w.content||'');
+  var pv=body.replace(/\s+/g,' ').slice(0,300);
+  var h='<div class="w26-meta">'+(sc==='local'?'局部独立世界书':'全局独立世界书')+' · 只读详情，改内容请点「编辑」</div>';
+  h+='<div class="v97v-row"><b>名称</b><span>'+esc(w.name||'未命名世界书')+'</span></div>';
+  h+='<div class="v97v-row"><b>触发</b><span>'+esc(trigText(w.trigger))+(w.trigger==='keyword'&&w.kw.length?(' · '+esc(w.kw.join('、'))):'')+'</span></div>';
+  h+='<div class="v97v-row"><b>注入</b><span>'+esc(posText(w))+'</span></div>';
+  if(sc==='local')h+='<div class="v97v-row"><b>作用域</b><span>'+esc(scopeText(w))+'</span></div>';
+  h+='<div class="v97v-row"><b>优先级</b><span>'+esc(prioText(w))+'</span></div>';
+  h+='<div class="v97v-row"><b>引用</b><span>'+(rc?('被 '+rc+' 个合集引用'):'未被合集引用')+'</span></div>';
+  h+='<div class="v97v-row"><b>正文</b><span>'+body.length+' 字</span></div>';
+  h+='<div class="v97v-prev">'+esc(pv||'（暂无正文）')+(body.length>300?'…':'')+'</div>';
+  h+='<div class="v97v-btns"><button class="v24-btn" data-v26="edit" data-id="'+esc(w.id)+'">编辑</button><button class="v24-btn v97-delbtn" data-v26="vdel" data-id="'+esc(w.id)+'">删除</button></div>';
+  h+='<div class="v24-btns"><button class="v24-btn" data-v26="cancel">关闭</button></div>';
+  showModal('世界书详情',h);
+}
+function viewCol(id){
+  var sc=UI.scope,c=id?findCol(sc,id):null;
+  if(!c){tmsg('这个合集已不存在');paintHome();return}
+  var names=c.members.map(function(m){var w=findEntry(sc,m);return w?(w.name||'未命名世界书'):''}).filter(Boolean);
+  var h='<div class="w26-meta">'+(sc==='local'?'局部世界书合集':'全局世界书合集')+' · 只读详情，改内容请点「编辑」</div>';
+  h+='<div class="v97v-row"><b>名称</b><span>'+esc(c.name||'未命名合集')+'</span></div>';
+  h+='<div class="v97v-row"><b>状态</b><span>'+(c.enabled?'已启用':'已停用')+'</span></div>';
+  if(sc==='local')h+='<div class="v97v-row"><b>作用域</b><span>'+esc(scopeText(c))+'</span></div>';
+  h+='<div class="v97v-row"><b>优先级</b><span>'+esc(TIER.priority.tiers[clampIdx('priority',c.priority)].n)+'</span></div>';
+  h+='<div class="v97v-row"><b>成员</b><span>'+(names.length?esc(names.join('、')):'暂无成员')+'</span></div>';
+  h+='<div class="v97v-btns"><button class="v24-btn" data-v26="editcol" data-id="'+esc(c.id)+'">编辑</button><button class="v24-btn v97-delbtn" data-v26="vdelcol" data-id="'+esc(c.id)+'">删除</button></div>';
+  h+='<div class="v24-btns"><button class="v24-btn" data-v26="cancel">关闭</button></div>';
+  showModal('合集详情',h);
 }
 function openEntry(id){
   var sc=UI.scope,rec=id?findEntry(sc,id):null;
@@ -3808,8 +3840,7 @@ function colHTML(c){
     if(c.gOn)gb+='<div class="w26-lbl2">作用方式</div>'+selRow('gmode',c.gmode,[{v:'cover',t:'覆盖对应条目'},{v:'suppress',t:'整条不注入（抑制）'}]);
     h+=fieldBlock(++n,'对全局合集的覆盖/抑制',gb);
   }
-  h+='<div class="v24-btns"><button class="v24-btn" data-v26="cancel">取消</button><button class="v24-btn solid" data-v26="save">保存</button></div>';
-  if(c.existing)h+='<button class="w26-del" data-v26="del">删除这个合集</button>';
+  h+='<div class="v24-btns">'+(c.existing?'<button class="v24-btn v97-delbtn" data-v26="del">删除</button>':'<button class="v24-btn" data-v26="cancel">取消</button>')+'<button class="v24-btn solid" data-v26="save">保存</button></div>';
   return h;
 }
 function memberList(c){
@@ -4016,8 +4047,12 @@ function act26(act,el){
       paintHome();tmsg(ADV?'已开启高级模式：滑块显示原始数值':'已关闭高级模式');
       break;
     case 'new':if(UI.tab==='col')openCol(null);else openEntry(null);break;
-    case 'open':openEntry(el.getAttribute('data-id'));break;
-    case 'opencol':openCol(el.getAttribute('data-id'));break;
+    case 'open':case 'edit':openEntry(el.getAttribute('data-id'));break;
+    case 'opencol':case 'editcol':openCol(el.getAttribute('data-id'));break;
+    case 'view':viewEntry(el.getAttribute('data-id'));break;
+    case 'viewcol':viewCol(el.getAttribute('data-id'));break;
+    case 'vdel':{var _vd1=el.getAttribute('data-id');openEntry(_vd1);delEntry();break;}
+    case 'vdelcol':{var _vd2=el.getAttribute('data-id');openCol(_vd2);delCol();break;}
     case 'sel':
       if(draft)snapEntry();else if(cdraft)snapCol();
       openSel[f]=!openSel[f];
@@ -5793,6 +5828,16 @@ function timeLabel(at){
 }
 function renderMsgs(c){
   try{ if(window.__v72parse) window.__v72parse(c); }catch(e){}
+  /* v97：串位护栏。房间已经打开时，只允许渲染当前房间这个角色，传错就用当前房间的 */
+  try{
+    var _v97r=document.getElementById('v38Room');
+    var _v97id=_v97r?String(_v97r.getAttribute('data-id')||''):'';
+    if(_v97r && _v97id && _v97r.classList.contains('show') && c && String(c.id||'')!==_v97id){
+      var _v97a=window.__v33;
+      var _v97c=(_v97a&&_v97a.get)?_v97a.get(_v97id):null;
+      if(_v97c) c=_v97c;
+    }
+  }catch(_v97e){}
   var box=$id('v38Msgs');
   var nm=$id('v38Rn');if(nm&&!window.__v69title)nm.textContent=dispName(c);
   if(!box)return;
@@ -6023,6 +6068,8 @@ function openRoom(id){
   syncBar();
   autoGrow();
   r.classList.add('show');
+  try{ if(c.unread){ c.unread=0; save(); } }catch(e){}
+  try{ window.__v97syncDots && window.__v97syncDots(); }catch(e){}
 }
 function closeRoom(){
   if(room){closeMenu();room.classList.remove('show')}
@@ -8576,6 +8623,60 @@ html.dark-mode .v65-narr{color:#8e96a3}
 })();
 </script>
 
+<style id="v97-css">
+.v97v-row{display:flex;gap:10px;align-items:flex-start;padding:9px 2px;border-bottom:1px solid #F2F2F2;font-size:13.5px;color:#111}
+.v97v-row b{width:56px;flex:0 0 56px;color:#9A9A9A;font-weight:400;font-size:12.5px;line-height:1.7}
+.v97v-row span{flex:1;min-width:0;word-break:break-all;line-height:1.7}
+.v97v-prev{margin:10px 2px 2px;padding:10px 12px;background:#F7F7F7;border-radius:10px;font-size:12.5px;line-height:1.75;color:#333;white-space:pre-wrap;word-break:break-all;max-height:36vh;overflow:auto}
+.v97v-btns{display:flex;gap:10px;margin-top:14px}
+.v97v-btns .v24-btn{flex:1}
+.v97-delbtn{background:#FA5151 !important;color:#fff !important;border-color:#FA5151 !important}
+.v97wb{flex-direction:column !important;align-items:stretch !important;padding:11px 14px !important;min-height:0 !important;gap:0 !important}
+.v97wb .t{display:block !important;overflow:visible !important;white-space:normal !important;text-overflow:clip !important}
+.v97wb .t b{display:block;font-size:14.5px;font-weight:600;color:#111}
+.v97wb .t b em{font-style:normal;font-weight:400;font-size:11.5px;color:#9A9A9A;margin-left:6px}
+.v97wb .t i{display:block;font-style:normal;font-size:12px;color:#8A8F98;margin-top:4px;line-height:1.6;max-height:3.2em;overflow:hidden}
+.v97wb .v89f-chk{flex:0 0 auto;align-self:flex-start;margin-top:3px}
+html.dark-mode .v97v-row{color:#E8E8E8;border-bottom-color:#2A2A2A}
+html.dark-mode .v97v-prev{background:#242424;color:#D8D8D8}
+html.dark-mode .v97wb .t b{color:#E8E8E8}
+html.dark-mode .v97wb .t i{color:#9A9DA3}
+</style>
+<script id="v97-core">
+(function(){
+  if(window.__v97core) return; window.__v97core=1;
+  function A(){ try{ return window.__v33||null; }catch(e){ return null; } }
+  function roomEl(){ return document.getElementById('v38Room'); }
+  function curId(){ var r=roomEl(); return r?String(r.getAttribute('data-id')||''):''; }
+  function dots(){ if(typeof window.__v97dots==='function'){ try{ window.__v97dots(); }catch(e){} } }
+  function stripCur(){
+    var id=curId(); if(!id) return;
+    var a=A(); if(a){
+      var c=null; try{ c=a.get(id); }catch(e){}
+      if(c && Number(c.unread||0)!==0){ try{ c.unread=0; if(a.save)a.save(); }catch(e){} }
+    }
+    var box=document.getElementById('chatItems'); if(!box) return;
+    var cards=box.querySelectorAll('.v33-card');
+    for(var i=0;i<cards.length;i++){
+      if(String(cards[i].getAttribute('data-id')||'')===id){
+        var d=cards[i].querySelector('.v44-dot');
+        if(d && d.parentNode) d.parentNode.removeChild(d);
+      }
+    }
+  }
+  window.__v97syncDots=function(){ stripCur(); dots(); };
+  document.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    if(t.closest('.v33-card')){ setTimeout(window.__v97syncDots,30); setTimeout(window.__v97syncDots,300); }
+  },true);
+  setInterval(stripCur,1500);
+  var box=document.getElementById('chatItems');
+  if(box && window.MutationObserver){
+    try{ new MutationObserver(function(){ stripCur(); dots(); }).observe(box,{childList:true,subtree:false}); }catch(e){}
+  }
+})();
+</script>
+
 </body>
 </html>
 
@@ -9778,6 +9879,8 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
       }
     }
   }
+
+  try { window.__v97dots = paintDots; } catch (e) { }
 
   /* ---------------- 通用面板 ---------------- */
   function closeSheet() {
@@ -20250,11 +20353,14 @@ html.dark-mode .v89f-btn.ghost{background:#2C2C2C;color:#E8E8E8;border-color:#3a
       var sel=(c.wbIds||[]).map(String);
       var wr=local.map(function(w){
         var on=sel.indexOf(String(w.id))>=0;
-        return '<div class="v89f-item" data-v89s="toggleWb" data-id="'+esc(w.id)+'"><span class="t">'+esc(w.name||'未命名')+'</span><span class="v89f-chk'+(on?' on':'')+'"></span></div>';
+        var _t1=String(w.content||'');
+        var _pv1=_t1.replace(/\s+/g,' ').slice(0,80);
+        return '<div class="v89f-item v97wb" data-v89s="toggleWb" data-id="'+esc(w.id)+'"><span class="t"><b>'+esc(w.name||'未命名')+'<em>'+_t1.length+' 字</em></b><i>'+esc(_pv1||'（暂无正文）')+'</i></span><span class="v89f-chk'+(on?' on':'')+'"></span></div>';
       }).join('');
       h=head('挂载世界书')
         +'<div class="v40-body"><div class="v89f">'
-        +'<div class="v89f-tip">全局世界书（'+gN+' 本）对所有角色自动生效，不用在这里选。下面只有局部世界书。</div>'
+        +'<div class="v89f-tip">全局世界书（'+gN+' 本）对所有角色自动生效，不用在这里选。下面只有局部世界书，点条目就是勾上或取消。</div>'
+        +'<button class="v89f-btn ghost" data-v89s="goWb">打开世界书管理</button>'
         +(local.length?('<div class="v89f-list">'+wr+'</div><button class="v89f-btn" data-v89s="saveWb">保存挂载</button>'):'<div class="v89f-tip">还没有局部世界书。去「更多 → 世界书」先建几条。</div>')
         +'</div></div>';
     }else if(key==='groups'){
@@ -20325,6 +20431,7 @@ html.dark-mode .v89f-btn.ghost{background:#2C2C2C;color:#E8E8E8;border-color:#3a
     var k=b.getAttribute('data-v89s');
     var c=cur();
     if(k==='back'){ e.preventDefault(); e.stopPropagation(); back(); return; }
+    if(k==='goWb'){ e.preventDefault(); e.stopPropagation(); try{ back(); }catch(x){} try{ if(window.setPage) window.setPage('page-wb','世界书'); }catch(x){} return; }
     if(!c) return;
     if(k==='savePersona'){
       e.preventDefault(); e.stopPropagation();
