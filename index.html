@@ -7050,9 +7050,7 @@ function tryOnce(url,k,msgs,onDelta){
   return new Promise(function(resolve,reject){
     var ctl=null,to=null;
     var stream=(typeof onDelta==='function');
-    var _pl98={model:k.model,messages:msgs,stream:stream};
-    var _tp98=Number(k.temp);
-    if(isFinite(_tp98)&&_tp98>=0&&_tp98<=2)_pl98.temperature=_tp98;
+    var _pl98={model:k.model,messages:sanitizeMsgs(msgs),stream:stream};
     var opt={method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+k.key},
       body:JSON.stringify(_pl98)};
     try{ctl=new AbortController();opt.signal=ctl.signal;to=setTimeout(function(){try{ctl.abort()}catch(e){}},120000)}catch(e){}
@@ -7112,6 +7110,119 @@ function tryOnce(url,k,msgs,onDelta){
     });
   });
 }
+function sanitizeMsgs(list){
+  var sysTxt='',rest=[];
+  (list||[]).forEach(function(m){
+    if(!m) return;
+    var role=String(m.role||'user');
+    if(role!=='system'&&role!=='user'&&role!=='assistant') role='user';
+    var c=m.content,txt='';
+    if(typeof c==='string') txt=c;
+    else if(c&&typeof c.length==='number'){
+      for(var i=0;i<c.length;i++){
+        var seg=c[i];
+        if(!seg) continue;
+        if(typeof seg==='string') txt+=seg;
+        else if(seg.text) txt+=String(seg.text);
+      }
+    } else if(c!=null) txt=String(c);
+    txt=String(txt||'').trim();
+    if(!txt) return;
+    if(role==='system') sysTxt+=(sysTxt?'\n\n':'')+txt;
+    else rest.push({role:role,content:txt});
+  });
+  var out=[];
+  if(sysTxt) out.push({role:'system',content:sysTxt});
+  /* 丢掉开头连续的 assistant（有的模型要求第一条必须是 user，否则直接 400 不回复） */
+  var k=0;
+  while(k<rest.length&&rest[k].role==='assistant') k++;
+  rest=rest.slice(k);
+  /* 一条 user 都没有：补一句占位，保证对话成立 */
+  var hasUser=false;
+  for(var q=0;q<rest.length;q++){ if(rest[q].role==='user'){ hasUser=true; break; } }
+  if(!hasUser) rest.unshift({role:'user',content:'（接着聊）'});
+  if(!rest.length) rest=[{role:'user',content:'在吗'}];
+  return out.concat(rest);
+}
+function outText(t){
+  var d=null; try{ d=JSON.parse(t); }catch(e){ d=null; }
+  if(!d) return '';
+  var txt='';
+  if(d.choices&&d.choices[0]){
+    var m=d.choices[0].message||{};
+    txt=String(m.content||'');
+    if(!txt&&d.choices[0].text) txt=String(d.choices[0].text);
+  }
+  if(!txt&&d.output_text) txt=String(d.output_text);
+  if(!txt&&d.content&&typeof d.content==='string') txt=String(d.content);
+  return String(txt).trim();
+}
+function slimMsgs(msgs){
+  var sysTxt='',rest=[];
+  (msgs||[]).forEach(function(m){
+    if(!m) return;
+    if(m.role==='system') sysTxt+=(sysTxt?'\n':'')+String(m.content||'');
+    else rest.push(m);
+  });
+  var out=[];
+  sysTxt=sysTxt.trim();
+  if(sysTxt) out.push({role:'system',content:sysTxt.slice(0,3000)});
+  rest=rest.slice(-6);
+  rest.forEach(function(m){ out.push({role:(m.role==='assistant'?'assistant':'user'),content:String(m.content||'')}) });
+  return sanitizeMsgs(out);
+}
+/* 和「能收到回复」的那个单文件完全同款：只发 model / messages / stream:false */
+function plainAI(k,msgs,ms){
+  return new Promise(function(resolve,reject){
+    var list=endpoints(k.base);
+    var url=list[0]||'';
+    if(!url){ reject('接口地址为空'); return; }
+    var ctl=null,to=null;
+    var opt={method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+k.key},
+      body:JSON.stringify({model:k.model,messages:sanitizeMsgs(msgs),stream:false})};
+    try{ ctl=new AbortController(); opt.signal=ctl.signal;
+      to=setTimeout(function(){ try{ctl.abort()}catch(e){} }, ms||150000); }catch(e){}
+    fetch(url,opt).then(function(r){
+      return r.text().then(function(t){ return {ok:r.ok,status:r.status,t:t}; });
+    }).then(function(o){
+      if(to){ try{clearTimeout(to)}catch(e){} to=null; }
+      if(!o.ok){
+        var why='';
+        try{ var d=JSON.parse(o.t); why=String((d.error&&(d.error.message||d.error.type))||d.error||d.message||''); }catch(e){}
+        reject({status:o.status,msg:why||('HTTP '+o.status)});
+        return;
+      }
+      resolve(outText(o.t));
+    })['catch'](function(e){
+      if(to){ try{clearTimeout(to)}catch(e2){} to=null; }
+      if(e&&e.status) reject(e);
+      else reject({status:-2,msg:'网络失败，可能被跨域拦截'});
+    });
+  });
+}
+function plainFirst(k,msgs,onDelta){
+  return plainAI(k,msgs,150000).catch(function(err){
+    var st=(err&&err.status)||0;
+    /* 模型嫌请求太重（400/413/422）：去掉冗长系统提示、历史缩到 6 条，再来一次 */
+    if(st===400||st===413||st===422){
+      return plainAI(k,slimMsgs(msgs),150000);
+    }
+    throw err;
+  }).then(function(txt){
+    if(txt) return txt;
+    /* 非流式空内容：退回流式再要一次 */
+    return fetchAI(k,msgs,onDelta);
+  }).catch(function(err){
+    var st=(err&&err.status)||0;
+    if(st===401||st===403) throw '密钥无效或没有权限（'+st+'）';
+    if(st===429) throw '请求太频繁或额度不足（429）';
+    if(st>=500) throw '服务端错误（'+st+'）';
+    if(err&&err.msg&&st>=400&&st<500) throw '模型拒收这次请求（'+st+'）：'+err.msg;
+    if(err&&err.msg) throw err.msg;
+    if(typeof err==='string') throw err;
+    throw '请求失败';
+  });
+}
 function fetchAI(k,msgs,onDelta){
   var list=endpoints(k.base);
   if(!list.length)return Promise.reject('接口地址为空');
@@ -7151,9 +7262,7 @@ function legacyFetchAI(k,msgs){
     var url=endpoints(k.base)[0]||'';
     if(!url){reject('接口地址为空');return}
     var ctl=null,to=null;
-    var _pl98b={model:k.model,messages:msgs,stream:false};
-    var _tp98b=Number(k.temp);
-    if(isFinite(_tp98b)&&_tp98b>=0&&_tp98b<=2)_pl98b.temperature=_tp98b;
+    var _pl98b={model:k.model,messages:sanitizeMsgs(msgs),stream:false};
     var opt={method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+k.key},body:JSON.stringify(_pl98b)};
     try{ctl=new AbortController();opt.signal=ctl.signal;to=setTimeout(function(){try{ctl.abort()}catch(e){}},150000)}catch(e){}
     fetch(url,opt).then(function(r){
@@ -7254,7 +7363,7 @@ function replyOnce(c){
     if(busySet[bk]&&(Date.now()-Number(busySet[bk])<BUSY_TTL)){reject('这个会话正在接收中');return}
     busySet[bk]=Date.now();
     showTyping(c,true);
-    fetchAI(k,buildMessages(c),function(part){ try{ if(window.__v93part) window.__v93part(c,part); }catch(e){} }).then(function(txt){
+    plainFirst(k,buildMessages(c),function(part){ try{ if(window.__v93part) window.__v93part(c,part); }catch(e){} }).then(function(txt){
       delete busySet[bk];showTyping(c,false);
       if(!txt){try{window.__v65sys(c,'这次对方没有返回内容（空回复），再点一次接收试试');}catch(e){} reject('AI 没返回内容');return}
       resolve(txt);
@@ -9539,7 +9648,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
   function once(url, k, msgs) {
     return new Promise(function (resolve, reject) {
       var ctl = null, to = null;
-      var opt = { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + k.key }, body: JSON.stringify({ model: k.model, messages: msgs, temperature: k.temp || 0.9, stream: false }) };
+      var opt = { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + k.key }, body: JSON.stringify({ model: k.model, messages: (typeof sanitizeMsgs === 'function' ? sanitizeMsgs(msgs) : msgs), stream: false }) };
       try { ctl = new AbortController(); opt.signal = ctl.signal; to = setTimeout(function () { try { ctl.abort(); } catch (e) { } }, 75000); } catch (e) { }
       fetch(url, opt).then(function (r) {
         if (to) clearTimeout(to);
