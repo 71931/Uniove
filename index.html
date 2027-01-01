@@ -12579,7 +12579,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
   }, true);
 
   /* ---------------- 给模型的写法约定 ---------------- */
-  var RULE = "【对话里的额外写法，必须遵守】\n1) 引用回复：想引用对方说过的话时，在回复最前面写 [quote]对方原话里的连续片段[/quote]，片段照抄，不超过二十个字。系统会把它放到气泡下面。\n2) 换头像：想把刚收到或刚生成的照片设成头像时，在回复里单独写 [换头像]。系统会直接把头像换成这张照片，不需要问对方同不同意，也不要只在嘴上说要换。\n3) 发照片：要发照片时，在正文里写 [照片：这照片的画面描述]，描述写清人物、长相、动作、穿着、光线、场景、氛围，30～120字。系统会把这段直接变成一张图片，所以正文里不要保留这段描述文字，也不要解释这段描述。\n4) 外语：如果你这一句不是简体中文，就在这一句末尾紧接着写 [zh]这句话的简体中文翻译[/zh]。你是用简体中文说话时不用写。\n5) 旁白：整条回复最多一段旁白，用 <narr></narr> 包住，放在最前面；不要连写两段旁白。旁白一律用简体中文写：不管你这轮用哪门语言说话、角色来自哪个国家，旁白必须是简体中文，不许出现别的语言。\n6) 发 HTML：对方要网页、HTML、代码页面、小工具时，就单独输出一个 ```html 代码块，里面放完整能打开的 HTML（含 <style>），一个代码块就是一张能点开的卡片；不要把 HTML 拆成好几条消息，也不要用文字解释这段代码。这份 HTML 必须有 <title>，<title> 里写这份文件的名字（简短中文，12 字以内，像文件名那样，不要写「HTML 文件」「未命名」「页面」这种空名字）。页面本身要做成精致的手机网页：必须有 <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">；正文 16px、行高 1.7 以上、左右留白不少于 16px；用浅灰底 + 白色圆角卡片（圆角 12～16px、极轻阴影）分区，标题层级清楚（主标题 22～24px、小标题 17px），全页只用一个主色做强调，图片圆角 12px，按钮和输入框都要有圆角和内边距；绝对不要出现默认的黑底白字、不要满屏密密麻麻、不要堆没有样式的表格。\n7) 转账：想给对方转钱时，单独写 [转账：金额] 或 [转账：金额|备注]，金额只写数字，系统会把它变成一张转账卡片，正文里不要保留这段文字。\n8) 音乐：想分享一首歌时，单独写 [音乐：歌名 - 歌手]，系统会把它变成一张音乐卡片，正文里不要保留这段文字。\n9) 语音：想用声音说这一句时，在这一句最前面写 [语音]，后面紧跟这句话的内容；只有你确实想发语音时才用，不要每句都加，也不要单独发一条只有 [语音] 的空消息。\n10) 除以上写法，回复正文里不要出现任何方括号标记，也不要把下面的 JSON 写进正文。\n\n【每一轮回复的最开头，先给系统一段散记（这段不显示给对方）。每一轮都必须写，不管回复长短、不管对方问了什么、不管是不是刚聊过，都不能省略】\n先单独输出一个 JSON 对象，以 {\"t\":\"xinsheng\", 开头，只有三个键，一个都不能少：\n- sanji：这一轮的散记。用第一人称「我」的口吻，写「char」此刻灵魂深处的独白。要写得文艺：像给一封不会寄出的信写的开头，像深夜随手记在水汽玻璃上的字。用具体的物、光、声音、身体感受去承载情绪，不要直说「我很难过」「心跳加速」「呼吸一滞」这类陈词，也不要排比堆砌；宁可写一个很小很怪的动作，也不要用漂亮但空的形容词。120～220字。只写这一轮：不回顾或延续上一轮的散记，不写成对话，不出现对方的名字（可以用「你」「那个人」），不解释这段文字是什么。\n- duibai：这一轮的对白。把「char」心里两个声音写成一对一的短句交锋：一个克制、讲道理、替自己找台阶；另一个情绪化、别扭、不肯认输。至少8句，一句一个意思，每句12～40字，直接写说出来的话（不加引号、不加「他说」、不写旁白、不出现「左」「右」字样），不要提对方的名字。只针对这一轮、这一句回复和对方刚说的话，不要回看前几轮；上一轮的对白一句都不许重复，也不许改写后重复——话题换了，对白必须跟着换成新话题的句子。每两句里至少要有一句能听出这一轮的具体内容。\n- lang：这段散记与对白实际使用的语言代码，例如 zh-CN、zh-HK、zh-TW、en、ja、ko、fr、de、es、it、pt、ru、ar、th、vi、id、ms、tr、hi、nl、pl、uk。必须和正文实际使用的语言一致。\n单独一行输出，形如：{\"t\":\"xinsheng\",\"lang\":\"zh-CN\",\"sanji\":\"…\",\"duibai\":[\"…\",\"…\",\"…\",\"…\",\"…\",\"…\",\"…\",\"…\"]}\nduibai 必须在 JSON 里写成字符串数组，一项一句，至少8项。\n写完这一行 JSON 之后另起一行，再正常输出角色对话。这段 JSON 只给系统读，不要出现在对话正文里，不要用代码块或其他文字包裹，不要解释它。";
+  var RULE = "【对话里的额外写法，必须遵守】\n1) 引用回复：想引用对方说过的话时，在回复最前面写 [quote]对方原话里的连续片段[/quote]，片段照抄，不超过二十个字。系统会把它放到气泡下面。\n2) 换头像：想把刚收到、对方（用户）发来的、或你刚生成的照片设成自己的头像时，在回复里单独写 [换头像]。系统会直接把你的头像换成这张照片，不需要问对方同不同意，也不要只在嘴上说要换。\n3) 发照片：要发照片时，在正文里写 [照片：这照片的画面描述]，描述写清人物、长相、动作、穿着、光线、场景、氛围，30～120字。系统会把这段直接变成一张图片，所以正文里不要保留这段描述文字，也不要解释这段描述。\n4) 外语：如果你这一句不是简体中文，就在这一句末尾紧接着写 [zh]这句话的简体中文翻译[/zh]。你是用简体中文说话时不用写。\n5) 旁白：整条回复最多一段旁白，用 <narr></narr> 包住，放在最前面；不要连写两段旁白。旁白一律用简体中文写：不管你这轮用哪门语言说话、角色来自哪个国家，旁白必须是简体中文，不许出现别的语言。\n6) 发 HTML：对方要网页、HTML、代码页面、小工具时，就单独输出一个 ```html 代码块，里面放完整能打开的 HTML（含 <style>），一个代码块就是一张能点开的卡片；不要把 HTML 拆成好几条消息，也不要用文字解释这段代码。这份 HTML 必须有 <title>，<title> 里写这份文件的名字（简短中文，12 字以内，像文件名那样，不要写「HTML 文件」「未命名」「页面」这种空名字）。页面本身要做成精致的手机网页：必须有 <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">；正文 16px、行高 1.7 以上、左右留白不少于 16px；用浅灰底 + 白色圆角卡片（圆角 12～16px、极轻阴影）分区，标题层级清楚（主标题 22～24px、小标题 17px），全页只用一个主色做强调，图片圆角 12px，按钮和输入框都要有圆角和内边距；绝对不要出现默认的黑底白字、不要满屏密密麻麻、不要堆没有样式的表格。\n7) 转账：想给对方转钱时，单独写 [转账：金额] 或 [转账：金额|备注]，金额只写数字，系统会把它变成一张转账卡片，正文里不要保留这段文字。\n8) 音乐：想分享一首歌时，单独写 [音乐：歌名 - 歌手]，系统会把它变成一张音乐卡片，正文里不要保留这段文字。\n9) 语音：想用声音说这一句时，在这一句最前面写 [语音]，后面紧跟这句话的内容；只有你确实想发语音时才用，不要每句都加，也不要单独发一条只有 [语音] 的空消息。\n10) 除以上写法，回复正文里不要出现任何方括号标记，也不要把下面的 JSON 写进正文。\n\n【每一轮回复的最开头，先给系统一段散记（这段不显示给对方）。每一轮都必须写，不管回复长短、不管对方问了什么、不管是不是刚聊过，都不能省略】\n先单独输出一个 JSON 对象，以 {\"t\":\"xinsheng\", 开头，只有三个键，一个都不能少：\n- sanji：这一轮的散记。用第一人称「我」的口吻，写「char」此刻灵魂深处的独白。要写得文艺：像给一封不会寄出的信写的开头，像深夜随手记在水汽玻璃上的字。用具体的物、光、声音、身体感受去承载情绪，不要直说「我很难过」「心跳加速」「呼吸一滞」这类陈词，也不要排比堆砌；宁可写一个很小很怪的动作，也不要用漂亮但空的形容词。120～220字。只写这一轮：不回顾或延续上一轮的散记，不写成对话，不出现对方的名字（可以用「你」「那个人」），不解释这段文字是什么。\n- duibai：这一轮的对白。把「char」心里两个声音写成一对一的短句交锋：一个克制、讲道理、替自己找台阶；另一个情绪化、别扭、不肯认输。至少8句，一句一个意思，每句12～40字，直接写说出来的话（不加引号、不加「他说」、不写旁白、不出现「左」「右」字样），不要提对方的名字。只针对这一轮、这一句回复和对方刚说的话，不要回看前几轮；上一轮的对白一句都不许重复，也不许改写后重复——话题换了，对白必须跟着换成新话题的句子。每两句里至少要有一句能听出这一轮的具体内容。\n- lang：这段散记与对白实际使用的语言代码，例如 zh-CN、zh-HK、zh-TW、en、ja、ko、fr、de、es、it、pt、ru、ar、th、vi、id、ms、tr、hi、nl、pl、uk。必须和正文实际使用的语言一致。\n单独一行输出，形如：{\"t\":\"xinsheng\",\"lang\":\"zh-CN\",\"sanji\":\"…\",\"duibai\":[\"…\",\"…\",\"…\",\"…\",\"…\",\"…\",\"…\",\"…\"]}\nduibai 必须在 JSON 里写成字符串数组，一项一句，至少8项。\n写完这一行 JSON 之后另起一行，再正常输出角色对话。这段 JSON 只给系统读，不要出现在对话正文里，不要用代码块或其他文字包裹，不要解释它。";
 
   (function hookFetch() {
     if (!window.fetch || window.__v49fetch) return;
@@ -22027,6 +22027,94 @@ button:active,.v69-mu-p:active,.v56-tab:active,.v24-sw:active{transition:transfo
   }
   document.addEventListener('DOMContentLoaded',function(){ setTimeout(scan,1200); });
   setInterval(scan,1500);
+  document.addEventListener('click',function(){ setTimeout(scan,200); },true);
+})();
+</script>
+
+<script id="v105-js">
+/* v105: 我发一张图给他 + 说换头像 -> 他直接把自己的头像换成这张图（不靠模型写标记也生效） */
+(function(){
+  if(window.__v105) return; window.__v105=1;
+  var PIN='airp_avatar_pin_v61';
+  var TAG=/[\[【]\s*换头像\s*[\]】]/g;
+  var ASK=/头像|换成这个|换这张|用这张|用作头像|做头像/;
+  var NO=/不换|别换|不要换|不用换|换回/;
+  function J(s){ try{ return JSON.parse(s||'null'); }catch(e){ return null; } }
+  function pin(cid,src){
+    try{ var o=J(localStorage.getItem(PIN))||{}; o[String(cid)]=String(src); localStorage.setItem(PIN,JSON.stringify(o)); }catch(e){}
+  }
+  function lastImg(c, onlyMine){
+    if(!c||!Array.isArray(c.msgs)) return '';
+    for(var i=c.msgs.length-1;i>=0;i--){
+      var m=c.msgs[i];
+      if(!m||m.recalled||!m.img) continue;
+      if(onlyMine && m.who!=='me') continue;
+      return String(m.img);
+    }
+    return '';
+  }
+  function mineAsk(c){
+    var a=(c&&Array.isArray(c.msgs))?c.msgs:[];
+    for(var i=a.length-1;i>=0;i--){
+      var m=a[i];
+      if(!m||m.recalled||m.who!=='me') continue;
+      if(m.__avDone) return null;
+      var txt=String(m.text||'');
+      if(!ASK.test(txt)) continue;
+      if(NO.test(txt)) return null;
+      if(i<a.length-5) return null;
+      var src=m.img?String(m.img):'';
+      if(!src){
+        for(var k=i-1;k>=0&&k>=i-5;k--){
+          var p=a[k];
+          if(p&&!p.recalled&&p.who==='me'&&p.img){ src=String(p.img); break; }
+        }
+      }
+      if(!src) return null;
+      return { src:src, msg:m };
+    }
+    return null;
+  }
+  function scan(){
+    var api=window.__v33;
+    if(!api||!api.contacts) return;
+    var cs=api.contacts(), changed=false, hit=[];
+    for(var ci=0;ci<cs.length;ci++){
+      var c=cs[ci];
+      if(!c||!Array.isArray(c.msgs)) continue;
+      var touched=false;
+      for(var i=0;i<c.msgs.length;i++){
+        var m=c.msgs[i];
+        if(!m||typeof m.text!=='string'||m.text.indexOf('换头像')<0) continue;
+        TAG.lastIndex=0;
+        if(!TAG.test(m.text)){ TAG.lastIndex=0; continue; }
+        TAG.lastIndex=0;
+        m.text=m.text.replace(TAG,'').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+        touched=true;
+        var src=m.img?String(m.img):lastImg(c,false);
+        if(src && String(c.avatar||'')!==src){ c.avatar=src; pin(c.id,src); hit.push(c.id); }
+      }
+      if(!touched){
+        var rq=mineAsk(c);
+        if(rq && String(c.avatar||'')!==rq.src){
+          c.avatar=rq.src; pin(c.id,rq.src); hit.push(c.id); touched=true;
+          try{ rq.msg.__avDone=1; }catch(e){}
+        }
+      }
+      if(touched) changed=true;
+    }
+    if(!changed) return;
+    try{ api.save(); }catch(e){}
+    try{ api.renderList(); }catch(e){}
+    var rid='';
+    try{ rid=api.roomId(); }catch(e){}
+    for(var k=0;k<hit.length;k++){
+      if(hit[k]!==rid) continue;
+      try{ var c2=api.get(rid); if(c2) api.renderMsgs(c2); }catch(e){}
+    }
+  }
+  document.addEventListener('DOMContentLoaded',function(){ setTimeout(scan,1000); });
+  setInterval(scan,1200);
   document.addEventListener('click',function(){ setTimeout(scan,200); },true);
 })();
 </script>
