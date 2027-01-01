@@ -2471,7 +2471,7 @@ function buildPages(){
     +'<div class="v24-head"><button class="v24-back" data-v24="back" data-page="page-more" data-title="更多">'+backSvg()+'<span>聊天预设API</span></button>'
     +'<button class="v24-add" data-v24="create" data-kind="chat" aria-label="新建聊天预设">'+plusSvg()+'</button></div>'
     +'<div class="v24-tip">点击「编辑」修改预设，点击「切换」设为当前使用</div>'
-    +'<button class="v24-create" data-v100="testapi" data-v103="testapi" style="margin:0 0 10px">测试当前连接</button>'
+    +'<button class="v24-create" data-v100="testapi" data-v102="testapi" style="margin:0 0 10px">测试当前连接</button>'
     +'<div class="v24-list" id="v24ChatList"></div>'
     +'</div></section>';
   h+='<section class="page" id="page-imgapi"><div class="v24-paper">'
@@ -8824,9 +8824,9 @@ html.dark-mode .v97wb .t i{color:#9A9DA3}
 })();
 </script>
 
-<script id="v103-js">
+<script id="v102-js">
 (function(){
-  if(window.__v103) return; window.__v103=1;
+  if(window.__v102) return; window.__v102=1;
   var PK='airp_api_presets_v24', LK='airp_api_lock_v59';
   function J(s){ try{ return JSON.parse(s||'null'); }catch(e){ return null; } }
   function list(){
@@ -8854,7 +8854,7 @@ html.dark-mode .v97wb .t i{color:#9A9DA3}
     var lk=lockId(), i, p=null, how='';
     if(lk){ for(i=0;i<a.length;i++){ if(String(a[i].id)===lk){ p=a[i]; how='已锁定这条'; break; } } }
     if(!p){ for(i=0;i<a.length;i++){ if(a[i].active){ p=a[i]; how='按「使用中」标记'; break; } } }
-    if(!p){ p=a[0]; how='没有锁定，用列表第一张'; }
+    if(!p){ p=a[0]; how='没有锁定，自动用列表第一张'; }
     return { p:p, how:how, lock:lk, n:a.length };
   }
   function mask(k){
@@ -8863,12 +8863,9 @@ html.dark-mode .v97wb .t i{color:#9A9DA3}
     if(k.length<=8) return k.slice(0,2)+'****';
     return k.slice(0,4)+'****'+k.slice(-4);
   }
-  function one(s){ return String(s||'').replace(/\s+/g,' ').trim(); }
-  function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-
-  /* ---------- 页内弹窗：内置小机器人 小u 的头 + 说话 ---------- */
+  /* ---------- 页面内弹窗（不用浏览器 alert） ---------- */
   function close(){
-    var o=document.getElementById('v103mask');
+    var o=document.getElementById('v102mask');
     if(o && o.parentNode) o.parentNode.removeChild(o);
   }
   function dlg(title, bodyHtml, acts){
@@ -8876,28 +8873,19 @@ html.dark-mode .v97wb .t i{color:#9A9DA3}
     var dark=false;
     try{ dark=document.documentElement.classList.contains('dark-mode'); }catch(e){}
     var m=document.createElement('div');
-    m.id='v103mask';
+    m.id='v102mask';
     m.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.4);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;';
     var b=document.createElement('div');
-    b.style.cssText='width:100%;max-width:430px;max-height:78vh;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:16px;padding:16px 16px 6px;box-shadow:0 14px 44px rgba(0,0,0,.24);background:'+(dark?'#1F1F1F':'#fff')+';color:'+(dark?'#ECECEC':'#111')+';font-family:system-ui,"HarmonyOS Sans SC","MiSans",-apple-system,BlinkMacSystemFont,sans-serif;';
-
-    var top=document.createElement('div');
-    top.style.cssText='display:flex;align-items:center;gap:9px;margin-bottom:10px;';
-    var av=document.createElement('div');
-    av.textContent='u';
-    av.style.cssText='flex:0 0 auto;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;letter-spacing:0;color:#fff;background:linear-gradient(135deg,#5B8DEF,#8E6BF2);';
+    b.style.cssText='width:100%;max-width:430px;max-height:78vh;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:16px;padding:18px 16px 6px;box-shadow:0 14px 44px rgba(0,0,0,.24);background:'+(dark?'#1F1F1F':'#fff')+';color:'+(dark?'#ECECEC':'#111')+';font-family:system-ui,"HarmonyOS Sans SC","MiSans",-apple-system,BlinkMacSystemFont,sans-serif;';
     var h=document.createElement('div');
-    h.style.cssText='font-size:14px;font-weight:600;line-height:1.35;';
-    h.textContent='小u · '+title;
-    top.appendChild(av); top.appendChild(h);
-
+    h.style.cssText='font-size:15px;font-weight:600;line-height:1.4;margin-bottom:10px;';
+    h.textContent=title;
     var c=document.createElement('div');
     c.style.cssText='font-size:13px;line-height:1.65;word-break:break-all;white-space:pre-wrap;opacity:.92;';
     c.innerHTML=bodyHtml;
-
     var a=document.createElement('div');
     a.style.cssText='display:flex;gap:8px;justify-content:flex-end;padding:14px 0 10px;flex-wrap:wrap;';
-    var arr=acts||[{t:'好'}];
+    var arr=acts||[{t:'知道了'}];
     for(var i=0;i<arr.length;i++){
       (function(x){
         var btn=document.createElement('button');
@@ -8911,18 +8899,10 @@ html.dark-mode .v97wb .t i{color:#9A9DA3}
         a.appendChild(btn);
       })(arr[i]);
     }
-    b.appendChild(top); b.appendChild(c); b.appendChild(a);
+    b.appendChild(h); b.appendChild(c); b.appendChild(a);
     m.appendChild(b);
     m.addEventListener('click',function(e){ if(e.target===m) close(); });
     document.body.appendChild(m);
-  }
-  function setBody(txt){
-    var o=document.getElementById('v103mask');
-    if(!o) return;
-    var ds=o.getElementsByTagName('div');
-    for(var i=0;i<ds.length;i++){
-      if(ds[i].style && ds[i].style.whiteSpace==='pre-wrap'){ ds[i].textContent=txt; return; }
-    }
   }
   /* ---------- 候选地址 ---------- */
   function cands(u){
@@ -8941,10 +8921,9 @@ html.dark-mode .v97wb .t i{color:#9A9DA3}
     try{
       var d=JSON.parse(t);
       var e=d.error||d;
-      return one((e&&(e.message||e.type||e.code))||d.message||'').slice(0,200);
-    }catch(e){ return one(t).slice(0,180); }
+      return String((e&&(e.message||e.type||e.code))||d.message||'').slice(0,200);
+    }catch(e){ return String(t||'').replace(/\s+/g,' ').slice(0,180); }
   }
-  /* 只发一句普通寒暄：不带人设、不带历史、不带世界书 */
   function probe(u,key,model){
     return new Promise(function(res){
       var ctl=null,to=null;
@@ -8956,7 +8935,7 @@ html.dark-mode .v97wb .t i{color:#9A9DA3}
       }).then(function(o){
         if(to){ try{clearTimeout(to);}catch(e){} }
         var t=String(o.t||'');
-        if(/^\s*</.test(t)){ res({ url:u, kind:'html', status:o.s, msg:'回的是网页（HTML），不是接口数据' }); return; }
+        if(/^\s*</.test(t)){ res({ url:u, kind:'html', status:o.s, msg:'返回的是网页（HTML），不是接口数据' }); return; }
         if(!o.ok){ res({ url:u, kind:'http', status:o.s, msg:whyOf(t) }); return; }
         var txt='';
         try{ var j=JSON.parse(t); if(j.choices&&j.choices[0]){ var m=j.choices[0].message||{}; txt=String(m.content||j.choices[0].text||''); } }catch(e){}
@@ -8998,7 +8977,7 @@ html.dark-mode .v97wb .t i{color:#9A9DA3}
   }
   function run(){
     var r=pick();
-    if(!r){ dlg('先建一条聊天预设','点右上角「+」新建，填接口地址、API Key、选模型，再点「切换并锁定」。'); return; }
+    if(!r){ dlg('还没有聊天预设','点右上角「+」新建一条，填接口地址、API Key、选模型，再点「切换并锁定」。'); return; }
     var p=r.p, name=String(p.name||'未命名预设');
     var url=norm(p.url), key=String(p.key||''), model=midOf(p);
     var miss=[];
@@ -9006,44 +8985,47 @@ html.dark-mode .v97wb .t i{color:#9A9DA3}
     if(!key) miss.push('API Key');
     if(!model) miss.push('模型名');
     if(miss.length){
-      dlg('这条预设不全','聊天会用「'+name+'」（'+r.how+'），但它缺：'+miss.join('、')+'。\n点这条的「编辑」补上，再点「切换并锁定」。');
+      dlg('这条预设不完整','聊天会用「'+name+'」（'+r.how+'）\n但它缺：'+miss.join('、')+'\n\n点这条的「编辑」补上，再点「切换并锁定」。');
       return;
     }
     var cs=cands(url);
-    var head='预设：'+name+'（'+r.how+'）\n地址：'+url+'\n模型：'+model+'\nKey：'+mask(key)+'\n\n我只发一句「你好」，不带人设、不带聊天记录、不带世界书。\n';
-    dlg('自检中', head+'\n正在试：'+cs[0]+'（1/'+cs.length+'）');
+    dlg('正在测试「'+name+'」','地址：'+url+'\n模型：'+model+'\nKey：'+mask(key)+'\n\n会依次试 '+cs.length+' 个常见接口路径，最多 20 秒一个…',[{t:'关闭',keep:false}]);
     var i=0, logs=[], found=null;
     function step(){
       if(i>=cs.length){ done(); return; }
       var u=cs[i];
-      setBody(head+'\n正在试：'+u+'（'+(i+1)+'/'+cs.length+'）');
+      var box=document.getElementById('v102mask');
+      if(box){ var cc=box.querySelector('div > div:nth-child(2)'); if(cc) cc.innerHTML='地址：'+url+'\n模型：'+model+'\nKey：'+mask(key)+'\n\n正在试：'+u+'\n已完成 '+i+' / '+cs.length; }
       probe(u,key,model).then(function(o){
-        if(o.kind==='ok'){ found=o; logs.push({u:u,o:o}); done(); return; }
-        logs.push({u:u,o:o}); i++; step();
+        if(o.kind==='ok'){ found=o; logs.push({u:u,ok:true}); done(); return; }
+        logs.push({u:u,ok:false,o:o});
+        i++; step();
       },function(){ i++; step(); });
     }
     function done(){
       if(found){
         var same=found.url===url;
         var acts=[{t:'好',primary:true}];
-        if(!same) acts.unshift({t:'把地址改成这个',primary:true,fn:function(){ saveUrl(p.id,found.url); }});
-        dlg('通了',
-          '预设：'+name+'\n可用地址：'+found.url+'\n\n模型回我一句：\n「'+one(found.text).slice(0,80)+'」\n\n'+
-          (same?'地址、Key、模型都对，聊天可以直接用。':'原来填的地址少了接口路径，建议改成本次测通的这个。'),
+        if(!same) acts.unshift({t:'把预设改到这个地址',primary:true,fn:function(){ saveUrl(p.id,found.url); }});
+        dlg('连通了：'+name,
+          '可用地址：\n'+found.url+'\n\n模型有回话：\n'+String(found.text||'').slice(0,80)+
+          (same?'\n\n这条预设的地址、Key、模型都对，聊天可以直接用。':'\n\n原来填的地址少了接口路径，建议改成本次测通的这个。'),
           acts);
         return;
       }
       var lines='';
       for(var q=0;q<logs.length;q++){
         var L=logs[q], o=L.o||{};
-        var tag=o.kind==='html'?'回的是网页':(o.kind==='http'?('HTTP '+o.status):(o.kind==='timeout'?'20 秒没响应':'网络被拦'));
-        lines+='· '+L.u+'\n  '+tag+(o.msg?('：'+esc(one(o.msg))):'')+'\n';
+        var why=o.msg||'';
+        var tag=o.kind==='html'?'打到网页了':(o.kind==='http'?('HTTP '+o.status):(o.kind==='timeout'?'20 秒没响应':'网络被拦'));
+        lines+='· '+L.u+'\n  '+tag+(why?('：'+why):'')+'\n';
       }
+      var tail='';
       var allHtml=true;
-      for(var w=0;w<logs.length;w++){ if(logs[w].o&&logs[w].o.kind!=='html') allHtml=false; }
-      var tail=allHtml?'\n这个域名试了各条路径回的都是网页，说明它不是接口域名（多半是官网或 CDN）。\n去中转台复制它给的接口地址（通常以 /v1 结尾），粘进这条预设。':'';
-      dlg('没通',
-        '预设：'+name+'\n地址：'+url+'\n模型：'+model+'\n\n试过的路径：\n'+lines+tail);
+      for(var w=0;w<logs.length;w++){ if(logs[w].o&&logs[w].o.kind!=='html'){ allHtml=false; } }
+      if(allHtml) tail='\n这个域名下试的几个路径返回的都是网页，说明它不是接口域名（多半是官网或 CDN）。\n去中转站后台复制它给的「接口地址」，一般以 /v1 结尾，粘到这条预设的地址里。';
+      dlg('没连上：'+name,
+        '预设：'+name+'（'+r.how+'）\n地址：'+url+'\n模型：'+model+'\n\n试过的地址：\n'+lines+tail);
     }
     step();
   }
@@ -9053,7 +9035,7 @@ html.dark-mode .v97wb .t i{color:#9A9DA3}
     var b=t.closest('[data-v100="testapi"]');
     if(!b) return;
     e.preventDefault(); e.stopPropagation();
-    try{ run(); }catch(err){ dlg('测试出错',String((err&&err.message)||err)); }
+    try{ run(); }catch(err){ dlg('测试出错',String(err&&err.message||err)); }
   },true);
   document.addEventListener('click',function(){ setTimeout(mark,60); setTimeout(mark,400); },true);
   setInterval(mark,900);
@@ -12597,7 +12579,7 @@ html.dark-mode .v46-ph { background: #3A3A3A; }
   }, true);
 
   /* ---------------- 给模型的写法约定 ---------------- */
-  var RULE = "【对话里的额外写法，必须遵守】\n1) 引用回复：想引用对方说过的话时，在回复最前面写 [quote]对方原话里的连续片段[/quote]，片段照抄，不超过二十个字。系统会把它放到气泡下面。\n2) 换头像：想把刚收到或刚生成的照片设成头像时，在回复里单独写 [换头像]。\n3) 发照片：要发照片时，在正文里写 [照片：这照片的画面描述]，描述写清人物、长相、动作、穿着、光线、场景、氛围，30～120字。系统会把这段直接变成一张图片，所以正文里不要保留这段描述文字，也不要解释这段描述。\n4) 外语：如果你这一句不是简体中文，就在这一句末尾紧接着写 [zh]这句话的简体中文翻译[/zh]。你是用简体中文说话时不用写。\n5) 旁白：整条回复最多一段旁白，用 <narr></narr> 包住，放在最前面；不要连写两段旁白。旁白一律用简体中文写：不管你这轮用哪门语言说话、角色来自哪个国家，旁白必须是简体中文，不许出现别的语言。\n6) 发 HTML：对方要网页、HTML、代码页面、小工具时，就单独输出一个 ```html 代码块，里面放完整能打开的 HTML（含 <style>），一个代码块就是一张能点开的卡片；不要把 HTML 拆成好几条消息，也不要用文字解释这段代码。这份 HTML 必须有 <title>，<title> 里写这份文件的名字（简短中文，12 字以内，像文件名那样，不要写「HTML 文件」「未命名」「页面」这种空名字）。页面本身要做成精致的手机网页：必须有 <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">；正文 16px、行高 1.7 以上、左右留白不少于 16px；用浅灰底 + 白色圆角卡片（圆角 12～16px、极轻阴影）分区，标题层级清楚（主标题 22～24px、小标题 17px），全页只用一个主色做强调，图片圆角 12px，按钮和输入框都要有圆角和内边距；绝对不要出现默认的黑底白字、不要满屏密密麻麻、不要堆没有样式的表格。\n7) 转账：想给对方转钱时，单独写 [转账：金额] 或 [转账：金额|备注]，金额只写数字，系统会把它变成一张转账卡片，正文里不要保留这段文字。\n8) 音乐：想分享一首歌时，单独写 [音乐：歌名 - 歌手]，系统会把它变成一张音乐卡片，正文里不要保留这段文字。\n9) 语音：想用声音说这一句时，在这一句最前面写 [语音]，后面紧跟这句话的内容；只有你确实想发语音时才用，不要每句都加，也不要单独发一条只有 [语音] 的空消息。\n10) 除以上写法，回复正文里不要出现任何方括号标记，也不要把下面的 JSON 写进正文。\n\n【每一轮回复的最开头，先给系统一段散记（这段不显示给对方）。每一轮都必须写，不管回复长短、不管对方问了什么、不管是不是刚聊过，都不能省略】\n先单独输出一个 JSON 对象，以 {\"t\":\"xinsheng\", 开头，只有三个键，一个都不能少：\n- sanji：这一轮的散记。用第一人称「我」的口吻，写「char」此刻灵魂深处的独白。要写得文艺：像给一封不会寄出的信写的开头，像深夜随手记在水汽玻璃上的字。用具体的物、光、声音、身体感受去承载情绪，不要直说「我很难过」「心跳加速」「呼吸一滞」这类陈词，也不要排比堆砌；宁可写一个很小很怪的动作，也不要用漂亮但空的形容词。120～220字。只写这一轮：不回顾或延续上一轮的散记，不写成对话，不出现对方的名字（可以用「你」「那个人」），不解释这段文字是什么。\n- duibai：这一轮的对白。把「char」心里两个声音写成一对一的短句交锋：一个克制、讲道理、替自己找台阶；另一个情绪化、别扭、不肯认输。至少8句，一句一个意思，每句12～40字，直接写说出来的话（不加引号、不加「他说」、不写旁白、不出现「左」「右」字样），不要提对方的名字。只针对这一轮、这一句回复和对方刚说的话，不要回看前几轮；上一轮的对白一句都不许重复，也不许改写后重复——话题换了，对白必须跟着换成新话题的句子。每两句里至少要有一句能听出这一轮的具体内容。\n- lang：这段散记与对白实际使用的语言代码，例如 zh-CN、zh-HK、zh-TW、en、ja、ko、fr、de、es、it、pt、ru、ar、th、vi、id、ms、tr、hi、nl、pl、uk。必须和正文实际使用的语言一致。\n单独一行输出，形如：{\"t\":\"xinsheng\",\"lang\":\"zh-CN\",\"sanji\":\"…\",\"duibai\":[\"…\",\"…\",\"…\",\"…\",\"…\",\"…\",\"…\",\"…\"]}\nduibai 必须在 JSON 里写成字符串数组，一项一句，至少8项。\n写完这一行 JSON 之后另起一行，再正常输出角色对话。这段 JSON 只给系统读，不要出现在对话正文里，不要用代码块或其他文字包裹，不要解释它。";
+  var RULE = "【对话里的额外写法，必须遵守】\n1) 引用回复：想引用对方说过的话时，在回复最前面写 [quote]对方原话里的连续片段[/quote]，片段照抄，不超过二十个字。系统会把它放到气泡下面。\n2) 换头像：想把刚收到或刚生成的照片设成头像时，在回复里单独写 [换头像]。系统会直接把头像换成这张照片，不需要问对方同不同意，也不要只在嘴上说要换。\n3) 发照片：要发照片时，在正文里写 [照片：这照片的画面描述]，描述写清人物、长相、动作、穿着、光线、场景、氛围，30～120字。系统会把这段直接变成一张图片，所以正文里不要保留这段描述文字，也不要解释这段描述。\n4) 外语：如果你这一句不是简体中文，就在这一句末尾紧接着写 [zh]这句话的简体中文翻译[/zh]。你是用简体中文说话时不用写。\n5) 旁白：整条回复最多一段旁白，用 <narr></narr> 包住，放在最前面；不要连写两段旁白。旁白一律用简体中文写：不管你这轮用哪门语言说话、角色来自哪个国家，旁白必须是简体中文，不许出现别的语言。\n6) 发 HTML：对方要网页、HTML、代码页面、小工具时，就单独输出一个 ```html 代码块，里面放完整能打开的 HTML（含 <style>），一个代码块就是一张能点开的卡片；不要把 HTML 拆成好几条消息，也不要用文字解释这段代码。这份 HTML 必须有 <title>，<title> 里写这份文件的名字（简短中文，12 字以内，像文件名那样，不要写「HTML 文件」「未命名」「页面」这种空名字）。页面本身要做成精致的手机网页：必须有 <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">；正文 16px、行高 1.7 以上、左右留白不少于 16px；用浅灰底 + 白色圆角卡片（圆角 12～16px、极轻阴影）分区，标题层级清楚（主标题 22～24px、小标题 17px），全页只用一个主色做强调，图片圆角 12px，按钮和输入框都要有圆角和内边距；绝对不要出现默认的黑底白字、不要满屏密密麻麻、不要堆没有样式的表格。\n7) 转账：想给对方转钱时，单独写 [转账：金额] 或 [转账：金额|备注]，金额只写数字，系统会把它变成一张转账卡片，正文里不要保留这段文字。\n8) 音乐：想分享一首歌时，单独写 [音乐：歌名 - 歌手]，系统会把它变成一张音乐卡片，正文里不要保留这段文字。\n9) 语音：想用声音说这一句时，在这一句最前面写 [语音]，后面紧跟这句话的内容；只有你确实想发语音时才用，不要每句都加，也不要单独发一条只有 [语音] 的空消息。\n10) 除以上写法，回复正文里不要出现任何方括号标记，也不要把下面的 JSON 写进正文。\n\n【每一轮回复的最开头，先给系统一段散记（这段不显示给对方）。每一轮都必须写，不管回复长短、不管对方问了什么、不管是不是刚聊过，都不能省略】\n先单独输出一个 JSON 对象，以 {\"t\":\"xinsheng\", 开头，只有三个键，一个都不能少：\n- sanji：这一轮的散记。用第一人称「我」的口吻，写「char」此刻灵魂深处的独白。要写得文艺：像给一封不会寄出的信写的开头，像深夜随手记在水汽玻璃上的字。用具体的物、光、声音、身体感受去承载情绪，不要直说「我很难过」「心跳加速」「呼吸一滞」这类陈词，也不要排比堆砌；宁可写一个很小很怪的动作，也不要用漂亮但空的形容词。120～220字。只写这一轮：不回顾或延续上一轮的散记，不写成对话，不出现对方的名字（可以用「你」「那个人」），不解释这段文字是什么。\n- duibai：这一轮的对白。把「char」心里两个声音写成一对一的短句交锋：一个克制、讲道理、替自己找台阶；另一个情绪化、别扭、不肯认输。至少8句，一句一个意思，每句12～40字，直接写说出来的话（不加引号、不加「他说」、不写旁白、不出现「左」「右」字样），不要提对方的名字。只针对这一轮、这一句回复和对方刚说的话，不要回看前几轮；上一轮的对白一句都不许重复，也不许改写后重复——话题换了，对白必须跟着换成新话题的句子。每两句里至少要有一句能听出这一轮的具体内容。\n- lang：这段散记与对白实际使用的语言代码，例如 zh-CN、zh-HK、zh-TW、en、ja、ko、fr、de、es、it、pt、ru、ar、th、vi、id、ms、tr、hi、nl、pl、uk。必须和正文实际使用的语言一致。\n单独一行输出，形如：{\"t\":\"xinsheng\",\"lang\":\"zh-CN\",\"sanji\":\"…\",\"duibai\":[\"…\",\"…\",\"…\",\"…\",\"…\",\"…\",\"…\",\"…\"]}\nduibai 必须在 JSON 里写成字符串数组，一项一句，至少8项。\n写完这一行 JSON 之后另起一行，再正常输出角色对话。这段 JSON 只给系统读，不要出现在对话正文里，不要用代码块或其他文字包裹，不要解释它。";
 
   (function hookFetch() {
     if (!window.fetch || window.__v49fetch) return;
@@ -21982,5 +21964,71 @@ button:active,.v69-mu-p:active,.v56-tab:active,.v24-sw:active{transition:transfo
 })();
 </script>
 
+
+<script id="v104-js">
+/* v104: 对方（角色）真的能自主换头像 —— 识别 [换头像] 标记后直接把头像换成最近那张照片，不再弹「要换吗」 */
+(function(){
+  if(window.__v104) return; window.__v104=1;
+  var CKEY='airp_chat_contacts_v33', PIN='airp_avatar_pin_v61';
+  var TAG=/[\[【]\s*换头像\s*[\]】]/g;
+  function J(s){ try{ return JSON.parse(s||'null'); }catch(e){ return null; } }
+  function latestImg(c, before){
+    if(!c||!Array.isArray(c.msgs)) return '';
+    for(var i=c.msgs.length-1;i>=0;i--){
+      var m=c.msgs[i];
+      if(!m||m.recalled) continue;
+      if(before!=null && i>before) continue;
+      if(m.img) return String(m.img);
+    }
+    return '';
+  }
+  function pin(cid,src){
+    try{
+      var o=J(localStorage.getItem(PIN))||{};
+      o[String(cid)]=String(src);
+      localStorage.setItem(PIN,JSON.stringify(o));
+    }catch(e){}
+  }
+  function scan(){
+    var api=window.__v33;
+    if(!api||!api.contacts) return;
+    var cs=api.contacts();
+    var changed=false, list=[] ;
+    for(var ci=0;ci<cs.length;ci++){
+      var c=cs[ci];
+      if(!c||!Array.isArray(c.msgs)) continue;
+      var touched=false;
+      for(var i=0;i<c.msgs.length;i++){
+        var m=c.msgs[i];
+        if(!m||typeof m.text!=='string') continue;
+        if(m.text.indexOf('换头像')<0) continue;
+        if(!TAG.test(m.text)){ TAG.lastIndex=0; continue; }
+        TAG.lastIndex=0;
+        m.text=m.text.replace(TAG,'').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+        touched=true;
+        var src=m.img?String(m.img):latestImg(c,i);
+        if(src && String(c.avatar||'')!==src){
+          c.avatar=src;
+          pin(c.id,src);
+          list.push(c.id);
+        }
+      }
+      if(touched) changed=true;
+    }
+    if(!changed) return;
+    try{ api.save(); }catch(e){}
+    try{ api.renderList(); }catch(e){}
+    var rid='';
+    try{ rid=api.roomId(); }catch(e){}
+    for(var k=0;k<list.length;k++){
+      if(list[k]!==rid) continue;
+      try{ var c2=api.get(rid); if(c2) api.renderMsgs(c2); }catch(e){}
+    }
+  }
+  document.addEventListener('DOMContentLoaded',function(){ setTimeout(scan,1200); });
+  setInterval(scan,1500);
+  document.addEventListener('click',function(){ setTimeout(scan,200); },true);
+})();
+</script>
 </body>
 </html>
