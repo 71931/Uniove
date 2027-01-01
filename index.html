@@ -2471,7 +2471,7 @@ function buildPages(){
     +'<div class="v24-head"><button class="v24-back" data-v24="back" data-page="page-more" data-title="更多">'+backSvg()+'<span>聊天预设API</span></button>'
     +'<button class="v24-add" data-v24="create" data-kind="chat" aria-label="新建聊天预设">'+plusSvg()+'</button></div>'
     +'<div class="v24-tip">点击「编辑」修改预设，点击「切换」设为当前使用</div>'
-    +'<button class="v24-create" data-v100="testapi" data-v101="testapi" style="margin:0 0 10px">测试当前连接</button>'
+    +'<button class="v24-create" data-v100="testapi" data-v102="testapi" style="margin:0 0 10px">测试当前连接</button>'
     +'<div class="v24-list" id="v24ChatList"></div>'
     +'</div></section>';
   h+='<section class="page" id="page-imgapi"><div class="v24-paper">'
@@ -8824,9 +8824,9 @@ html.dark-mode .v97wb .t i{color:#9A9DA3}
 })();
 </script>
 
-<script id="v101-js">
+<script id="v102-js">
 (function(){
-  if(window.__v101) return; window.__v101=1;
+  if(window.__v102) return; window.__v102=1;
   var PK='airp_api_presets_v24', LK='airp_api_lock_v59';
   function J(s){ try{ return JSON.parse(s||'null'); }catch(e){ return null; } }
   function list(){
@@ -8843,11 +8843,11 @@ html.dark-mode .v97wb .t i{color:#9A9DA3}
     if(!m && Array.isArray(p.models) && p.models.length){ var m0=p.models[0]||{}; m=String(m0.id||m0.name||''); }
     return String(m||'').trim();
   }
-  function fixUrl(u){
-    u=String(u||'').trim();
-    if(!u) return '';
-    if(!/^https?:\/\//i.test(u)) u='https://'+u.replace(/^\/+/,'');
-    return u.replace(/\/+$/,'');
+  function norm(u){
+    var s=String(u||'').trim();
+    if(!s) return '';
+    if(!/^https?:\/\//i.test(s)) s='https://'+s.replace(/^\/+/,'');
+    return s.replace(/\/+$/,'');
   }
   function pick(){
     var a=list(); if(!a.length) return null;
@@ -8862,6 +8862,102 @@ html.dark-mode .v97wb .t i{color:#9A9DA3}
     if(!k) return '（空）';
     if(k.length<=8) return k.slice(0,2)+'****';
     return k.slice(0,4)+'****'+k.slice(-4);
+  }
+  /* ---------- 页面内弹窗（不用浏览器 alert） ---------- */
+  function close(){
+    var o=document.getElementById('v102mask');
+    if(o && o.parentNode) o.parentNode.removeChild(o);
+  }
+  function dlg(title, bodyHtml, acts){
+    close();
+    var dark=false;
+    try{ dark=document.documentElement.classList.contains('dark-mode'); }catch(e){}
+    var m=document.createElement('div');
+    m.id='v102mask';
+    m.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.4);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;';
+    var b=document.createElement('div');
+    b.style.cssText='width:100%;max-width:430px;max-height:78vh;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:16px;padding:18px 16px 6px;box-shadow:0 14px 44px rgba(0,0,0,.24);background:'+(dark?'#1F1F1F':'#fff')+';color:'+(dark?'#ECECEC':'#111')+';font-family:system-ui,"HarmonyOS Sans SC","MiSans",-apple-system,BlinkMacSystemFont,sans-serif;';
+    var h=document.createElement('div');
+    h.style.cssText='font-size:15px;font-weight:600;line-height:1.4;margin-bottom:10px;';
+    h.textContent=title;
+    var c=document.createElement('div');
+    c.style.cssText='font-size:13px;line-height:1.65;word-break:break-all;white-space:pre-wrap;opacity:.92;';
+    c.innerHTML=bodyHtml;
+    var a=document.createElement('div');
+    a.style.cssText='display:flex;gap:8px;justify-content:flex-end;padding:14px 0 10px;flex-wrap:wrap;';
+    var arr=acts||[{t:'知道了'}];
+    for(var i=0;i<arr.length;i++){
+      (function(x){
+        var btn=document.createElement('button');
+        btn.type='button';
+        btn.textContent=x.t;
+        btn.style.cssText='border:0;border-radius:10px;padding:9px 16px;font-size:13px;font-weight:600;font-family:inherit;'+(x.primary?('background:'+(dark?'#fff':'#12151a')+';color:'+(dark?'#111':'#fff')+';'):('background:'+(dark?'#2C2C2C':'#f1f2f4')+';color:'+(dark?'#ECECEC':'#111')+';'));
+        btn.addEventListener('click',function(){
+          if(x.fn){ try{ x.fn(); }catch(e){} }
+          if(!x.keep) close();
+        });
+        a.appendChild(btn);
+      })(arr[i]);
+    }
+    b.appendChild(h); b.appendChild(c); b.appendChild(a);
+    m.appendChild(b);
+    m.addEventListener('click',function(e){ if(e.target===m) close(); });
+    document.body.appendChild(m);
+  }
+  /* ---------- 候选地址 ---------- */
+  function cands(u){
+    var base=norm(u).replace(/\/chat\/completions$/i,'');
+    if(!base) return [];
+    var raw=[];
+    if(/\/v1$/i.test(base)) raw.push(base+'/chat/completions');
+    raw.push(base+'/v1/chat/completions');
+    raw.push(base+'/chat/completions');
+    raw.push(base);
+    var seen={}, out=[];
+    for(var i=0;i<raw.length;i++){ if(!seen[raw[i]]){ seen[raw[i]]=1; out.push(raw[i]); } }
+    return out;
+  }
+  function whyOf(t){
+    try{
+      var d=JSON.parse(t);
+      var e=d.error||d;
+      return String((e&&(e.message||e.type||e.code))||d.message||'').slice(0,200);
+    }catch(e){ return String(t||'').replace(/\s+/g,' ').slice(0,180); }
+  }
+  function probe(u,key,model){
+    return new Promise(function(res){
+      var ctl=null,to=null;
+      var opt={ method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+key },
+        body:JSON.stringify({ model:model, messages:[{role:'user',content:'你好'}], stream:false }) };
+      try{ ctl=new AbortController(); opt.signal=ctl.signal; to=setTimeout(function(){ try{ctl.abort();}catch(e){} },20000); }catch(e){}
+      fetch(u,opt).then(function(r){
+        return r.text().then(function(t){ return { s:r.status, ok:r.ok, t:t }; });
+      }).then(function(o){
+        if(to){ try{clearTimeout(to);}catch(e){} }
+        var t=String(o.t||'');
+        if(/^\s*</.test(t)){ res({ url:u, kind:'html', status:o.s, msg:'返回的是网页（HTML），不是接口数据' }); return; }
+        if(!o.ok){ res({ url:u, kind:'http', status:o.s, msg:whyOf(t) }); return; }
+        var txt='';
+        try{ var j=JSON.parse(t); if(j.choices&&j.choices[0]){ var m=j.choices[0].message||{}; txt=String(m.content||j.choices[0].text||''); } }catch(e){}
+        if(txt){ res({ url:u, kind:'ok', status:o.s, text:txt }); return; }
+        res({ url:u, kind:'empty', status:o.s, msg:whyOf(t) });
+      })['catch'](function(e){
+        if(to){ try{clearTimeout(to);}catch(e2){} }
+        var mm=String((e&&e.name)||'')+' '+String((e&&e.message)||'');
+        res({ url:u, kind:/abort/i.test(mm)?'timeout':'net', msg:mm });
+      });
+    });
+  }
+  function saveUrl(id,newUrl){
+    try{
+      var d=J(localStorage.getItem(PK))||{};
+      var a=Array.isArray(d.chat)?d.chat:[];
+      for(var i=0;i<a.length;i++){ if(String(a[i].id)===String(id)){ a[i].url=newUrl; } }
+      d.chat=a;
+      localStorage.setItem(PK,JSON.stringify(d));
+      try{ if(window.__v24&&window.__v24.renderList) window.__v24.renderList('chat'); }catch(e){}
+      return true;
+    }catch(e){ return false; }
   }
   function mark(){
     try{
@@ -8881,54 +8977,57 @@ html.dark-mode .v97wb .t i{color:#9A9DA3}
   }
   function run(){
     var r=pick();
-    if(!r){ alert('还没有任何聊天预设。\n\n点右上角「+」新建，填接口地址、API Key、选模型，再点「切换并锁定」。'); return; }
-    var p=r.p;
-    var name=String(p.name||'未命名预设');
-    var url=fixUrl(p.url), key=String(p.key||''), model=midOf(p);
+    if(!r){ dlg('还没有聊天预设','点右上角「+」新建一条，填接口地址、API Key、选模型，再点「切换并锁定」。'); return; }
+    var p=r.p, name=String(p.name||'未命名预设');
+    var url=norm(p.url), key=String(p.key||''), model=midOf(p);
     var miss=[];
     if(!url) miss.push('接口地址');
     if(!key) miss.push('API Key');
     if(!model) miss.push('模型名');
     if(miss.length){
-      alert('聊天实际会用「'+name+'」（'+r.how+'），\n但它缺：'+miss.join('、')+'。\n\n点这条的「编辑」补上，再点「切换并锁定」。');
+      dlg('这条预设不完整','聊天会用「'+name+'」（'+r.how+'）\n但它缺：'+miss.join('、')+'\n\n点这条的「编辑」补上，再点「切换并锁定」。');
       return;
     }
-    var head='聊天实际会用：'+name+'\n判断依据：'+r.how+'\n预设总数：'+r.n+' 条\n\n地址：'+url+'\n模型：'+model+'\nKey：'+mask(key)+'\n\n正在发一句「你好」测试，最多等 40 秒…';
-    alert(head);
-    var full=url;
-    if(!/\/chat\/completions$/.test(full)) full=full+'/chat/completions';
-    var ctl=null, to=null;
-    var opt={ method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+key },
-      body:JSON.stringify({ model:model, messages:[{role:'user',content:'你好'}], stream:false }) };
-    try{ ctl=new AbortController(); opt.signal=ctl.signal; to=setTimeout(function(){ try{ctl.abort();}catch(e){} },40000); }catch(e){}
-    fetch(full,opt).then(function(res){
-      return res.text().then(function(t){ return { ok:res.ok, status:res.status, t:t }; });
-    }).then(function(o){
-      if(to){ try{clearTimeout(to);}catch(e){} }
-      if(!o.ok){
-        var why='';
-        try{ var d=JSON.parse(o.t); why=String((d.error&&(d.error.message||d.error.type))||d.error||d.message||''); }
-        catch(e){ why=String(o.t||'').slice(0,200); }
-        var tail='';
-        if(o.status===401||o.status===403) tail='\n\n→ Key 不对或没权限，回「编辑」换 Key。';
-        else if(o.status===404) tail='\n\n→ 地址或模型名不对，检查地址是否少 /v1，模型名是否拼错。';
-        else if(o.status===429) tail='\n\n→ 额度用完或被限流。';
-        alert('连接失败（HTTP '+o.status+'）\n\n服务端原话：\n'+(why||'（没有返回说明）')+tail);
+    var cs=cands(url);
+    dlg('正在测试「'+name+'」','地址：'+url+'\n模型：'+model+'\nKey：'+mask(key)+'\n\n会依次试 '+cs.length+' 个常见接口路径，最多 20 秒一个…',[{t:'关闭',keep:false}]);
+    var i=0, logs=[], found=null;
+    function step(){
+      if(i>=cs.length){ done(); return; }
+      var u=cs[i];
+      var box=document.getElementById('v102mask');
+      if(box){ var cc=box.querySelector('div > div:nth-child(2)'); if(cc) cc.innerHTML='地址：'+url+'\n模型：'+model+'\nKey：'+mask(key)+'\n\n正在试：'+u+'\n已完成 '+i+' / '+cs.length; }
+      probe(u,key,model).then(function(o){
+        if(o.kind==='ok'){ found=o; logs.push({u:u,ok:true}); done(); return; }
+        logs.push({u:u,ok:false,o:o});
+        i++; step();
+      },function(){ i++; step(); });
+    }
+    function done(){
+      if(found){
+        var same=found.url===url;
+        var acts=[{t:'好',primary:true}];
+        if(!same) acts.unshift({t:'把预设改到这个地址',primary:true,fn:function(){ saveUrl(p.id,found.url); }});
+        dlg('连通了：'+name,
+          '可用地址：\n'+found.url+'\n\n模型有回话：\n'+String(found.text||'').slice(0,80)+
+          (same?'\n\n这条预设的地址、Key、模型都对，聊天可以直接用。':'\n\n原来填的地址少了接口路径，建议改成本次测通的这个。'),
+          acts);
         return;
       }
-      var txt='';
-      try{
-        var j=JSON.parse(o.t);
-        if(j.choices&&j.choices[0]){ var m=j.choices[0].message||{}; txt=String(m.content||j.choices[0].text||''); }
-      }catch(e){}
-      if(txt) alert('连通了，模型有回话：\n\n'+txt.slice(0,100)+'\n\n说明这条预设的地址、Key、模型都对。');
-      else alert('请求通了（HTTP 200），但返回里没有文字。\n返回片段：\n'+String(o.t||'').slice(0,200));
-    })['catch'](function(e){
-      if(to){ try{clearTimeout(to);}catch(e2){} }
-      var m=String((e&&e.name)||'')+' '+String((e&&e.message)||'');
-      if(/abort/i.test(m)) alert('连接失败：40 秒没响应。\n\n→ 多半是地址不对（有的要加 /v1）、或这个中转不支持直接跨域访问、或模型特别慢。');
-      else alert('连接失败：'+m+'\n\n→ 地址写错、或这个中转不允网页直接调用（跨域被拦）。');
-    });
+      var lines='';
+      for(var q=0;q<logs.length;q++){
+        var L=logs[q], o=L.o||{};
+        var why=o.msg||'';
+        var tag=o.kind==='html'?'打到网页了':(o.kind==='http'?('HTTP '+o.status):(o.kind==='timeout'?'20 秒没响应':'网络被拦'));
+        lines+='· '+L.u+'\n  '+tag+(why?('：'+why):'')+'\n';
+      }
+      var tail='';
+      var allHtml=true;
+      for(var w=0;w<logs.length;w++){ if(logs[w].o&&logs[w].o.kind!=='html'){ allHtml=false; } }
+      if(allHtml) tail='\n这个域名下试的几个路径返回的都是网页，说明它不是接口域名（多半是官网或 CDN）。\n去中转站后台复制它给的「接口地址」，一般以 /v1 结尾，粘到这条预设的地址里。';
+      dlg('没连上：'+name,
+        '预设：'+name+'（'+r.how+'）\n地址：'+url+'\n模型：'+model+'\n\n试过的地址：\n'+lines+tail);
+    }
+    step();
   }
   document.addEventListener('click',function(e){
     var t=e.target;
@@ -8936,12 +9035,12 @@ html.dark-mode .v97wb .t i{color:#9A9DA3}
     var b=t.closest('[data-v100="testapi"]');
     if(!b) return;
     e.preventDefault(); e.stopPropagation();
-    try{ run(); }catch(err){ alert('测试出错：'+err); }
+    try{ run(); }catch(err){ dlg('测试出错',String(err&&err.message||err)); }
   },true);
   document.addEventListener('click',function(){ setTimeout(mark,60); setTimeout(mark,400); },true);
   setInterval(mark,900);
-  var box=document.getElementById('v24ChatList');
-  if(box && window.MutationObserver){ try{ new MutationObserver(mark).observe(box,{childList:true,subtree:true}); }catch(e){} }
+  var box0=document.getElementById('v24ChatList');
+  if(box0 && window.MutationObserver){ try{ new MutationObserver(mark).observe(box0,{childList:true,subtree:true}); }catch(e){} }
 })();
 </script>
 
