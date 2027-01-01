@@ -2471,7 +2471,7 @@ function buildPages(){
     +'<div class="v24-head"><button class="v24-back" data-v24="back" data-page="page-more" data-title="更多">'+backSvg()+'<span>聊天预设API</span></button>'
     +'<button class="v24-add" data-v24="create" data-kind="chat" aria-label="新建聊天预设">'+plusSvg()+'</button></div>'
     +'<div class="v24-tip">点击「编辑」修改预设，点击「切换」设为当前使用</div>'
-    +'<button class="v24-create" data-v100="testapi" style="margin:0 0 10px">测试当前连接</button>'
+    +'<button class="v24-create" data-v100="testapi" data-v101="testapi" style="margin:0 0 10px">测试当前连接</button>'
     +'<div class="v24-list" id="v24ChatList"></div>'
     +'</div></section>';
   h+='<section class="page" id="page-imgapi"><div class="v24-paper">'
@@ -8824,45 +8824,110 @@ html.dark-mode .v97wb .t i{color:#9A9DA3}
 })();
 </script>
 
-<script id="v100-js">
+<script id="v101-js">
 (function(){
-  if(window.__v100) return; window.__v100=1;
-  function curCfg(){
-    try{ if(typeof window.cfg==='function') return window.cfg(); }catch(e){}
-    return null;
+  if(window.__v101) return; window.__v101=1;
+  var PK='airp_api_presets_v24', LK='airp_api_lock_v59';
+  function J(s){ try{ return JSON.parse(s||'null'); }catch(e){ return null; } }
+  function list(){
+    var d=J(localStorage.getItem(PK))||{};
+    var a=Array.isArray(d.chat)?d.chat:[];
+    return a.filter(function(p){ return p && typeof p==='object'; });
+  }
+  function lockId(){ var l=J(localStorage.getItem(LK))||{}; return String(l.chat||''); }
+  function midOf(p){
+    var m='';
+    if(typeof p.model==='string') m=p.model;
+    else if(p.model && p.model.id) m=String(p.model.id);
+    if(!m && typeof p.modelId==='string') m=p.modelId;
+    if(!m && Array.isArray(p.models) && p.models.length){ var m0=p.models[0]||{}; m=String(m0.id||m0.name||''); }
+    return String(m||'').trim();
+  }
+  function fixUrl(u){
+    u=String(u||'').trim();
+    if(!u) return '';
+    if(!/^https?:\/\//i.test(u)) u='https://'+u.replace(/^\/+/,'');
+    return u.replace(/\/+$/,'');
+  }
+  function pick(){
+    var a=list(); if(!a.length) return null;
+    var lk=lockId(), i, p=null, how='';
+    if(lk){ for(i=0;i<a.length;i++){ if(String(a[i].id)===lk){ p=a[i]; how='已锁定这条'; break; } } }
+    if(!p){ for(i=0;i<a.length;i++){ if(a[i].active){ p=a[i]; how='按「使用中」标记'; break; } } }
+    if(!p){ p=a[0]; how='没有锁定，自动用列表第一张'; }
+    return { p:p, how:how, lock:lk, n:a.length };
+  }
+  function mask(k){
+    k=String(k||'');
+    if(!k) return '（空）';
+    if(k.length<=8) return k.slice(0,2)+'****';
+    return k.slice(0,4)+'****'+k.slice(-4);
+  }
+  function mark(){
+    try{
+      var box=document.getElementById('v24ChatList'); if(!box) return;
+      var r=pick();
+      var cards=box.querySelectorAll('.v24-card');
+      for(var i=0;i<cards.length;i++){
+        var id=String(cards[i].getAttribute('data-id')||'');
+        var use=cards[i].querySelector('.v24-use');
+        if(!use) continue;
+        var cur=!!(r && r.p && String(r.p.id)===id);
+        var want=cur?'当前使用中':'未使用';
+        if(use.textContent!==want) use.textContent=want;
+        if(cur) use.classList.remove('is-off'); else use.classList.add('is-off');
+      }
+    }catch(e){}
   }
   function run(){
-    var k=curCfg();
-    if(!k){ alert('读不到聊天配置'); return; }
-    if(k.bad){ alert('当前预设「'+k.label+'」缺'+k.missing+'，请点「编辑」补上'); return; }
-    if(!k.base||!k.key||!k.model){ alert('还没有可用的聊天配置：先在「更多 → 聊天 API」新建预设并点「切换并锁定」'); return; }
-    var head='当前使用：'+(k.label||k.model)+'\n地址：'+k.base+'\n模型：'+k.model+'\n\n正在测试…';
+    var r=pick();
+    if(!r){ alert('还没有任何聊天预设。\n\n点右上角「+」新建，填接口地址、API Key、选模型，再点「切换并锁定」。'); return; }
+    var p=r.p;
+    var name=String(p.name||'未命名预设');
+    var url=fixUrl(p.url), key=String(p.key||''), model=midOf(p);
+    var miss=[];
+    if(!url) miss.push('接口地址');
+    if(!key) miss.push('API Key');
+    if(!model) miss.push('模型名');
+    if(miss.length){
+      alert('聊天实际会用「'+name+'」（'+r.how+'），\n但它缺：'+miss.join('、')+'。\n\n点这条的「编辑」补上，再点「切换并锁定」。');
+      return;
+    }
+    var head='聊天实际会用：'+name+'\n判断依据：'+r.how+'\n预设总数：'+r.n+' 条\n\n地址：'+url+'\n模型：'+model+'\nKey：'+mask(key)+'\n\n正在发一句「你好」测试，最多等 40 秒…';
     alert(head);
-    var url=k.base.replace(/\/+$/,'');
-    if(!/\/chat\/completions$/.test(url)) url=url+'/chat/completions';
-    var ctl=null,to=null,opt={method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+k.key},
-      body:JSON.stringify({model:k.model,messages:[{role:'user',content:'你好'}],stream:false})};
-    try{ ctl=new AbortController(); opt.signal=ctl.signal; to=setTimeout(function(){try{ctl.abort()}catch(e){}},40000); }catch(e){}
-    fetch(url,opt).then(function(r){
-      return r.text().then(function(t){ return {ok:r.ok,status:r.status,t:t}; });
+    var full=url;
+    if(!/\/chat\/completions$/.test(full)) full=full+'/chat/completions';
+    var ctl=null, to=null;
+    var opt={ method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+key },
+      body:JSON.stringify({ model:model, messages:[{role:'user',content:'你好'}], stream:false }) };
+    try{ ctl=new AbortController(); opt.signal=ctl.signal; to=setTimeout(function(){ try{ctl.abort();}catch(e){} },40000); }catch(e){}
+    fetch(full,opt).then(function(res){
+      return res.text().then(function(t){ return { ok:res.ok, status:res.status, t:t }; });
     }).then(function(o){
-      if(to){try{clearTimeout(to)}catch(e){}}
+      if(to){ try{clearTimeout(to);}catch(e){} }
       if(!o.ok){
         var why='';
-        try{ var d=JSON.parse(o.t); why=String((d.error&&(d.error.message||d.error.type))||d.error||d.message||''); }catch(e){ why=String(o.t||'').slice(0,160); }
-        alert('连接失败（HTTP '+o.status+'）\n\n服务端原话：\n'+(why||'（没有返回说明）'));
+        try{ var d=JSON.parse(o.t); why=String((d.error&&(d.error.message||d.error.type))||d.error||d.message||''); }
+        catch(e){ why=String(o.t||'').slice(0,200); }
+        var tail='';
+        if(o.status===401||o.status===403) tail='\n\n→ Key 不对或没权限，回「编辑」换 Key。';
+        else if(o.status===404) tail='\n\n→ 地址或模型名不对，检查地址是否少 /v1，模型名是否拼错。';
+        else if(o.status===429) tail='\n\n→ 额度用完或被限流。';
+        alert('连接失败（HTTP '+o.status+'）\n\n服务端原话：\n'+(why||'（没有返回说明）')+tail);
         return;
       }
       var txt='';
-      try{ var j=JSON.parse(o.t);
+      try{
+        var j=JSON.parse(o.t);
         if(j.choices&&j.choices[0]){ var m=j.choices[0].message||{}; txt=String(m.content||j.choices[0].text||''); }
       }catch(e){}
-      alert(txt?('连接正常，模型有回话：\n\n'+txt.slice(0,80)):('请求通了（HTTP 200），但返回里没有文字。\n返回片段：\n'+String(o.t||'').slice(0,160)));
+      if(txt) alert('连通了，模型有回话：\n\n'+txt.slice(0,100)+'\n\n说明这条预设的地址、Key、模型都对。');
+      else alert('请求通了（HTTP 200），但返回里没有文字。\n返回片段：\n'+String(o.t||'').slice(0,200));
     })['catch'](function(e){
-      if(to){try{clearTimeout(to)}catch(e2){}}
+      if(to){ try{clearTimeout(to);}catch(e2){} }
       var m=String((e&&e.name)||'')+' '+String((e&&e.message)||'');
-      if(/abort/i.test(m)) alert('连接失败：40 秒没响应（可能地址不对、被跨域拦截，或这个模型特别慢）');
-      else alert('连接失败：'+m+'\n多半是接口地址写错或被跨域拦截');
+      if(/abort/i.test(m)) alert('连接失败：40 秒没响应。\n\n→ 多半是地址不对（有的要加 /v1）、或这个中转不支持直接跨域访问、或模型特别慢。');
+      else alert('连接失败：'+m+'\n\n→ 地址写错、或这个中转不允网页直接调用（跨域被拦）。');
     });
   }
   document.addEventListener('click',function(e){
@@ -8873,6 +8938,10 @@ html.dark-mode .v97wb .t i{color:#9A9DA3}
     e.preventDefault(); e.stopPropagation();
     try{ run(); }catch(err){ alert('测试出错：'+err); }
   },true);
+  document.addEventListener('click',function(){ setTimeout(mark,60); setTimeout(mark,400); },true);
+  setInterval(mark,900);
+  var box=document.getElementById('v24ChatList');
+  if(box && window.MutationObserver){ try{ new MutationObserver(mark).observe(box,{childList:true,subtree:true}); }catch(e){} }
 })();
 </script>
 
@@ -15941,7 +16010,7 @@ html.dark-mode #v38Msgs .message-bubble.v58-cardonly .v56-hcard {
       var el = tips[i];
       if (el.getAttribute('data-v59tip') === '1') continue;
       el.setAttribute('data-v59tip', '1');
-      el.textContent = '点「切换并锁定」后只用这一个，不会被自动切走';
+      el.textContent = '点「切换并锁定」后只用这一个，不会被自动切走；没锁定时用列表第一张';
     }
   }
   function boot() {
