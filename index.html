@@ -2471,7 +2471,7 @@ function buildPages(){
     +'<div class="v24-head"><button class="v24-back" data-v24="back" data-page="page-more" data-title="更多">'+backSvg()+'<span>聊天预设API</span></button>'
     +'<button class="v24-add" data-v24="create" data-kind="chat" aria-label="新建聊天预设">'+plusSvg()+'</button></div>'
     +'<div class="v24-tip">点击「编辑」修改预设，点击「切换」设为当前使用</div>'
-    +'<button class="v24-create" data-v100="testapi" data-v102="testapi" style="margin:0 0 10px">测试当前连接</button>'
+    +'<button class="v24-create" data-v100="testapi" style="margin:0 0 10px">测试当前连接</button>'
     +'<div class="v24-list" id="v24ChatList"></div>'
     +'</div></section>';
   h+='<section class="page" id="page-imgapi"><div class="v24-paper">'
@@ -8824,9 +8824,9 @@ html.dark-mode .v97wb .t i{color:#9A9DA3}
 })();
 </script>
 
-<script id="v102-js">
+<script id="v108-js">
 (function(){
-  if(window.__v102) return; window.__v102=1;
+  if(window.__v108) return; window.__v108=1;
   var PK='airp_api_presets_v24', LK='airp_api_lock_v59';
   function J(s){ try{ return JSON.parse(s||'null'); }catch(e){ return null; } }
   function list(){
@@ -8854,7 +8854,7 @@ html.dark-mode .v97wb .t i{color:#9A9DA3}
     var lk=lockId(), i, p=null, how='';
     if(lk){ for(i=0;i<a.length;i++){ if(String(a[i].id)===lk){ p=a[i]; how='已锁定这条'; break; } } }
     if(!p){ for(i=0;i<a.length;i++){ if(a[i].active){ p=a[i]; how='按「使用中」标记'; break; } } }
-    if(!p){ p=a[0]; how='没有锁定，自动用列表第一张'; }
+    if(!p){ p=a[0]; how='没有锁定，用列表第一张'; }
     return { p:p, how:how, lock:lk, n:a.length };
   }
   function mask(k){
@@ -8863,29 +8863,42 @@ html.dark-mode .v97wb .t i{color:#9A9DA3}
     if(k.length<=8) return k.slice(0,2)+'****';
     return k.slice(0,4)+'****'+k.slice(-4);
   }
-  /* ---------- 页面内弹窗（不用浏览器 alert） ---------- */
+  function one(s){ return String(s||'').replace(/\s+/g,' ').trim(); }
   function close(){
-    var o=document.getElementById('v102mask');
+    var o=document.getElementById('v108mask');
     if(o && o.parentNode) o.parentNode.removeChild(o);
   }
-  function dlg(title, bodyHtml, acts){
+  var barIn=null;
+  function dlg(title, bodyHtml, acts, withBar){
     close();
     var dark=false;
     try{ dark=document.documentElement.classList.contains('dark-mode'); }catch(e){}
     var m=document.createElement('div');
-    m.id='v102mask';
+    m.id='v108mask';
     m.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.4);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;';
     var b=document.createElement('div');
     b.style.cssText='width:100%;max-width:430px;max-height:78vh;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:16px;padding:18px 16px 6px;box-shadow:0 14px 44px rgba(0,0,0,.24);background:'+(dark?'#1F1F1F':'#fff')+';color:'+(dark?'#ECECEC':'#111')+';font-family:system-ui,"HarmonyOS Sans SC","MiSans",-apple-system,BlinkMacSystemFont,sans-serif;';
     var h=document.createElement('div');
     h.style.cssText='font-size:15px;font-weight:600;line-height:1.4;margin-bottom:10px;';
     h.textContent=title;
+    b.appendChild(h);
+    barIn=null;
+    if(withBar){
+      var track=document.createElement('div');
+      track.style.cssText='height:4px;border-radius:4px;background:'+(dark?'#2E2E2E':'#ECEDEF')+';overflow:hidden;margin:0 0 12px;';
+      barIn=document.createElement('div');
+      barIn.style.cssText='height:100%;width:0;border-radius:4px;background:#12151a;transition:width .25s ease;'+(dark?'background:#EDEDED;':'');
+      track.appendChild(barIn);
+      b.appendChild(track);
+    }
     var c=document.createElement('div');
+    c.id='v108body';
     c.style.cssText='font-size:13px;line-height:1.65;word-break:break-all;white-space:pre-wrap;opacity:.92;';
     c.innerHTML=bodyHtml;
+    b.appendChild(c);
     var a=document.createElement('div');
     a.style.cssText='display:flex;gap:8px;justify-content:flex-end;padding:14px 0 10px;flex-wrap:wrap;';
-    var arr=acts||[{t:'知道了'}];
+    var arr=acts||[{t:'好'}];
     for(var i=0;i<arr.length;i++){
       (function(x){
         var btn=document.createElement('button');
@@ -8899,12 +8912,18 @@ html.dark-mode .v97wb .t i{color:#9A9DA3}
         a.appendChild(btn);
       })(arr[i]);
     }
-    b.appendChild(h); b.appendChild(c); b.appendChild(a);
+    b.appendChild(a);
     m.appendChild(b);
     m.addEventListener('click',function(e){ if(e.target===m) close(); });
     document.body.appendChild(m);
   }
-  /* ---------- 候选地址 ---------- */
+  function setBody(txt){
+    var c=document.getElementById('v108body');
+    if(c) c.textContent=txt;
+  }
+  function setBar(pct){
+    if(barIn) barIn.style.width=Math.max(0,Math.min(100,pct))+'%';
+  }
   function cands(u){
     var base=norm(u).replace(/\/chat\/completions$/i,'');
     if(!base) return [];
@@ -8921,8 +8940,8 @@ html.dark-mode .v97wb .t i{color:#9A9DA3}
     try{
       var d=JSON.parse(t);
       var e=d.error||d;
-      return String((e&&(e.message||e.type||e.code))||d.message||'').slice(0,200);
-    }catch(e){ return String(t||'').replace(/\s+/g,' ').slice(0,180); }
+      return one((e&&(e.message||e.type||e.code))||d.message||'').slice(0,200);
+    }catch(e){ return one(t).slice(0,180); }
   }
   function probe(u,key,model){
     return new Promise(function(res){
@@ -8935,7 +8954,7 @@ html.dark-mode .v97wb .t i{color:#9A9DA3}
       }).then(function(o){
         if(to){ try{clearTimeout(to);}catch(e){} }
         var t=String(o.t||'');
-        if(/^\s*</.test(t)){ res({ url:u, kind:'html', status:o.s, msg:'返回的是网页（HTML），不是接口数据' }); return; }
+        if(/^\s*</.test(t)){ res({ url:u, kind:'html', status:o.s, msg:'回的是网页（HTML），不是接口数据' }); return; }
         if(!o.ok){ res({ url:u, kind:'http', status:o.s, msg:whyOf(t) }); return; }
         var txt='';
         try{ var j=JSON.parse(t); if(j.choices&&j.choices[0]){ var m=j.choices[0].message||{}; txt=String(m.content||j.choices[0].text||''); } }catch(e){}
@@ -8985,57 +9004,84 @@ html.dark-mode .v97wb .t i{color:#9A9DA3}
     if(!key) miss.push('API Key');
     if(!model) miss.push('模型名');
     if(miss.length){
-      dlg('这条预设不完整','聊天会用「'+name+'」（'+r.how+'）\n但它缺：'+miss.join('、')+'\n\n点这条的「编辑」补上，再点「切换并锁定」。');
+      dlg('这条预设不完整','「'+name+'」（'+r.how+'）缺：'+miss.join('、')+'\n点「编辑」补上，再点「切换并锁定」。');
       return;
     }
     var cs=cands(url);
-    dlg('正在测试「'+name+'」','地址：'+url+'\n模型：'+model+'\nKey：'+mask(key)+'\n\n会依次试 '+cs.length+' 个常见接口路径，最多 20 秒一个…',[{t:'关闭',keep:false}]);
+    var head='预设：'+name+'（'+r.how+'）\n地址：'+url+'\n模型：'+model+'\nKey：'+mask(key)+'\n\n';
+    dlg('正在测试「'+name+'」', head+'准备中…', [{t:'关闭'}], true);
+    setBar(4);
     var i=0, logs=[], found=null;
     function step(){
       if(i>=cs.length){ done(); return; }
       var u=cs[i];
-      var box=document.getElementById('v102mask');
-      if(box){ var cc=box.querySelector('div > div:nth-child(2)'); if(cc) cc.innerHTML='地址：'+url+'\n模型：'+model+'\nKey：'+mask(key)+'\n\n正在试：'+u+'\n已完成 '+i+' / '+cs.length; }
+      setBody(head+'正在试第 '+(i+1)+'/'+cs.length+' 条路径：\n'+u);
+      setBar(Math.round(i/cs.length*90));
       probe(u,key,model).then(function(o){
-        if(o.kind==='ok'){ found=o; logs.push({u:u,ok:true}); done(); return; }
-        logs.push({u:u,ok:false,o:o});
-        i++; step();
+        if(o.kind==='ok'){ found=o; logs.push({u:u,o:o}); setBar(100); done(); return; }
+        logs.push({u:u,o:o}); i++; step();
       },function(){ i++; step(); });
     }
     function done(){
       if(found){
+        setBar(100);
         var same=found.url===url;
         var acts=[{t:'好',primary:true}];
-        if(!same) acts.unshift({t:'把预设改到这个地址',primary:true,fn:function(){ saveUrl(p.id,found.url); }});
+        if(!same) acts.unshift({t:'把地址改成这个',primary:true,fn:function(){ saveUrl(p.id,found.url); }});
         dlg('连通了：'+name,
-          '可用地址：\n'+found.url+'\n\n模型有回话：\n'+String(found.text||'').slice(0,80)+
-          (same?'\n\n这条预设的地址、Key、模型都对，聊天可以直接用。':'\n\n原来填的地址少了接口路径，建议改成本次测通的这个。'),
+          '可用地址：\n'+found.url+'\n\n模型回话：\n「'+one(found.text).slice(0,80)+'」\n\n'+
+          (same?'地址、Key、模型都对，聊天可以直接用。':'原来填的地址少了接口路径，建议改成本次测通的这个。'),
           acts);
         return;
       }
+      setBar(100);
       var lines='';
       for(var q=0;q<logs.length;q++){
         var L=logs[q], o=L.o||{};
-        var why=o.msg||'';
-        var tag=o.kind==='html'?'打到网页了':(o.kind==='http'?('HTTP '+o.status):(o.kind==='timeout'?'20 秒没响应':'网络被拦'));
-        lines+='· '+L.u+'\n  '+tag+(why?('：'+why):'')+'\n';
+        var tag=o.kind==='html'?'回的是网页':(o.kind==='http'?('HTTP '+o.status):(o.kind==='timeout'?'20 秒没响应':'网络被拦'));
+        lines+='· '+L.u+'\n  '+tag+(o.msg?('：'+one(o.msg)):'')+'\n';
       }
-      var tail='';
       var allHtml=true;
-      for(var w=0;w<logs.length;w++){ if(logs[w].o&&logs[w].o.kind!=='html'){ allHtml=false; } }
-      if(allHtml) tail='\n这个域名下试的几个路径返回的都是网页，说明它不是接口域名（多半是官网或 CDN）。\n去中转站后台复制它给的「接口地址」，一般以 /v1 结尾，粘到这条预设的地址里。';
-      dlg('没连上：'+name,
-        '预设：'+name+'（'+r.how+'）\n地址：'+url+'\n模型：'+model+'\n\n试过的地址：\n'+lines+tail);
+      for(var w=0;w<logs.length;w++){ if(logs[w].o&&logs[w].o.kind!=='html') allHtml=false; }
+      var tail=allHtml?'\n这个域名试了各条路径回的都是网页，说明它不是接口域名。\n去中转台复制它给的接口地址（一般以 /v1 结尾），粘进这条预设。':'';
+      dlg('没连上：'+name, '地址：'+url+'\n模型：'+model+'\n\n试过的路径：\n'+lines+tail);
     }
     step();
   }
+  /* 点一下删掉聊天里那条系统提示（页面报错那行） */
+  document.addEventListener('click',function(e){
+    var t=e.target;
+    if(!t||!t.closest) return;
+    var el=t.closest('.v65-sys');
+    if(!el) return;
+    var api=window.__v33;
+    if(!api) return;
+    var rid='';
+    try{ rid=String(api.roomId()||''); }catch(e1){}
+    var c=rid?api.get(rid):null;
+    if(!c||!Array.isArray(c.msgs)) return;
+    var mi=Number(el.getAttribute('data-mi'));
+    var txt=String(el.textContent||'').trim();
+    var idx=-1;
+    if(!isNaN(mi) && c.msgs[mi] && c.msgs[mi].who==='sys' && String(c.msgs[mi].text||'').trim()===txt) idx=mi;
+    if(idx<0){
+      for(var i=c.msgs.length-1;i>=0;i--){
+        var m=c.msgs[i];
+        if(m&&m.who==='sys'&&String(m.text||'').trim()===txt){ idx=i; break; }
+      }
+    }
+    if(idx<0) return;
+    e.preventDefault(); e.stopPropagation();
+    c.msgs.splice(idx,1);
+    try{ api.save(); api.renderMsgs(c); }catch(e2){}
+  },true);
   document.addEventListener('click',function(e){
     var t=e.target;
     if(!t||!t.closest) return;
     var b=t.closest('[data-v100="testapi"]');
     if(!b) return;
     e.preventDefault(); e.stopPropagation();
-    try{ run(); }catch(err){ dlg('测试出错',String(err&&err.message||err)); }
+    try{ run(); }catch(err){ dlg('测试出错',String((err&&err.message)||err)); }
   },true);
   document.addEventListener('click',function(){ setTimeout(mark,60); setTimeout(mark,400); },true);
   setInterval(mark,900);
