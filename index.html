@@ -7050,9 +7050,12 @@ function tryOnce(url,k,msgs,onDelta){
   return new Promise(function(resolve,reject){
     var ctl=null,to=null;
     var stream=(typeof onDelta==='function');
+    var _pl98={model:k.model,messages:msgs,stream:stream};
+    var _tp98=Number(k.temp);
+    if(isFinite(_tp98)&&_tp98>=0&&_tp98<=2)_pl98.temperature=_tp98;
     var opt={method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+k.key},
-      body:JSON.stringify({model:k.model,messages:msgs,temperature:k.temp,stream:stream})};
-    try{ctl=new AbortController();opt.signal=ctl.signal;to=setTimeout(function(){try{ctl.abort()}catch(e){}},45000)}catch(e){}
+      body:JSON.stringify(_pl98)};
+    try{ctl=new AbortController();opt.signal=ctl.signal;to=setTimeout(function(){try{ctl.abort()}catch(e){}},120000)}catch(e){}
     function done(){ if(to){ try{clearTimeout(to);}catch(e){} to=null; } }
     function parsePlain(t){
       var d=null; try{d=JSON.parse(t)}catch(e){}
@@ -7101,9 +7104,9 @@ function tryOnce(url,k,msgs,onDelta){
       done();
       if(e&&e.status!==undefined&&e.status!==null&&e.status!==-1&&e.status!==-2){ reject(e); return; }
       var s2=String((e&&e.name)||'')+' '+String((e&&e.message)||'');
-      if(e&&e.status===-1){ reject({status:-1,msg:'超时（45 秒）'}); return; }
+      if(e&&e.status===-1){ reject({status:-1,msg:'超时（120 秒没等到回复）'}); return; }
       if(e&&e.status===-2){ reject({status:-2,msg:String(e.msg||'网络失败，可能被跨域拦截')}); return; }
-      if(/abort/i.test(s2)) reject({status:-1,msg:'超时（45 秒）'});
+      if(/abort/i.test(s2)) reject({status:-1,msg:'超时（120 秒没等到回复）'});
       else if(e&&e.msg) reject(e);
       else reject({status:-2,msg:'网络失败，可能被跨域拦截'});
     });
@@ -7121,7 +7124,19 @@ function fetchAI(k,msgs,onDelta){
       throw err;
     });
   }
-  return step(0).catch(function(err){
+  /* v98：保底链路。流式拿到空内容、或整条流式链路失败，都再用「非流式一次性请求」试一次，
+     和能收到回复的那个单文件写法完全同形态（只发 model/messages/stream:false）。 */
+  return step(0).then(function(txt){
+    if(txt) return txt;
+    return legacyFetchAI(k,msgs);
+  }, function(err){
+    var st=(err&&err.status)||0;
+    if(st===401||st===403||st===429) throw err;
+    return legacyFetchAI(k,msgs);
+  }).then(function(txt){
+    if(!txt) throw {status:-4,msg:'这次没拿到内容（流式和非流式都为空），再点一次接收'};
+    return txt;
+  }).catch(function(err){
     var st=(err&&err.status)||0;
     if(st===401||st===403)throw '密钥无效或没有权限（'+st+'）';
     if(st===429)throw '请求太频繁或额度不足（429）';
@@ -7136,8 +7151,11 @@ function legacyFetchAI(k,msgs){
     var url=endpoints(k.base)[0]||'';
     if(!url){reject('接口地址为空');return}
     var ctl=null,to=null;
-    var opt={method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+k.key},body:JSON.stringify({model:k.model,messages:msgs,temperature:k.temp,stream:false})};
-    try{ctl=new AbortController();opt.signal=ctl.signal;to=setTimeout(function(){try{ctl.abort()}catch(e){}},70000)}catch(e){}
+    var _pl98b={model:k.model,messages:msgs,stream:false};
+    var _tp98b=Number(k.temp);
+    if(isFinite(_tp98b)&&_tp98b>=0&&_tp98b<=2)_pl98b.temperature=_tp98b;
+    var opt={method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+k.key},body:JSON.stringify(_pl98b)};
+    try{ctl=new AbortController();opt.signal=ctl.signal;to=setTimeout(function(){try{ctl.abort()}catch(e){}},150000)}catch(e){}
     fetch(url,opt).then(function(r){
       if(to)clearTimeout(to);
       return r.text().then(function(t){return {ok:r.ok,status:r.status,t:t}});
@@ -7162,7 +7180,7 @@ function legacyFetchAI(k,msgs){
     }).catch(function(e){
       if(to)clearTimeout(to);
       var s=String(e&&e.name||'')+' '+String(e&&e.message||'');
-      if(/abort/i.test(s))reject('超时（70 秒无响应）');
+      if(/abort/i.test(s))reject('超时（150 秒无响应）');
       else reject('网络失败，可能被跨域拦截');
     });
   });
@@ -7222,7 +7240,7 @@ function openCfg(){
 }
 
 /* ---------- 接收：点笑脸才拉取对方消息 ---------- */
-var busySet={},warned=false;
+var busySet={},warned=false,BUSY_TTL=180000;
 function replyOnce(c){
   return new Promise(function(resolve,reject){
     if(!c){reject('没有会话');return}
@@ -7233,8 +7251,8 @@ function replyOnce(c){
       reject('未配置 API');return;
     }
     var bk=(c&&c.id)?String(c.id):'_';
-    if(busySet[bk]){reject('这个会话正在接收中');return}
-    busySet[bk]=1;
+    if(busySet[bk]&&(Date.now()-Number(busySet[bk])<BUSY_TTL)){reject('这个会话正在接收中');return}
+    busySet[bk]=Date.now();
     showTyping(c,true);
     fetchAI(k,buildMessages(c),function(part){ try{ if(window.__v93part) window.__v93part(c,part); }catch(e){} }).then(function(txt){
       delete busySet[bk];showTyping(c,false);
@@ -7248,7 +7266,13 @@ function replyOnce(c){
   });
 }
 window.__v41Reply=replyOnce;
-window.__v41Busy=function(c){ if(c&&c.id) return !!busySet[String(c.id)]; return Object.keys(busySet).length>0; };
+window.__v41Busy=function(c){
+  var _n=Date.now();
+  function _live(v){ return !!v&&(_n-Number(v)<BUSY_TTL); }
+  if(c&&c.id) return _live(busySet[String(c.id)]);
+  for(var _q in busySet){ if(_live(busySet[_q])) return true; }
+  return false;
+};
 
 document.addEventListener('click',function(e){
   var t=e.target;
@@ -7622,7 +7646,8 @@ function onReceive(){
   var rid=c.id;
   window.__v41Reply(c).then(function(txt){
     var parts=splitBubbles(txt);
-    if(!parts.length)return;
+    if(!parts.length&&String(txt||'').trim())parts=[String(txt).trim()];
+    if(!parts.length){toast('这次没收到可显示的内容，再点一次接收');return}
     var base=Date.now();
     var a=A();
     var live=a.get(rid);if(!live)return;
