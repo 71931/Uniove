@@ -22118,5 +22118,35 @@ button:active,.v69-mu-p:active,.v56-tab:active,.v24-sw:active{transition:transfo
   document.addEventListener('click',function(){ setTimeout(scan,200); },true);
 })();
 </script>
+
+<script id="v106-js">
+/* v106: 接口地址被重复拼接导致 404 —— 统一在发请求前把 /chat/completions 折叠成一份 */
+(function(){
+  if(window.__v106) return; window.__v106=1;
+  function fold(u){
+    var s=String(u||'');
+    if(!/chat\/completions/i.test(s)) return s;
+    s=s.replace(/(?:\/+chat\/completions)+$/i,'/chat/completions');
+    s=s.replace(/\/v1(?:\/v1)+/gi,'/v1');
+    s=s.replace(/([^:])\/{2,}/g,'$1/');
+    return s;
+  }
+  window.__v106url=fold;
+  var f=window.fetch;
+  if(!f) return;
+  window.fetch=function(u,o){
+    try{
+      if(typeof u==='string'){
+        var n=fold(u);
+        if(n!==u) u=n;
+      }else if(u&&u.url){
+        var n2=fold(u.url);
+        if(n2!==u.url) u=new Request(n2,u);
+      }
+    }catch(e){}
+    return f.call(window,u,o);
+  };
+})();
+</script>
 </body>
 </html>
