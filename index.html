@@ -2435,7 +2435,7 @@ function loadAll(){
   }catch(e){store={chat:[],image:[]}}
   try{
     var rp=localStorage.getItem(STORE_PROMPT);
-    if(rp){var a=JSON.parse(rp);prompts=(Array.isArray(a)?a:[]).filter(function(p){return p&&typeof p==='object'&&typeof p.name==='string'}).map(function(p){return {id:(typeof p.id==='string'&&p.id)?p.id:uid(),name:p.name,content:(typeof p.content==='string'?p.content:'')}})}
+    if(rp){var a=JSON.parse(rp);prompts=(Array.isArray(a)?a:[]).filter(function(p){return p&&typeof p==='object'&&typeof p.name==='string'}).map(function(p){return {id:(typeof p.id==='string'&&p.id)?p.id:uid(),name:p.name,content:(typeof p.content==='string'?p.content:''),neg:(typeof p.neg==='string'?p.neg:'')}})}
   }catch(e){prompts=[]}
   ensureActive('chat');ensureActive('image');
   try{saveAll()}catch(e){}
@@ -2605,7 +2605,8 @@ function renderPrompts(){
   }
   var h='';
   prompts.forEach(function(p){
-    h+='<button class="v24-card v24-pcard" data-v24="pedit" data-id="'+esc(p.id)+'"><span class="v24-card-name"><span class="v24-nm">'+esc(p.name)+'</span><span class="v24-cv">›</span></span><span class="v24-pcontent">'+esc(clip(p.content,80)||'未填写内容')+'</span></button>';
+    h+='<button class="v24-card v24-pcard" data-v24="pedit" data-id="'+esc(p.id)+'"><span class="v24-card-name"><span class="v24-nm">'+esc(p.name)+'</span><span class="v24-cv">›</span></span><span class="v24-pcontent">'+esc(clip(p.content,80)||'未填写正面词')+'</span>'
+      +(p.neg?('<span class="v24-pcontent">负面：'+esc(clip(p.neg,50))+'</span>'):'')+'</button>';
   });
   box.innerHTML=h;
 }
@@ -2873,8 +2874,10 @@ function openPromptEdit(id){
     showModal('生图提示词详情',
       '<label class="v24-lb">名称</label>'
       +'<input class="v24-in" id="v24EPName" value="'+esc(p.name)+'">'
-      +'<label class="v24-lb">提示词内容</label>'
-      +'<textarea class="v24-in v24-ta v24-ta-lg" id="v24EPBody">'+esc(p.content)+'</textarea>'
+      +'<label class="v24-lb">正面词</label>'
+      +'<textarea class="v24-in v24-ta v24-ta-lg" id="v24EPBody" placeholder="要什么：画面、人物、光线、构图、风格">'+esc(p.content)+'</textarea>'
+      +'<label class="v24-lb">负面词</label>'
+      +'<textarea class="v24-in v24-ta" id="v24EPNeg" placeholder="不要什么：多余手指、水印、文字、模糊、变形、畸形">'+esc(p.neg||'')+'</textarea>'
       +'<div class="v24-note">改完点保存就生效，绑定了这条提示词的生图预设会自动用新内容</div>'
       +'<div class="v24-btns"><button class="v24-btn" data-v24="pclose">取消</button>'
       +'<button class="v24-btn danger" data-v24="pdel">删除</button>'
@@ -2882,11 +2885,11 @@ function openPromptEdit(id){
   }catch(e){}
 }
 function doPromptUpdate(){
-  var n=$id('v24EPName'),b=$id('v24EPBody');
-  var name=n?n.value.trim():'',content=b?b.value.trim():'';
+  var n=$id('v24EPName'),b=$id('v24EPBody'),g=$id('v24EPNeg');
+  var name=n?n.value.trim():'',content=b?b.value.trim():'',neg=g?g.value.trim():'';
   if(!name)return tmsg('请填写提示词名称');
   if(!content)return tmsg('请填写提示词内容');
-  for(var i=0;i<prompts.length;i++){if(String(prompts[i].id)===String(peditId)){prompts[i].name=name;prompts[i].content=content;break}}
+  for(var i=0;i<prompts.length;i++){if(String(prompts[i].id)===String(peditId)){prompts[i].name=name;prompts[i].content=content;prompts[i].neg=neg;break}}
   savePromptsStore();
   try{closeModal()}catch(e){}
   renderPrompts();
@@ -2903,16 +2906,16 @@ function doPromptDel(){
   tmsg('提示词已删除');
 }
 function openPromptCreate(){
-  try{showModal('新增生图提示词','<label class="v24-lb">名称</label><input class="v24-in" id="v24NPName" placeholder="例如 赛博少女"><label class="v24-lb">提示词内容</label><textarea class="v24-in v24-ta" id="v24NPBody" placeholder="填写生图提示词内容"></textarea><div class="v24-btns"><button class="v24-btn" data-v24="pclose">取消</button><button class="v24-btn solid" data-v24="psave">保存</button></div>')}catch(e){}
+  try{showModal('新增生图提示词','<label class="v24-lb">名称</label><input class="v24-in" id="v24NPName" placeholder="例如 赛博少女"><label class="v24-lb">正面词</label><textarea class="v24-in v24-ta v24-ta-lg" id="v24NPBody" placeholder="要什么：画面、人物、光线、构图、风格"></textarea><label class="v24-lb">负面词</label><textarea class="v24-in v24-ta" id="v24NPNeg" placeholder="不要什么：多余手指、水印、文字、模糊、变形、畸形"></textarea><div class="v24-btns"><button class="v24-btn" data-v24="pclose">取消</button><button class="v24-btn solid" data-v24="psave">保存</button></div>')}catch(e){}
   var f=$id('v24NPName');
   if(f)setTimeout(function(){try{f.focus()}catch(e){}},80);
 }
 function doPromptSave(){
-  var n=$id('v24NPName'),b=$id('v24NPBody');
-  var name=n?n.value.trim():'',content=b?b.value.trim():'';
+  var n=$id('v24NPName'),b=$id('v24NPBody'),g=$id('v24NPNeg');
+  var name=n?n.value.trim():'',content=b?b.value.trim():'',neg=g?g.value.trim():'';
   if(!name)return tmsg('请填写提示词名称');
-  if(!content)return tmsg('请填写提示词内容');
-  prompts.push({id:uid(),name:name,content:content});
+  if(!content)return tmsg('请填写正面词');
+  prompts.push({id:uid(),name:name,content:content,neg:neg});
   savePromptsStore();
   try{closeModal()}catch(e){}
   renderPrompts();
@@ -2925,7 +2928,8 @@ function pickerHTML(){
   var h='<div class="v24-pk">';
   if(picker.mode==='new'){
     h+='<label class="v24-lb">提示词名称</label><input class="v24-in" id="v24PName" placeholder="例如 赛博少女" value="'+esc(picker.draft.name)+'">';
-    h+='<label class="v24-lb">提示词内容</label><textarea class="v24-in v24-ta" id="v24PBody" placeholder="填写生图提示词内容">'+esc(picker.draft.content)+'</textarea>';
+    h+='<label class="v24-lb">正面词</label><textarea class="v24-in v24-ta v24-ta-lg" id="v24PBody" placeholder="要什么：画面、人物、光线、构图、风格">'+esc(picker.draft.content)+'</textarea>';
+    h+='<label class="v24-lb">负面词</label><textarea class="v24-in v24-ta" id="v24PNeg" placeholder="不要什么：多余手指、水印、文字、模糊、变形、畸形">'+esc(picker.draft.neg||'')+'</textarea>';
     h+='<div class="v24-btns"><button class="v24-btn" data-v24="pickback">返回列表</button><button class="v24-btn solid" data-v24="picksave">保存并绑定</button></div>';
   }else if(!prompts.length){
     h+='<div class="v24-pk-empty">暂无生图提示词</div>';
@@ -2934,7 +2938,7 @@ function pickerHTML(){
     h+='<div class="v24-pk-list">';
     prompts.forEach(function(p){
       var sel=p.id===curId;
-      h+='<button class="v24-pk-item'+(sel?' is-sel':'')+'" data-v24="pick" data-id="'+esc(p.id)+'"><span class="v24-pk-n">'+esc(p.name)+(sel?' <i class="v24-sel-tag">已选</i>':'')+'</span><span class="v24-pk-c">'+esc(clip(p.content,48)||'未填写内容')+'</span></button>';
+      h+='<button class="v24-pk-item'+(sel?' is-sel':'')+'" data-v24="pick" data-id="'+esc(p.id)+'"><span class="v24-pk-n">'+esc(p.name)+(sel?' <i class="v24-sel-tag">已选</i>':'')+'</span><span class="v24-pk-c">'+esc(clip(p.content,48)||'未填写正面词')+(p.neg?' ｜ 负面：'+esc(clip(p.neg,24)):'')+'</span></button>';
     });
     h+='</div>';
     h+='<div class="v24-btns"><button class="v24-btn" data-v24="pickcancel">返回</button><button class="v24-btn solid" data-v24="picknew">新建提示词</button></div>';
@@ -2944,7 +2948,7 @@ function pickerHTML(){
 function renderPicker(){try{showModal('选择生图提示词',pickerHTML())}catch(e){}}
 function openPicker(scope){
   snap(scope);
-  picker={scope:scope,mode:'list',draft:{name:'',content:''}};
+  picker={scope:scope,mode:'list',draft:{name:'',content:'',neg:''}};
   renderPicker();
 }
 function choosePrompt(id){
@@ -2963,12 +2967,13 @@ function choosePrompt(id){
   tmsg('已绑定提示词：'+p.name);
 }
 function savePickerPrompt(){
-  var n=$id('v24PName'),b=$id('v24PBody');
+  var n=$id('v24PName'),b=$id('v24PBody'),g=$id('v24PNeg');
   picker.draft.name=n?n.value:'';
   picker.draft.content=b?b.value:'';
+  picker.draft.neg=g?g.value:'';
   if(!String(picker.draft.name).trim())return tmsg('请填写提示词名称');
-  if(!String(picker.draft.content).trim())return tmsg('请填写提示词内容');
-  var p={id:uid(),name:String(picker.draft.name).trim(),content:String(picker.draft.content).trim()};
+  if(!String(picker.draft.content).trim())return tmsg('请填写正面词');
+  var p={id:uid(),name:String(picker.draft.name).trim(),content:String(picker.draft.content).trim(),neg:String(picker.draft.neg||'').trim()};
   prompts.push(p);
   savePromptsStore();
   renderPrompts();
@@ -7667,7 +7672,11 @@ function imgPromptTpl(preset){
     for(var i=0;i<arr.length;i++)if(arr[i]&&arr[i].id===preset.promptId){pick=arr[i];break}
   }
   if(!pick)for(var j=0;j<arr.length;j++){if(arr[j]&&arr[j].content){pick=arr[j];break}}
-  return pick?(String(pick.content||'')):'';
+  if(!pick) return '';
+  var _pos=String(pick.content||'');
+  var _neg=String(pick.neg||'').trim();
+  if(!_neg) return _pos;
+  return _pos+(_pos?'\n':'')+'画面里不要出现：'+_neg;
 }
 function fillTpl(tpl,scene){
   if(!tpl)return scene;
